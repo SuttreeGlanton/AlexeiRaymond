@@ -169,6 +169,7 @@
         "How the Night Glows",
         "LothariOnline",
         "Paradigm of the Tyrant",
+        "Triad Blues",
         "The Pale and the Green",
         "Witnesses",
         "The Iron Crown",
@@ -967,6 +968,21 @@
       "genre": "Short fiction",
       "issue": "Issue 10",
       "excerptAudio": "audio/excerpts/paradigm-of-the-tyrant-v1.mp3"
+    },
+    {
+      "title": "Triad Blues",
+      "cycle": "Half-Life",
+      "publication": "Whale Review",
+      "date": null,
+      "tags": [
+        "Online",
+        "Upcoming"
+      ],
+      "link": "",
+      "cover": "covers/pieces/triad-blues.jpg",
+      "excerpt": "Social beggar that I am. Spare a friend?",
+      "genre": "Short fiction",
+      "excerptAudio": "audio/excerpts/triad-blues-v1.mp3"
     },
     {
       "title": "The Iron Crown",

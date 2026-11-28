@@ -7,7 +7,8 @@ const clip = Boolean(excerpt);
 const seekId = `reading-seek-${slug}`;
 const source = assetPath(src);
 // Keep the final word, closing quote and glyph together when the teaser wraps.
-const italicEnding = excerptItalics.find((phrase) => excerpt?.endsWith(phrase));
+const fullyItalic = Boolean(excerpt && excerptItalics.includes(excerpt));
+const italicEnding = fullyItalic ? undefined : excerptItalics.find((phrase) => excerpt?.endsWith(phrase));
 const excerptParts = italicEnding && excerpt
   ? [excerpt, excerpt.slice(0, -italicEnding.length), italicEnding]
   : excerpt?.match(/^(.*?)(\S+\s*)$/s);
@@ -21,7 +22,7 @@ const excerptEnd = excerptParts?.[2] ?? excerpt ?? '';
   </a>
   <div class="reading-controls" data-reading-controls hidden>
     <button type="button" class:list={['reading-toggle', { 'hero-sound-toggle': !clip }]} data-reading-toggle aria-label={`Play ${clip ? 'excerpt from' : 'reading of'} ${title}`} aria-describedby={clip ? `reading-quote-${slug}` : undefined}>
-      {clip ? <span id={`reading-quote-${slug}`} class="card-excerpt reading-quote">&ldquo;<ExcerptText text={excerptLead ?? ''} italics={excerptItalics} /><span class="reading-ending"><ExcerptText text={excerptEnd ?? ''} italics={excerptItalics} />&rdquo;<span class="reading-cue" aria-hidden="true">
+      {clip ? <span id={`reading-quote-${slug}`} class="card-excerpt reading-quote">&ldquo;<ExcerptText text={excerptLead ?? ''} italics={fullyItalic ? [excerptLead] : excerptItalics} /><span class="reading-ending"><ExcerptText text={excerptEnd ?? ''} italics={fullyItalic ? [excerptEnd] : excerptItalics} />&rdquo;<span class="reading-cue" aria-hidden="true">
         <svg class="reading-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg>
         <svg class="reading-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg>
       </span></span></span> : <span class="reading-cue">
