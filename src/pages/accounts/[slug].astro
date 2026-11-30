@@ -15,7 +15,8 @@ import StoryCoda from '../../components/StoryCoda.astro';
 import ReadingAudio from '../../components/ReadingAudio.astro';
 
 export async function getStaticPaths() {
-  const entries = await getCollection('accounts');
+  const visibleSlugs = new Set(pieces.flatMap((piece) => piece.account ? [piece.account.slug] : []));
+  const entries = await getCollection('accounts', (entry) => visibleSlugs.has(entry.id));
   return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
 

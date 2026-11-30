@@ -45,6 +45,7 @@ function issue(context, path, message) {
 }
 
 export const pieceSchema = z.looseObject({
+  hidden: z.boolean().optional(),
   title: text, cycle: text, cycles: z.array(text).optional(), publication: text,
   date: date.nullable(), tags: z.array(tagSchema).min(1), link: z.union([z.literal(''), httpUrl]),
   cover: text, coverVariants: z.array(text).min(2).optional(),

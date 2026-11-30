@@ -22,7 +22,7 @@ export type SiteData = z.infer<typeof siteDataSchema>;
 export const siteData = siteDataSchema.parse(rawData);
 export const site = siteData.site;
 export const cycles = siteData.cycles;
-export const pieces = siteData.pieces;
+export const pieces = siteData.pieces.filter((piece) => !piece.hidden);
 export const interview = siteData.interview;
 
 export const cycleByName = new Map(cycles.map((cycle) => [cycle.name, cycle]));

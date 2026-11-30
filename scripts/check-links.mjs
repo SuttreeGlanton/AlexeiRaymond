@@ -171,7 +171,7 @@ function buildKnownRoutes(data) {
 
   if (exists('src/pages/accounts/[slug].astro')) {
     for (const piece of data.pieces || []) {
-      if (piece.account?.slug) routes.add(`accounts/${piece.account.slug}/`);
+      if (!piece.hidden && piece.account?.slug) routes.add(`accounts/${piece.account.slug}/`);
     }
   }
 
@@ -277,7 +277,7 @@ for (const piece of data.pieces || []) {
     addError(`piece "${piece.title}": missing archive markdown for account slug "${piece.account.slug}"`);
   }
 
-  if (piece.account?.slug) {
+  if (!piece.hidden && piece.account?.slug) {
     ensureRoute(`piece "${piece.title}" account route`, `accounts/${piece.account.slug}/`, knownRoutes);
   }
 }

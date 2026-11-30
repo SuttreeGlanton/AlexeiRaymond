@@ -5,7 +5,7 @@ import CycleName from '../../components/CycleName.astro';
 import InitialText from '../../components/InitialText.astro';
 import PieceCard from '../../components/PieceCard.astro';
 import type { Cycle } from '../../lib/data';
-import { cycles, isUpcoming, parseDate, piecesForCycle, site } from '../../lib/data';
+import { cycles, isUpcoming, parseDate, pieceByTitle, piecesForCycle, site } from '../../lib/data';
 import { imageAsset } from '../../lib/image-assets';
 import { absoluteSiteUrl, withBase } from '../../lib/paths';
 
@@ -24,7 +24,7 @@ const { cycle } = Astro.props;
 const cycleBanner = imageAsset(cycle.banner);
 if (!cycleBanner) throw new Error(`Missing banner for cycle: ${cycle.name}`);
 const cycleSourcePieces = piecesForCycle(cycle.name);
-const storyOrder = cycle.storyOrder ?? [];
+const storyOrder = cycle.storyOrder?.filter((title) => pieceByTitle.has(title)) ?? [];
 const hasStoryOrder = cycle.id !== 'dreams' && storyOrder.length > 0;
 const storyIndex = new Map(storyOrder.map((title, index) => [title, index + 1]));
 const sourceIndex = new Map(cycleSourcePieces.map((piece, index) => [piece.title, index]));
