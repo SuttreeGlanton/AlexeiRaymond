@@ -1,0 +1,58 @@
+/* Desktop Sorts Mill Goudy, from Fontsource 5.3.0. Use the original
+   files for characters outside the common subset. Each range is the
+   intersection of the upstream CSS range and the actual character map.
+   Keep the common face last for each style, as browsers can load the
+   last face first when resolving font metrics. */
+@font-face {
+  font-family: 'Goudy Reading';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/sorts-mill-goudy/files/sorts-mill-goudy-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0137, U+0139-0149, U+014C-0151, U+0154-017F, U+0192, U+0218-021B, U+0237, U+02C0, U+02C7-02C8, U+02DD, U+2020;
+}
+
+@font-face {
+  font-family: 'Goudy Reading';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/sorts-mill-goudy/files/sorts-mill-goudy-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+00A1-00A8, U+00AA, U+00AC, U+00AE-00AF, U+00B2-00B6, U+00B8-00BA, U+00BC-00D6, U+00D9-00E1, U+00E3-00E8, U+00EA-00F5, U+00F7-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+FEFF;
+}
+
+@font-face {
+  font-family: 'Goudy Reading';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/goudy-reading-normal.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00AB, U+00AD, U+00B0-00B1, U+00B7, U+00BB, U+00D7-00D8, U+00E2, U+00E9, U+00F6, U+0304, U+0308, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2212;
+}
+
+@font-face {
+  font-family: 'Goudy Reading';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/sorts-mill-goudy/files/sorts-mill-goudy-latin-ext-400-italic.woff2') format('woff2');
+  unicode-range: U+0100-0130, U+0132-0137, U+0139-0149, U+014C-0151, U+0154-017F, U+0192, U+0218-021B, U+0237, U+02C0, U+02C7-02C8, U+02DD, U+2020;
+}
+
+@font-face {
+  font-family: 'Goudy Reading';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/sorts-mill-goudy/files/sorts-mill-goudy-latin-400-italic.woff2') format('woff2');
+  unicode-range: U+00A1-00A8, U+00AA, U+00AC, U+00AE-00AF, U+00B2-00B6, U+00B8-00BA, U+00BC-00D6, U+00D9-00E1, U+00E3-00E8, U+00EA-00F5, U+00F7-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+FEFF;
+}
+
+@font-face {
+  font-family: 'Goudy Reading';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/goudy-reading-italic.woff2') format('woff2');
+  unicode-range: U+0020-007E, U+00A0, U+00A9, U+00AB, U+00AD, U+00B0-00B1, U+00B7, U+00BB, U+00D7-00D8, U+00E2, U+00E9, U+00F6, U+0304, U+0308, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2212;
+}

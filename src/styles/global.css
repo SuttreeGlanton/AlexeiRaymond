@@ -24,6 +24,12 @@
   color: var(--text);
 }
 
+@media (min-width: 861px) {
+  :root {
+    --serif: 'Goudy Reading', Georgia, serif;
+  }
+}
+
 * {
   box-sizing: border-box;
 }

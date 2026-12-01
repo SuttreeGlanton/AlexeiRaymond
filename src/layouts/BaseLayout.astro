@@ -3,14 +3,15 @@ import type { HeaderCodaVariant } from '../lib/story-registry.mjs';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import '../styles/global.css';
+import '../styles/goudy-reading.css';
 import '@fontsource-variable/source-sans-3';
 import '@fontsource/sorts-mill-goudy';
 import '@fontsource/sorts-mill-goudy/400-italic.css';
 import '@fontsource/eb-garamond/400.css';
 import '@fontsource/eb-garamond/400-italic.css';
 import sourceSansLatinFont from '@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url';
-import goudyRomanFont from '@fontsource/sorts-mill-goudy/files/sorts-mill-goudy-latin-400-normal.woff2?url';
-import goudyItalicFont from '@fontsource/sorts-mill-goudy/files/sorts-mill-goudy-latin-400-italic.woff2?url';
+import goudyRomanFont from '../assets/fonts/goudy-reading-normal.woff2?url';
+import goudyItalicFont from '../assets/fonts/goudy-reading-italic.woff2?url';
 import { site, authorProfileUrls } from '../lib/data';
 import { absoluteSiteUrl, withBase } from '../lib/paths';
 
