@@ -33,7 +33,8 @@ const socialLinks = site.socials.flatMap((social) => {
   <div class="page-shell footer-inner">
     <div class="footer-mark">
       <span>&copy; {year} {site.author}</span>
-      <a class="footer-credit" href="https://astro.build/"><InitialText text="Built with Astro" /></a>
+      <span class="footer-mark-divider" aria-hidden="true">·</span>
+      <a class="footer-credit" href="https://astro.build/"><InitialText text="Built with Astro" capitalInitials /></a>
     </div>
 
     <nav class="footer-socials" aria-label="Social links">

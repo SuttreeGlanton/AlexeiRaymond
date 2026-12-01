@@ -2416,6 +2416,23 @@ h2.about-section-heading {
   white-space: nowrap;
 }
 
+.footer-mark-divider {
+  display: none;
+}
+
+@media (min-width: 861px) {
+  .footer-mark {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45em;
+  }
+
+  .footer-mark-divider {
+    display: inline;
+    color: var(--dim);
+  }
+}
+
 .footer-credit {
   color: var(--dim);
   font-size: 0.875em;
@@ -2426,6 +2443,7 @@ h2.about-section-heading {
 }
 
 @media (min-width: 861px) and (hover: hover) {
+  .interview-card:is(:hover, :focus-within) h2 .text-initial,
   .footer-credit:is(:hover, :focus-visible) .text-initial {
     color: var(--initial-accent);
   }

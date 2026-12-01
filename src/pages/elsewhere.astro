@@ -37,7 +37,7 @@ const entries = [
             )}
           </div>
           <div class="interview-body">
-            <h2>{entry.title}</h2>
+            <h2><InitialText text={entry.title} capitalInitials /></h2>
             <p class="interview-meta">{entry.publication} · {formatMonthYear(entry.date)}</p>
             {entry.excerpt && <p class="interview-excerpt">&ldquo;{entry.excerpt}&rdquo;</p>}
             {entry.attribution && <p class="interview-meta">{entry.attribution}</p>}
