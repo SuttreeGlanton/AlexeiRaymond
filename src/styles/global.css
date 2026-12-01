@@ -1068,8 +1068,8 @@ img {
 
 .interview-card {
   display: grid;
-  grid-template-columns: minmax(220px, 0.72fr) minmax(0, 1fr);
-  gap: clamp(22px, 5vw, 48px);
+  grid-template-columns: minmax(0, 39%) minmax(0, 1fr);
+  min-height: clamp(302px, calc(15.65rem + 6vw), 325px);
   align-items: stretch;
   border: 1px solid var(--border);
   background: var(--panel);
@@ -1077,7 +1077,7 @@ img {
 }
 
 .interview-media {
-  min-height: 300px;
+  position: relative;
   border-right: 1px solid var(--border);
   background: #080808;
 }
@@ -1094,19 +1094,19 @@ img {
 }
 
 .interview-body {
-  padding: clamp(24px, 5vw, 46px);
+  padding: 18px 20px;
 }
 
 .interview-card h2 {
   margin: 0;
   font-family: var(--serif);
-  font-size: clamp(2rem, 5vw, 4rem);
+  font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 400;
   line-height: 1;
 }
 
 .interview-meta {
-  margin: 14px 0 0;
+  margin: 8px 0 0;
   color: var(--muted);
   font-size: 0.78rem;
   letter-spacing: 0.16em;
@@ -1114,12 +1114,12 @@ img {
 }
 
 .interview-excerpt {
-  margin: 22px 0 0;
+  margin: 12px 0 0;
   color: var(--text-soft);
   font-family: var(--serif);
-  font-size: clamp(1.1rem, 2vw, 1.3rem);
+  font-size: 1.075rem;
   font-style: italic;
-  line-height: 1.45;
+  line-height: 1.32;
   text-wrap: pretty;
 }
 
@@ -1163,11 +1163,11 @@ img {
   }
 
   .interview-card {
+    min-height: 0;
     grid-template-columns: 1fr;
   }
 
   .interview-media {
-    min-height: 260px;
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }
@@ -2435,7 +2435,6 @@ h2.about-section-heading {
 
 .footer-credit {
   color: var(--dim);
-  font-size: 0.875em;
 }
 
 .footer-credit:is(:hover, :focus-visible) {
@@ -3321,6 +3320,8 @@ h2.about-section-heading {
 
 /* --- Interview tile color pop --- */
 .interview-media picture {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
