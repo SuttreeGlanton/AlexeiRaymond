@@ -1,43 +1,54 @@
 ---
+import InitialText from '../components/InitialText.astro';
 import OptimizedImage from '../components/OptimizedImage.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatMonthYear, interview, site } from '../lib/data';
+import { formatMonthYear, interview, site, siteData } from '../lib/data';
 import { imageAsset } from '../lib/image-assets';
 
-const cover = interview.cover || '';
-const coverImage = imageAsset(interview.cover);
+const entries = [
+  { ...interview, coverAlt: interview.title, attribution: '', linkLabel: 'Read interview' },
+  ...(siteData.elsewhereFeatures ?? []).map((feature) => ({ ...feature, linkLabel: 'View feature' })),
+];
 ---
 
 <BaseLayout
-  title={`Elsewhere: Interviews — ${site.author}`}
-  description={`Read an excerpt from ${site.author}'s interview with ${interview.publication} and follow the link to the full conversation.`}
+  title={`Elsewhere: Interviews and Features — ${site.author}`}
+  description={`${site.author} elsewhere, including the ${interview.publication} interview and Astro’s Cosmic Canvas feature.`}
 >
   <section class="page-shell page-hero page-hero--index" aria-labelledby="elsewhere-title">
     <h1 class="page-heading" id="elsewhere-title" data-title-shimmer>Elsewhere</h1>
     <p class="page-intro cycle-intro">Interviews, conversations, and other traces outside the bibliography.</p>
 
-    <article class="interview-card" data-interview-color-card>
-      <div class="interview-media">
-        {cover ? (
-          <OptimizedImage
-            path={cover}
-            image={coverImage}
-            alt={interview.title}
-            loading="lazy"
-            sizes="(max-width: 640px) 92vw, (max-width: 960px) 44vw, 420px"
-            widths={[240, 400, 560, 760]}
-          />
-        ) : (
-          <div class="placeholder" aria-hidden="true"><span>{interview.publication}</span></div>
-        )}
-      </div>
-      <div class="interview-body">
-        <h2>{interview.title}</h2>
-        <p class="interview-meta">{interview.publication} · {formatMonthYear(interview.date)}</p>
-        {interview.excerpt && <p class="interview-excerpt">&ldquo;{interview.excerpt}&rdquo;</p>}
-        <a class="interview-link" href={interview.link} target="_blank" rel="noopener noreferrer" aria-label={`Read ${interview.title}. Opens in a new tab.`}><span class="text-initial">R</span>ead <span class="text-initial">i</span>nterview</a>
-      </div>
-    </article>
+    <div class="elsewhere-gallery" data-mobile-focus-carousel>
+      {entries.map((entry) => (
+        <article class="interview-card" data-piece-card>
+          <div class:list={['interview-media', { 'feature-art': entry.attribution }]}>
+            {entry.cover ? (
+              <OptimizedImage
+                path={entry.cover}
+                image={imageAsset(entry.cover)}
+                alt={entry.coverAlt}
+                loading="lazy"
+                sizes="(max-width: 640px) 82vw, (max-width: 860px) 96vw, 322px"
+                widths={[240, 400, 560, 760]}
+              />
+            ) : (
+              <div class="placeholder" aria-hidden="true"><span>{entry.publication}</span></div>
+            )}
+          </div>
+          <div class="interview-body">
+            <h2>{entry.title}</h2>
+            <p class="interview-meta">{entry.publication} · {formatMonthYear(entry.date)}</p>
+            {entry.excerpt && <p class="interview-excerpt">&ldquo;{entry.excerpt}&rdquo;</p>}
+            {entry.attribution && <p class="interview-meta">{entry.attribution}</p>}
+            <a class="interview-link" href={entry.link} target="_blank" rel="noopener noreferrer"
+              aria-label={`${entry.linkLabel} at ${entry.publication}. Opens in a new tab.`}>
+              <InitialText text={entry.linkLabel} />
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
   </section>
 
   <style>
@@ -45,44 +56,38 @@ const coverImage = imageAsset(interview.cover);
       max-width: 820px;
       margin-top: min(36px, var(--page-hero-tail));
     }
+    .feature-art :global(img) {
+      object-position: center bottom;
+    }
+
+    @media (max-width: 640px) {
+      .elsewhere-gallery {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        margin: min(36px, var(--page-hero-tail)) -11px 0;
+        padding-inline: 9vw;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+      }
+
+      .interview-card {
+        flex: 0 0 82vw;
+        min-width: 0;
+        margin-top: 0;
+        scroll-snap-align: center;
+      }
+
+      .interview-media {
+        aspect-ratio: 1;
+        min-height: 0;
+      }
+    }
   </style>
 
   <script>
-    /* Elsewhere interview mobile color focus. */
-    (() => {
-      const card = document.querySelector<HTMLElement>('[data-interview-color-card]');
-      const media = window.matchMedia('(max-width: 640px)');
-
-      if (!card) return;
-
-      function updateFocus() {
-        if (!card) return;
-        if (!media.matches) {
-          card.classList.remove('is-mobile-focus');
-          return;
-        }
-
-        const rect = card.getBoundingClientRect();
-        const viewportCenter = window.innerHeight / 2;
-        const focused = rect.top < viewportCenter && rect.bottom > viewportCenter;
-
-        card.classList.toggle('is-mobile-focus', focused);
-      }
-
-      let frame = 0;
-
-      function scheduleUpdate() {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(updateFocus);
-      }
-
-      window.addEventListener('scroll', scheduleUpdate, { passive: true });
-      window.addEventListener('resize', scheduleUpdate);
-
-      media.addEventListener('change', scheduleUpdate);
-
-      scheduleUpdate();
-    })();
+    import '../scripts/mobile-piece-carousel';
   </script>
 
 </BaseLayout>

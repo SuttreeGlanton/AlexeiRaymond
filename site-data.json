@@ -1494,5 +1494,17 @@
     "link": "https://www.bloodhoneylit.com/features/interview-with-writer-alexei-raymond",
     "cover": "covers/interview.jpg",
     "excerpt": "I was told that I made myself a contemporary of the dead."
-  }
+  },
+  "elsewhereFeatures": [
+    {
+      "title": "Cosmic Canvas",
+      "publication": "Astro",
+      "date": "30/11/2026",
+      "link": "https://astro.build/blog/whats-new-november-2026/#cosmic-canvas",
+      "cover": "covers/cosmic-canvas.webp",
+      "coverAlt": "The white Astro logo beneath arcs of violet, pink, and blue.",
+      "excerpt": "Didn’t think you could do that with Astro? These stunning sites with spectacular visuals and smooth animations prove you\u00a0can!",
+      "attribution": "Astro, introducing the featured sites"
+    }
+  ]
 }

@@ -38,6 +38,7 @@ const siteData = JSON.parse(fs.readFileSync(siteDataPath, 'utf8').replace(/^\uFE
 const referencedCovers = new Set([
   siteData.site?.headerCover,
   siteData.interview?.cover,
+  ...(siteData.elsewhereFeatures ?? []).map((feature) => feature.cover),
   ...(siteData.cycles || []).map((cycle) => cycle.cover),
   ...(siteData.pieces || []).flatMap((piece) => [
     piece.cover,

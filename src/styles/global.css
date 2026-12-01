@@ -2411,7 +2411,24 @@ h2.about-section-heading {
 }
 
 .footer-mark {
+  display: grid;
+  justify-items: start;
   white-space: nowrap;
+}
+
+.footer-credit {
+  color: var(--dim);
+  font-size: 0.875em;
+}
+
+.footer-credit:is(:hover, :focus-visible) {
+  color: var(--text-soft);
+}
+
+@media (min-width: 861px) and (hover: hover) {
+  .footer-credit:is(:hover, :focus-visible) .text-initial {
+    color: var(--initial-accent);
+  }
 }
 
 .footer-nav {
@@ -2556,6 +2573,7 @@ h2.about-section-heading {
 
   .footer-mark {
     order: 3;
+    justify-items: center;
   }
 }
 

@@ -91,6 +91,9 @@ export const interviewSchema = z.looseObject({
 
 export const siteDataSchema = z.looseObject({
   site: siteMetaSchema, cycles: z.array(cycleSchema), pieces: z.array(pieceSchema), interview: interviewSchema,
+  elsewhereFeatures: z.array(interviewSchema.extend({
+    cover: text, coverAlt: text, excerpt: text, attribution: text,
+  })).optional(),
 }).superRefine((data, context) => {
   const names = new Set();
   const ids = new Set();

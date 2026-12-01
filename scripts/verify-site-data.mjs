@@ -87,6 +87,7 @@ for (const piece of data.pieces) {
   }
 }
 if (data.interview.cover) checkAsset('interview', data.interview.cover);
+for (const feature of data.elsewhereFeatures ?? []) checkAsset(feature.title, feature.cover);
 if (fs.existsSync(accountsDir)) {
   for (const file of fs.readdirSync(accountsDir)) {
     if (/\.mdx?$/i.test(file) && !accountSlugs.has(file.replace(/\.mdx?$/i, ''))) {
