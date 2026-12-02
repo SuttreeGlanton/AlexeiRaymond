@@ -34,8 +34,6 @@
   }
 }
 
-.home-page .main-nav,
-.home-page .nav-cycle-panel a,
 .home-page .hero-start,
 .home-page .home-cycle-index a {
   font-size: var(--home-link);
@@ -70,7 +68,6 @@
   .home-page .nav-cycle-panel a { border-bottom: 0; }
 
   /* One existing family. A single roman weight; italic marks quoted fiction. */
-  .home-page .main-nav,
   .home-page .hero-kicker,
   .home-page .hero-start,
   .home-page .teaser-accordion-source,
@@ -82,7 +79,6 @@
     text-transform: none;
   }
   .home-page .brand { letter-spacing: 0; }
-  .home-page .main-nav,
   .home-page .hero-start,
   .home-page .teaser-accordion-source {
     line-height: 1.45;
