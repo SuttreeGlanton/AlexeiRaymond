@@ -21,7 +21,7 @@
 }
 
 .chronology-page .chronology-hero .page-intro,
-.selected-page .selected-hero .page-intro {
+.selected-page .photo-banner .page-intro {
   font-size: var(--browse-intro);
 }
 

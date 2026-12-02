@@ -1000,12 +1000,15 @@ img {
 
 .piece-card.is-mobile-focus .card-reading-links .read-arrow,
 .card-reading-links a:focus-visible .read-arrow,
+.interview-card.is-mobile-focus .read-arrow,
+.interview-link:focus-visible .read-arrow,
 .chronology-read-link:focus-visible .read-arrow {
   color: var(--initial-accent);
 }
 
 @media (hover: hover) {
   .card-reading-links a:hover .read-arrow,
+  .interview-link:hover .read-arrow,
   .chronology-read-link:hover .read-arrow {
     color: var(--initial-accent);
   }

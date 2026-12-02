@@ -2,6 +2,10 @@
 import ExcerptText from '../components/ExcerptText.astro';
 import InitialText from '../components/InitialText.astro';
 import OptimizedImage from '../components/OptimizedImage.astro';
+import PhotoBanner from '../components/PhotoBanner.astro';
+import ReadArrow from '../components/ReadArrow.astro';
+import moon from '../assets/elsewhere-moon.webp';
+import mobileMoon from '../assets/elsewhere-moon-mobile.webp';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { formatIsoDate, formatShortDate, interview, parseDate, site, siteData } from '../lib/data';
 import { imageAsset } from '../lib/image-assets';
@@ -16,10 +20,18 @@ const entries = [
   title={`Elsewhere: Interviews and Features — ${site.author}`}
   description={`${site.author} elsewhere, including the ${interview.publication} interview and Astro’s Cosmic Canvas feature.`}
 >
-  <section class="page-shell page-hero page-hero--index" aria-labelledby="elsewhere-title">
-    <h1 class="page-heading" id="elsewhere-title" data-title-shimmer>Elsewhere</h1>
-    <p class="page-intro cycle-intro">Interviews, conversations, and other traces outside the bibliography.</p>
+  <div class="elsewhere-banner">
+    <PhotoBanner
+      image={moon}
+      mobileImage={mobileMoon}
+      mobileMedia="(max-width: 640px)"
+      headingId="elsewhere-title"
+      title="Elsewhere"
+      intro="Interviews, conversations, and other traces outside the bibliography."
+    />
+  </div>
 
+  <div class="page-shell elsewhere-list">
     <div class="elsewhere-gallery" data-mobile-focus-carousel>
       {entries.map((entry) => (
         <article class="interview-card" data-piece-card>
@@ -52,15 +64,29 @@ const entries = [
             )}
             <a class="interview-link" href={entry.link} target="_blank" rel="noopener noreferrer"
               aria-label={`${entry.linkLabel} at ${entry.publication}. Opens in a new tab.`}>
-              <InitialText text={entry.linkLabel} />
+              <span><InitialText text={entry.linkLabel} /></span> <ReadArrow external />
             </a>
           </div>
         </article>
       ))}
     </div>
-  </section>
+  </div>
 
   <style>
+    .elsewhere-banner {
+      --banner-fit: contain;
+      --banner-position: right center;
+      --banner-mono-brightness: 0.9;
+      --banner-touch-brightness: 1;
+      --banner-intro-width: min(65vw, 650px);
+      --banner-mobile-intro-width: min(60vw, 30ch);
+      background: #000;
+    }
+
+    .elsewhere-list {
+      padding-bottom: var(--page-hero-tail);
+    }
+
     .elsewhere-gallery {
       display: grid;
       grid-auto-rows: 1fr;
@@ -97,6 +123,12 @@ const entries = [
 
     .feature-art :global(img) {
       object-position: center bottom;
+    }
+
+    @media (min-width: 861px) {
+      .elsewhere-banner {
+        --banner-position: right calc(50% - 4px);
+      }
     }
 
     @media (max-width: 860px) {
