@@ -1503,8 +1503,8 @@
       "link": "https://astro.build/blog/whats-new-november-2026/#cosmic-canvas",
       "cover": "covers/cosmic-canvas.webp",
       "coverAlt": "The white Astro logo beneath arcs of violet, pink, and blue.",
-      "excerpt": "Didn’t think you could do that with Astro? These stunning sites with spectacular visuals and smooth animations prove you\u00a0can!",
-      "attribution": "Astro, introducing the featured sites"
+      "excerpt": "Highlighted in Astro’s November 2026 Roundup for “spectacular visuals and smooth animations”",
+      "excerptItalics": ["“spectacular visuals and smooth animations”"]
     }
   ]
 }

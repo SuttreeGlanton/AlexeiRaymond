@@ -1,13 +1,14 @@
 ---
+import ExcerptText from '../components/ExcerptText.astro';
 import InitialText from '../components/InitialText.astro';
 import OptimizedImage from '../components/OptimizedImage.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatMonthYear, interview, site, siteData } from '../lib/data';
+import { formatIsoDate, formatShortDate, interview, parseDate, site, siteData } from '../lib/data';
 import { imageAsset } from '../lib/image-assets';
 
 const entries = [
-  { ...interview, coverAlt: interview.title, attribution: '', linkLabel: 'Read interview' },
-  ...(siteData.elsewhereFeatures ?? []).map((feature) => ({ ...feature, linkLabel: 'View feature' })),
+  { ...interview, coverAlt: interview.title, isFeature: false, excerptItalics: undefined, linkLabel: 'Read interview' },
+  ...(siteData.elsewhereFeatures ?? []).map((feature) => ({ ...feature, isFeature: true, linkLabel: 'View feature' })),
 ];
 ---
 
@@ -22,25 +23,33 @@ const entries = [
     <div class="elsewhere-gallery" data-mobile-focus-carousel>
       {entries.map((entry) => (
         <article class="interview-card" data-piece-card>
-          <div class:list={['interview-media', { 'feature-art': entry.attribution }]}>
-            {entry.cover ? (
-              <OptimizedImage
-                path={entry.cover}
-                image={imageAsset(entry.cover)}
-                alt={entry.coverAlt}
-                loading="lazy"
-                sizes="(max-width: 640px) 82vw, (max-width: 860px) 96vw, 322px"
-                widths={[240, 400, 560, 760]}
-              />
-            ) : (
-              <div class="placeholder" aria-hidden="true"><span>{entry.publication}</span></div>
-            )}
+          <div class="date-cover" data-publication-year={parseDate(entry.date)?.getFullYear()}>
+            <div class:list={['interview-media', { 'feature-art': entry.isFeature }]}>
+              {entry.cover ? (
+                <OptimizedImage
+                  path={entry.cover}
+                  image={imageAsset(entry.cover)}
+                  alt={entry.coverAlt}
+                  loading="lazy"
+                  sizes="(max-width: 640px) 82vw, (max-width: 860px) 96vw, 322px"
+                  widths={[240, 400, 560, 760]}
+                />
+              ) : (
+                <div class="placeholder" aria-hidden="true"><span>{entry.publication}</span></div>
+              )}
+            </div>
+            <time class="date-mark" datetime={formatIsoDate(entry.date)}>{formatShortDate(entry.date)}</time>
           </div>
           <div class="interview-body">
             <h2><InitialText text={entry.title} capitalInitials /></h2>
-            <p class="interview-meta">{entry.publication} · {formatMonthYear(entry.date)}</p>
-            {entry.excerpt && <p class="interview-excerpt">&ldquo;{entry.excerpt}&rdquo;</p>}
-            {entry.attribution && <p class="interview-meta">{entry.attribution}</p>}
+            <p class="interview-meta">{entry.publication}</p>
+            {entry.excerpt && (
+              <p class:list={['interview-excerpt', { 'feature-blurb': entry.isFeature }]}>
+                {entry.isFeature
+                  ? <ExcerptText text={entry.excerpt} italics={entry.excerptItalics} />
+                  : <>&ldquo;{entry.excerpt}&rdquo;</>}
+              </p>
+            )}
             <a class="interview-link" href={entry.link} target="_blank" rel="noopener noreferrer"
               aria-label={`${entry.linkLabel} at ${entry.publication}. Opens in a new tab.`}>
               <InitialText text={entry.linkLabel} />
@@ -59,6 +68,19 @@ const entries = [
       max-width: 820px;
       margin-top: min(36px, var(--page-hero-tail));
     }
+    .interview-card {
+      overflow: visible;
+    }
+
+    .interview-media {
+      position: absolute;
+      inset: 0;
+    }
+
+    .feature-blurb {
+      font-style: normal;
+    }
+
     .interview-body {
       display: flex;
       flex-direction: column;
@@ -82,7 +104,7 @@ const entries = [
         grid-template-rows: auto 1fr;
       }
 
-      .interview-media {
+      .date-cover {
         width: 100%;
         aspect-ratio: 1080 / 998;
       }
@@ -115,7 +137,7 @@ const entries = [
         scroll-snap-align: center;
       }
 
-      .interview-media {
+      .date-cover {
         aspect-ratio: auto;
       }
 
