@@ -7,8 +7,7 @@
  * then appears in `dist/_astro/` on a production build even though the route is
  * dev-only and renders nothing — a real leak of the author's own photograph and
  * artwork from an unpublished story. A plain string constant lives in the
- * dev-only module graph and is tree-shaken away with the rest of it, which the
- * build verification in the handoff confirms.
+ * dev-only module graph and is tree-shaken away with the rest of it.
  *
  * To replace any of these: prepare the image at the size below, then
  *   python -c "import base64;print(base64.b64encode(open('new.png','rb').read()).decode())"
