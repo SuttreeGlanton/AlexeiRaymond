@@ -2,6 +2,7 @@
 import { site } from '../lib/data';
 import { withBase } from '../lib/paths';
 import InitialText from './InitialText.astro';
+import GossipBadge from './GossipBadge.astro';
 
 const year = new Date().getFullYear();
 // Set to true to restore the coffee link. Its data and icon stay intact.
@@ -34,7 +35,11 @@ const socialLinks = site.socials.flatMap((social) => {
     <div class="footer-mark">
       <span>&copy; {year} {site.author}</span>
       <span class="footer-mark-divider" aria-hidden="true">·</span>
-      <a class="footer-credit" href="https://astro.build/"><InitialText text="Built with Astro" capitalInitials /></a>
+      <span class="footer-credits">
+        <a class="footer-credit" href="https://astro.build/"><InitialText text="Built with Astro" capitalInitials /></a>
+        <span class="footer-badge-divider" aria-hidden="true">·</span>
+        <GossipBadge />
+      </span>
     </div>
 
     <nav class="footer-socials" aria-label="Social links">
@@ -81,3 +86,15 @@ const socialLinks = site.socials.flatMap((social) => {
     </nav>
   </div>
 </footer>
+
+<style>
+  .footer-credits {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+  }
+
+  .footer-badge-divider {
+    color: var(--dim);
+  }
+</style>
