@@ -2488,16 +2488,8 @@ h2.about-section-heading {
   place-items: center;
   width: 30px;
   height: 30px;
-  border: 1px solid transparent;
-  border-radius: 999px;
   color: var(--dim);
-  transition: background 220ms ease, border-color 220ms ease, color 220ms ease;
-}
-
-.footer-social-link:hover,
-.footer-social-link:focus-visible {
-  border-color: var(--border-strong);
-  background: rgba(255, 255, 255, 0.025);
+  transition: color 220ms ease;
 }
 
 .footer-social-link svg {
@@ -2612,6 +2604,23 @@ h2.about-section-heading {
   display: grid;
   color: #000;
   pointer-events: none;
+}
+
+.selected-piece-grid .card-cycle-pose {
+  display: grid;
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity 350ms ease;
+}
+
+.selected-piece-grid .card-cycle-pose.is-current {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selected-piece-grid .card-cycle-pose {
+    transition: none;
+  }
 }
 
 .selected-piece-grid .card-cycle-glyph .cycle-icon {

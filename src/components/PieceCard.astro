@@ -8,7 +8,7 @@ import InitialText from './InitialText.astro';
 import OptimizedImage from './OptimizedImage.astro';
 import ReadingAudio from './ReadingAudio.astro';
 import type { Piece } from '../lib/data';
-import { canLinkToPiece, cycleByName, formatShortDate, isDefunct, isUpcoming, parseDate, publicationLabel } from '../lib/data';
+import { canLinkToPiece, cycleByName, cycleNamesForPiece, formatShortDate, isDefunct, isUpcoming, parseDate, publicationLabel } from '../lib/data';
 import { assetPath, withBase } from '../lib/paths';
 import { CARD_IMAGE_WIDTHS, imageAsset } from '../lib/image-assets';
 
@@ -66,8 +66,11 @@ const cycleTitleFit = piece.title === '193 Thoughts of You';
 const className = `piece-card${upcoming ? ' is-upcoming' : ''}${defunct ? ' is-defunct' : ''}${longTitle ? ' has-long-title' : ''}${cycleTitleFit ? ' has-cycle-title-fit' : ''}`;
 
 const selected = variant === 'selected';
-const cycleLabel = selected ? labelForCycle(piece.cycle) : '';
-const cycle = selected ? cycleByName.get(piece.cycle) : undefined;
+const cardCycles = selected ? cycleNamesForPiece(piece).flatMap((name) => {
+  const cycle = cycleByName.get(name);
+  return cycle ? [cycle] : [];
+}) : [];
+const cycleLabel = cardCycles.map((cycle) => labelForCycle(cycle.name)).join('; ');
 // Keep the abbreviated publication date on the cover's attached label.
 const dateLabel = upcoming ? 'SOON' : formatShortDate(piece.date);
 const publicationDate = parseDate(piece.date);
@@ -135,9 +138,13 @@ const metaParts = [
       {dateLabel && <span class="date-mark" data-publication-year={publicationYear}>{dateLabel}</span>}
     </div>
   )}
-  {cycle && (
-    <span class="card-cycle-glyph" role="img" aria-label={cycleLabel}>
-      <CycleIcon id={cycle.id} />
+  {cardCycles.length > 0 && (
+    <span class="card-cycle-glyph" role="img" aria-label={cycleLabel} data-alternating={cardCycles.length > 1 || undefined}>
+      {cardCycles.map((cycle, index) => (
+        <span class:list={['card-cycle-pose', { 'is-current': index === 0 }]} aria-hidden="true">
+          <CycleIcon id={cycle.id} />
+        </span>
+      ))}
     </span>
   )}
   <div class="card-body">

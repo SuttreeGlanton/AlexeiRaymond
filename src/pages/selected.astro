@@ -40,6 +40,7 @@ const selected = featuredPieces();
 
   <script>
     import '../scripts/mobile-piece-carousel';
+    import '../scripts/selected-cycle-glyphs';
     const gallery = document.querySelector<HTMLElement>('.selected-piece-grid');
     const mobile = window.matchMedia('(max-width: 640px)');
     gallery?.addEventListener('focusin', (event) => {
