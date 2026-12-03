@@ -81,12 +81,16 @@ const socialLinks = site.socials.flatMap((social) => {
       {footerLinks.map((item) => (
         <a href={item.href}><InitialText text={item.label} /></a>
       ))}
-      <a href="#"><InitialText text="Back to top" /> <span aria-hidden="true">&uarr;</span></a>
+      <a href="#"><InitialText text="Back to Top" capitalInitials /> <span class="footer-top-arrow" aria-hidden="true">&uarr;</span></a>
     </nav>
   </div>
 </footer>
 
 <style>
+  .footer-nav a:is(:hover, :focus-visible) .footer-top-arrow {
+    color: var(--initial-accent);
+  }
+
   .footer-credits {
     display: inline-flex;
     align-items: center;
