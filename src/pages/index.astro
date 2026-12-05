@@ -1,5 +1,5 @@
 ---
-import { Picture } from 'astro:assets';
+import HomeHeroPhoto from '../components/HomeHeroPhoto.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CycleTile from '../components/CycleTile.astro';
 import CycleName from '../components/CycleName.astro';
@@ -8,17 +8,9 @@ import InitialText from '../components/InitialText.astro';
 import TeaserAccordion from '../components/TeaserAccordion.astro';
 import { cycles, site } from '../lib/data';
 import { absoluteSiteUrl, assetPath, withBase } from '../lib/paths';
-import { imageAsset } from '../lib/image-assets';
 import '../styles/home-desktop.css';
 import '../styles/home-cycle-cards.css';
 
-const headerImage = imageAsset(site.headerCover);
-const headerCover = site.headerCover ? assetPath(site.headerCover) : '';
-// 768px prevents high-density mobile screens from jumping from the 640px
-// source straight to 960px for a roughly 412px-wide viewport.
-const heroWidths = [640, 768, 960, 1280, 1440, 1600, 1800];
-// Keep both reveal layers identical so they share one image download.
-const heroQuality = 45;
 const homeDescription = 'Short stories and poems by Alexei Raymond. Read online, listen to the author’s recorded excerpts, and explore interconnected literary cycles.';
 const homeUrl = absoluteSiteUrl('', Astro.site);
 const websiteSchema = {
@@ -40,43 +32,8 @@ const websiteSchema = {
   bodyClass="home-page"
 >
   <section class="hero" aria-labelledby="home-title" data-color-reveal>
-    {headerImage ? (
-      <>
-        <Picture
-          class="hero-backdrop hero-backdrop--mono"
-          src={headerImage}
-          alt=""
-          widths={heroWidths}
-          width={1800}
-          sizes="100vw"
-          formats={['avif']}
-          fallbackFormat="webp"
-          quality={heroQuality}
-          priority
-        />
-        <Picture
-          class="hero-backdrop hero-color-reveal"
-          src={headerImage}
-          alt=""
-          widths={heroWidths}
-          width={1800}
-          sizes="100vw"
-          formats={['avif']}
-          fallbackFormat="webp"
-          quality={heroQuality}
-          loading="eager"
-          decoding="async"
-          aria-hidden="true"
-        />
-        <div class="hero-scrim" aria-hidden="true"></div>
-      </>
-    ) : headerCover ? (
-      <>
-        <img class="hero-backdrop hero-backdrop--mono" src={headerCover} alt="" fetchpriority="high" />
-        <img class="hero-backdrop hero-color-reveal" src={headerCover} alt="" aria-hidden="true" loading="eager" />
-        <div class="hero-scrim" aria-hidden="true"></div>
-      </>
-    ) : null}
+    <HomeHeroPhoto />
+    <div class="hero-scrim" aria-hidden="true"></div>
     <div class="page-shell hero-layout">
       <div class="hero-content">
         <h1 class="page-heading" id="home-title" data-title-shimmer>{site.author}</h1>
@@ -89,6 +46,36 @@ const websiteSchema = {
     </div>
 
     <style>
+      .hero :global(.hero-color-reveal) {
+        filter: none;
+      }
+
+      .hero[data-home-scene='night'] :global(.hero-backdrop--mono) {
+        filter: grayscale(1) brightness(.77) contrast(1.05);
+      }
+
+      /* Fade the general shade out inside the beam. The quote retains its own local shade. */
+      .hero-scrim {
+        --hero-top-shade: .38;
+        --hero-mid-shade: .22;
+        background: none;
+      }
+      .hero[data-home-scene='night'] .hero-scrim {
+        --hero-top-shade: .22;
+        --hero-mid-shade: .12;
+      }
+      .hero-scrim::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg,
+          rgb(10 10 10 / var(--hero-top-shade)), rgb(10 10 10 / var(--hero-mid-shade)) 55%,
+          rgb(10 10 10 / var(--hero-mid-shade)) 78%, var(--bg));
+      }
+      .hero.is-color-reveal-active .hero-scrim::before {
+        mask-image: radial-gradient(circle at var(--reveal-x) var(--reveal-y), transparent 125px, #000 460px);
+      }
+
       .hero-layout {
         position: relative;
         display: grid;
@@ -102,6 +89,14 @@ const websiteSchema = {
         z-index: 3;
         width: min(100%, 26rem);
         justify-self: end;
+      }
+
+      @media (min-width: 861px) {
+        .hero :global(.hero-backdrop) {
+          /* Drop the usual crop 8px. On wider screens, keep a sliver of sky above
+             the left ridge, which starts about 8.2% of the photo width from the top. */
+          object-position: center clamp(calc(12px - 8.2vw), calc(32% + 8px), 0px);
+        }
       }
 
       @media (min-width: 861px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -199,12 +194,12 @@ const websiteSchema = {
       trackColorReveal(hero, (x, y, rect) => {
         const quoteRect = desktopQuote.matches ? quote?.getBoundingClientRect() : undefined;
         setRevealPosition(layer, x, y, rect);
+        setRevealPosition(scrim, x, y, rect);
         if (quote && quoteRect?.height) {
           const quoteX = quoteRect.left - rect.left + quoteRect.width / 2;
           const quoteY = quoteRect.top - rect.top + quoteRect.height / 2 - 6;
           const distance = Math.hypot(x - quoteX, y - quoteY);
           const lift = Math.max(0, Math.min(1, (390 - distance) / 160));
-          setRevealPosition(scrim, x, y, rect);
           scrim.style.setProperty('--quote-scrim-x', `${quoteX}px`);
           scrim.style.setProperty('--quote-scrim-y', `${quoteY}px`);
           scrim.style.setProperty('--quote-scrim-radius', `${quoteRect.width / 2 + 135}px`);

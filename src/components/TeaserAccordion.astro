@@ -36,19 +36,21 @@ const firstTeaser = teasers[0];
     role="group"
     aria-label="Excerpts from the work"
   >
-    <p class="teaser-accordion-line" aria-live="off">
-      <span class="teaser-accordion-anchor" aria-hidden="true">“</span><span class="teaser-accordion-fold" data-teaser-fold>
-        <span class="teaser-accordion-copy" data-teaser-copy><ExcerptText text={firstTeaser.excerpt} italics={firstTeaser.italics} />”</span>
-      </span>
-    </p>
-    <p class="teaser-accordion-source">
-      <a
-        data-teaser-source
-        href={firstTeaser.href}
-        aria-label={firstTeaser.external ? `${firstTeaser.title} (opens in a new tab)` : undefined}
-        {...(firstTeaser.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      ><span data-teaser-title><InitialText text={firstTeaser.title} capitalInitials /></span> <span class="home-link-arrow" aria-hidden="true">→</span></a>
-    </p>
+    <div class="teaser-accordion-body">
+      <p class="teaser-accordion-line" aria-live="off">
+        <span class="teaser-accordion-anchor" aria-hidden="true">“</span><span class="teaser-accordion-fold" data-teaser-fold>
+          <span class="teaser-accordion-copy" data-teaser-copy><ExcerptText text={firstTeaser.excerpt} italics={firstTeaser.italics} />”</span>
+        </span>
+      </p>
+      <p class="teaser-accordion-source">
+        <a
+          data-teaser-source
+          href={firstTeaser.href}
+          aria-label={firstTeaser.external ? `${firstTeaser.title} (opens in a new tab)` : undefined}
+          {...(firstTeaser.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        ><span data-teaser-title><InitialText text={firstTeaser.title} capitalInitials /></span> <span class="home-link-arrow" aria-hidden="true">→</span></a>
+      </p>
+    </div>
   </div>
 )}
 
@@ -294,6 +296,27 @@ const firstTeaser = teasers[0];
 
   .teaser-accordion.is-folded .teaser-accordion-source {
     opacity: 0;
+  }
+
+  @media (max-width: 860px) {
+    .teaser-accordion-body {
+      position: relative;
+      isolation: isolate;
+      text-shadow: 0 1px 3px #0a0a0a, 0 2px 10px rgb(10 10 10 / .75);
+    }
+
+    /* Follow the actual quote and credit as they wrap, without shading the
+       empty space the accordion reserves for longer excerpts. */
+    .teaser-accordion-body::before {
+      content: '';
+      position: absolute;
+      inset: -1.25rem -2.75rem;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(ellipse farthest-side at 38% 50%,
+        rgb(10 10 10 / .68) 0%, rgb(10 10 10 / .55) 54%,
+        rgb(10 10 10 / .24) 77%, transparent 100%);
+    }
   }
 
   @media (max-width: 640px) {
