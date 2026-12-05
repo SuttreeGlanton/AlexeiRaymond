@@ -90,7 +90,7 @@ const latestDateLabel = latest && parseDate(latest.date)?.toLocaleDateString('en
             <a
               class="latest-release-read"
               href={latestHref}
-              aria-label={latestExternal ? `Visit publication: ${latest.title} at ${publicationLabel(latest)} (opens in a new tab)` : `Read ${latest.title} here`}
+              aria-label={latestExternal ? `Visit publication: ${latest.title} at ${publicationLabel(latest)} (opens in a new tab)` : `Read here (${latest.title})`}
               {...(latestExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             >
               {latestExternal ? 'Visit publication' : 'Read here'} <span class="home-link-arrow" aria-hidden="true">{latestExternal ? '↗' : '→'}</span>

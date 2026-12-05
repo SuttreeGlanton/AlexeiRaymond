@@ -1,30 +1,13 @@
 ---
-import { getImage } from 'astro:assets';
+import HomeHeroLayers from './HomeHeroLayers.astro';
 import day from '../assets/home-hero/turin-day.webp';
 import night from '../assets/home-hero/turin-night.webp';
 
-// A tall phone hero shows only a slice of a roughly 1000px-wide photograph.
-const sizes = '(max-width: 860px) max(100vw, 1024px), 100vw';
-const widths = [960, 1024, 1280, 1440, 1600, 1794, 1920, 2560, 3200, 3840, 4945];
-const photos = await Promise.all([day, night].map(async (src) => {
-  const image = await getImage({
-    src,
-    width: 1440,
-    widths: widths.filter((width) => width <= src.width),
-    format: 'webp',
-    quality: 88,
-  });
-  return { src: image.src, srcset: image.srcSet.attribute, sizes, width: src.width, height: src.height };
-}));
 ---
 
 {/* Only the selected template can start an image request. Both layers share its responsive source. */}
-{photos.map((photo, index) => (
-  <template id={index === 0 ? 'hero-day' : 'hero-night'}>
-    <img {...photo} class="hero-backdrop hero-backdrop--mono" alt="" fetchpriority="high" />
-    <img {...photo} class="hero-backdrop hero-color-reveal" alt="" aria-hidden="true" />
-  </template>
-))}
+<template id="hero-day"><HomeHeroLayers src={day} /></template>
+<template id="hero-night"><HomeHeroLayers src={night} /></template>
 <script is:inline>
   (() => {
     const hour = new Date().getHours();
@@ -37,7 +20,4 @@ const photos = await Promise.all([day, night].map(async (src) => {
     template.replaceWith(document.importNode(template.content, true));
   })();
 </script>
-<noscript>
-  <img {...photos[0]} class="hero-backdrop hero-backdrop--mono" alt="" fetchpriority="high" />
-  <img {...photos[0]} class="hero-backdrop hero-color-reveal" alt="" aria-hidden="true" />
-</noscript>
+<noscript><HomeHeroLayers src={day} /></noscript>
