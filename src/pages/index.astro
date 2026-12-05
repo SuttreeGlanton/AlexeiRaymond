@@ -70,7 +70,7 @@ const websiteSchema = {
         inset: 0;
         background: linear-gradient(180deg,
           rgb(10 10 10 / var(--hero-top-shade)), rgb(10 10 10 / var(--hero-mid-shade)) 55%,
-          rgb(10 10 10 / var(--hero-mid-shade)) 78%, var(--bg));
+          rgb(10 10 10 / var(--hero-mid-shade)) 78%, var(--hero-bottom-shade, var(--bg)));
       }
       .hero.is-color-reveal-active .hero-scrim::before {
         mask-image: radial-gradient(circle at var(--reveal-x) var(--reveal-y), transparent 125px, #000 460px);
@@ -100,6 +100,12 @@ const websiteSchema = {
       }
 
       @media (min-width: 861px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        /* The beam can lift the photo shading. Keep the fade into the page on its own layer. */
+        .hero-scrim {
+          --hero-bottom-shade: rgb(10 10 10 / var(--hero-mid-shade));
+          background-image: linear-gradient(180deg, transparent 78%, var(--bg));
+        }
+
         .hero-scrim::after {
           content: '';
           position: absolute;
@@ -107,13 +113,12 @@ const websiteSchema = {
           pointer-events: none;
           opacity: 0;
           transition: opacity 220ms ease;
-          background: radial-gradient(
-            ellipse var(--quote-scrim-radius) 150px at var(--quote-scrim-x) var(--quote-scrim-y),
-            rgba(10, 10, 10, 0.42) 0%,
-            rgba(10, 10, 10, 0.36) 44%,
-            rgba(10, 10, 10, 0.19) 68%,
-            transparent 100%
-          );
+          background:
+            radial-gradient(ellipse var(--link-scrim-radius, 0px) 48px at var(--link-scrim-center, 0 0),
+              rgb(10 10 10 / .64) 0%, rgb(10 10 10 / .56) 52%, transparent 100%),
+            radial-gradient(ellipse var(--quote-scrim-radius, 0px) 150px at var(--quote-scrim-x, 0px) var(--quote-scrim-y, 0px),
+              rgba(10, 10, 10, 0.42) 0%, rgba(10, 10, 10, 0.36) 44%,
+              rgba(10, 10, 10, 0.19) 68%, transparent 100%);
           -webkit-mask-image: var(--hero-reveal-mask);
           mask-image: var(--hero-reveal-mask);
         }
@@ -190,11 +195,19 @@ const websiteSchema = {
     const scrim = hero?.querySelector<HTMLElement>('.hero-scrim');
     if (hero && layer && scrim) {
       const quote = hero.querySelector<HTMLElement>('.hero-teaser-feed');
-      const desktopQuote = window.matchMedia('(min-width: 861px)');
+      const startLink = hero.querySelector<HTMLElement>('.hero-start');
+      const desktop = window.matchMedia('(min-width: 861px)');
       trackColorReveal(hero, (x, y, rect) => {
-        const quoteRect = desktopQuote.matches ? quote?.getBoundingClientRect() : undefined;
+        const quoteRect = desktop.matches ? quote?.getBoundingClientRect() : undefined;
+        const linkRect = desktop.matches ? startLink?.getBoundingClientRect() : undefined;
         setRevealPosition(layer, x, y, rect);
         setRevealPosition(scrim, x, y, rect);
+        if (linkRect) {
+          const centerX = linkRect.left - rect.left + linkRect.width / 2;
+          const centerY = linkRect.top - rect.top + linkRect.height / 2;
+          scrim.style.setProperty('--link-scrim-center', `${centerX}px ${centerY}px`);
+          scrim.style.setProperty('--link-scrim-radius', `${linkRect.width / 2 + 52}px`);
+        }
         if (quote && quoteRect?.height) {
           const quoteX = quoteRect.left - rect.left + quoteRect.width / 2;
           const quoteY = quoteRect.top - rect.top + quoteRect.height / 2 - 6;
