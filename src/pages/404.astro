@@ -5,7 +5,7 @@ import { withBase } from '../lib/paths';
 ---
 
 <BaseLayout
-  title={`Page not found — ${site.author}`}
+  title={`Page not found | ${site.author}`}
   description="The requested page could not be found on Alexei Raymond's author site."
   robots="noindex"
   canonicalPath={false}
@@ -21,11 +21,11 @@ import { withBase } from '../lib/paths';
         }
       })();
     </script>
-    <div class="overline">404</div>
+    <div class="overline" style="text-transform: none">Four, oh, four.</div>
     <h1 class="page-title" id="notfound-title">Not found</h1>
     <div class="prose">
-      <p>This page has wandered off, or never was.</p>
-      <p><a href={withBase('')}>Return to the cycles</a>.</p>
+      <p>It's empty here. Go back whence you came.</p>
+      <p><a href={withBase('')}>Take me home.</a></p>
     </div>
   </section>
 </BaseLayout>
