@@ -36,7 +36,7 @@ const waterImage = await getImage({ src: water, width: 2172, format: 'webp', qua
       </button>
     </div>
     <img class="mm-pouch" src={pouchImage?.src} width="228" height="228"
-      alt="" decoding="async" draggable="false" data-mm-pouch />
+      alt="" loading="lazy" decoding="async" draggable="false" data-mm-pouch />
     <div class="mm-water" aria-hidden="true" data-mm-water>
       <span class="mm-water__surface" style={{ backgroundImage: 'url(' + waterImage?.src + ')' }}></span>
     </div>

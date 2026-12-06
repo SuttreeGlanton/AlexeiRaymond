@@ -13,7 +13,7 @@ const { playlists } = Astro.props;
       <a class="playlist-card has-card-rim" data-playlist-id={playlist.url} href={playlist.url} target="_blank" rel="noopener noreferrer" aria-label={`${playlist.title} on Spotify. Opens in a new tab.`}>
         <span class="playlist-cover date-cover">
           <span class="playlist-art">
-            <OptimizedImage image={imageAsset(playlist.cover)} alt="" widths={[275, 400, 550, 768]} sizes="(max-width: 640px) calc(100vw - 48px), (max-width: 1080px) 328px, 275px" />
+            <OptimizedImage image={imageAsset(playlist.cover)} alt="" widths={[275, 400, 550, 640, 768]} sizes="(max-width: 640px) calc(100vw - 48px), (max-width: 1080px) 328px, 275px" />
           </span>
           <span class="date-mark">Volume {playlist.title.match(/Vol\. (\d+)$/)?.[1]}</span>
         </span>
