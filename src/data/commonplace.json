@@ -500,5 +500,149 @@
         ]
       }
     ]
+  },
+  {
+    "name": "Virginia Woolf",
+    "works": [
+      {
+        "title": "Modern Fiction",
+        "passages": [
+          "Examine for a moment an ordinary mind on an ordinary day. The mind receives a myriad impressions–trivial, fantastic, evanescent, or engraved with the sharpness of steel. From all sides they come, an incessant shower of innumerable atoms; and as they fall, as they shape themselves into the life of Monday or Tuesday, the accent falls differently from of old; the moment of importance came not here but there; so that, if a writer were a free man and not a slave, if he could write what he chose, not what he must, if he could base his work upon his own feeling and not upon convention, there would be no plot, no comedy, no tragedy, no love interest or catastrophe in the accepted style, and perhaps not a single button sewn on as the Bond Street tailors would have it. Life is not a series of gig lamps symmetrically arranged; life is a luminous halo, a semi-transparent envelope surrounding us from the beginning of consciousness to the end."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Lev Tolstoy",
+    "works": [
+      {
+        "title": "A History of Yesterday",
+        "translator": "George L. Kline",
+        "passages": [
+          "I am writing a history of yesterday not because yesterday was extraordinary in any way, for it might rather be called ordinary, but because I have long wished to trace the intimate side of life through an entire day. Only God knows how many diverse and diverting impressions, together with the thoughts awakened by them, occur in a single day. Obscure and confused they may be, but they are nevertheless comprehensible to our minds. If it were possible for me to recount them all so that I myself could read the tale with ease and so that others might read it as I do, a most instructive and amusing book would result; nor would there be ink enough in the world to write it, or typesetters to put it in print."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Gustave Flaubert",
+    "works": [
+      {
+        "title": "Letter to Louise Colet",
+        "titleStyle": "plain",
+        "translator": "Francis Steegmuller",
+        "passages": [
+          "What seems beautiful to me, what I should like to write, is a book about nothing, a book dependent on nothing external, which would be held together by the strength of its style, just as the earth, suspended in the void, depends on nothing external for its support; a book which would have almost no subject, or at least in which the subject would be almost invisible, if such a thing is possible. The finest works are those that contain the least matter; the closer expression comes to thought, the closer language comes to coinciding and merging with it, the finer the result."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Marcel Proust",
+    "works": [
+      {
+        "title": "Time Regained",
+        "translator": "Stephen Hudson",
+        "passages": [
+          "We reason, that is, our mind wanders, each time our courage fails to force us to pursue an intuition through all the successive stages which end in its fixation, in the expression of its own reality. The reality that must be expressed resides, I now realised, not in the appearance of the subject but in the degree of penetration of that intuition to a depth where that appearance matters little, as symbolised by the sound of the spoon upon the plate, the stiffness of the table-napkin, which were more precious for my spiritual renewal than many humanitarian, patriotic, international conversations."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Rainer Maria Rilke",
+    "works": [
+      {
+        "title": "Letters to a Young Poet",
+        "translator": "M. D. Herter Norton",
+        "passages": [
+          "If your daily life seems poor, do not blame it; blame yourself, tell yourself that you are not poet enough to call forth its riches; for to the creator there is no poverty and no poor indifferent place. And even if you were in some prison the walls of which let none of the sounds of the world come to your senses—would you not then still have your childhood, that precious, kingly possession, that treasure-house of memories? Turn your attention thither. Try to raise the submerged sensations of that ample past; your personality will grow more firm, your solitude will widen and will become a dusky dwelling past which the noise of others goes by far away.—And if out of this turning inward, out of this absorption into your own world verses come, then it will not occur to you to ask anyone whether they are good verses. Nor will you try to interest magazines in your poems: for you will see in them your fond natural possession, a fragment and a voice of your life. A work of art is good if it has sprung from necessity."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Henry James",
+    "works": [
+      {
+        "title": "“The Art of Fiction”",
+        "titleStyle": "plain",
+        "passages": [
+          "Experience is never limited and it is never complete; it is an immense sensibility, a kind of huge spider-web, of the finest silken threads, suspended in the chamber of consciousness and catching every air-borne particle in its tissue. It is the very atmosphere of the mind; and when the mind is imaginative—much more when it happens to be that of a man of genius—it takes to itself the faintest hints of life, it converts the very pulses of the air into revelations."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Anton Chekhov",
+    "works": [
+      {
+        "title": "Remarks on drama",
+        "translator": "Ronald Hingley",
+        "titleStyle": "plain",
+        "passages": [
+          "After all, in real life people don’t spend every minute shooting at each other, hanging themselves and making confessions of love. They don’t spend all the time saying clever things. They’re more occupied with eating, drinking, flirting and talking stupidities—and these are the things which ought to be shown on the stage. A play should be written in which people arrive, go away, have dinner, talk about the weather and play cards. Life must be exactly as it is. And people as they are—not on stilts… Let everything on the stage be just as complicated, and at the same time just as simple as it is in life. People eat their dinner, just eat their dinner, and all the time their happiness is being established or their lives are being broken up."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Nathalie Sarraute",
+    "works": [
+      {
+        "title": "The Paris Review",
+        "titlePrefix": "Interview in",
+        "passages": [
+          "… the traditional forms. They seemed to have no access to what we experienced. If we enclosed that in characters, personalities, a plot, we were overlooking everything that our senses were perceiving, which is what interested me. One had to take hold of the instant, by enlarging it, developing it."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Ford Madox Ford",
+    "works": [
+      {
+        "title": "Joseph Conrad: A Personal Remembrance",
+        "passages": [
+          "We accepted without much protest the stigma “Impressionists” that was thrown at us. In those days Impressionists were still considered to be bad people: Atheists, Reds, wearing red ties with which to frighten householders. But we accepted the name because Life appearing to us much as the building of Mr. Slack’s greenhouse comes back to you, we saw that Life did not narrate, but made impressions on our brains. We in turn, if we wished to produce on you an effect of life, must not narrate but render impressions."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Knut Hamsun",
+    "works": [
+      {
+        "title": "“From the Unconscious Life of the Mind”",
+        "titleStyle": "plain",
+        "translator": "Robert Ferguson",
+        "passages": [
+          "We have an old proverb: There are many things hidden in Nature. For the attentive, searching man of today, fewer and fewer of these secrets remain hidden. One after another they are being brought forth for observation and identification. An increasing number of people who lead mental lives of great intensity, people who are sensitive by nature, notice the steadily more frequent appearance in them of mental states of great strangeness. It might be something completely inexplicable – a wordless and irrational feeling of ecstasy; or a breath of psychic pain; a sense of being spoken to from afar […]."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Clarice Lispector",
+    "works": [
+      {
+        "title": "Água Viva",
+        "translator": "Stefan Tobler",
+        "passages": [
+          "Let me tell you: I’m trying to seize the fourth dimension of this instant-now so fleeting that it’s already gone because it’s already become a new instant-now that’s also already gone. Every thing has an instant in which it is. I want to grab hold of the *is* of the thing. These instants passing through the air I breathe: in fireworks they explode silently in space."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "James Joyce",
+    "works": [
+      {
+        "title": "Stephen Hero",
+        "passages": [
+          "This triviality made him think of collecting many such moments together in a book of epiphanies. By an epiphany he meant a sudden spiritual manifestation, whether in the vulgarity of speech or of gesture or in a memorable phase of the mind itself. He believed that it was for the man of letters to record these epiphanies with extreme care, seeing that they themselves are the most delicate and evanescent of moments."
+        ]
+      }
+    ]
   }
 ]

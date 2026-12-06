@@ -3,6 +3,8 @@ interface Props {
   author: string;
   work: {
     title: string;
+    titleStyle?: string;
+    titlePrefix?: string;
     kind?: string;
     collection?: string;
     translator?: string;
@@ -15,9 +17,9 @@ const { author, work, passage } = Astro.props;
 const storyTitle = `“${work.title}”`;
 const storyInCollection = work.kind === 'story' && work.collection;
 const foreword = work.kind === 'foreword';
-const creditLead = `— ${author},` + (storyInCollection ? ` ${storyTitle}, in` : foreword ? ' foreword to' : '');
+const creditLead = `— ${author},` + (storyInCollection ? ` ${storyTitle}, in` : foreword ? ' foreword to' : work.titlePrefix ? ` ${work.titlePrefix}` : '');
 const plainStory = work.kind === 'story' && !storyInCollection;
-const Title = plainStory ? 'span' : 'cite';
+const Title = plainStory || work.titleStyle === 'plain' ? 'span' : 'cite';
 const creditTitle = plainStory ? storyTitle : ((storyInCollection || foreword) && work.collection) || work.title;
 const titleEnding = creditTitle.match(/(?:\S+\s+)?\S+$/u)?.[0] ?? creditTitle;
 const titleStart = creditTitle.slice(0, creditTitle.length - titleEnding.length);
