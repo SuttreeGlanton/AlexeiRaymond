@@ -61,7 +61,7 @@
 @media (min-width: 861px) {
   .home-page {
     --home-reading: 1.375rem;
-    --home-attribution: var(--home-link);
+    --home-attribution: var(--home-reading);
   }
 
   .home-page .site-header { border-bottom: 0; }
@@ -91,7 +91,13 @@
 
   .home-page .hero { padding-bottom: 56px; }
   .home-page .hero-kicker { max-width: 29rem; }
+  /* Keep small strokes distinct where the photograph has fine detail. */
+  .home-page .hero-start,
+  .home-page .teaser-accordion-source a {
+    text-shadow: 0 0 1px rgb(10 10 10 / .85), 0 1px 2px rgb(10 10 10 / .95);
+  }
   .home-page .hero-start { margin-top: 16px; gap: 10px; }
+  .home-page .hero-start > span:first-child { font-weight: 700; }
   .home-page .hero-layout .hero-teaser-feed { align-self: center; }
   .home-page .teaser-accordion {
     min-height: 0;

@@ -113,10 +113,7 @@ const websiteSchema = {
           pointer-events: none;
           opacity: 0;
           transition: opacity 220ms ease;
-          background:
-            radial-gradient(ellipse var(--link-scrim-radius, 0px) 48px at var(--link-scrim-center, 0 0),
-              rgb(10 10 10 / .64) 0%, rgb(10 10 10 / .56) 52%, transparent 100%),
-            var(--quote-scrim);
+          background: var(--quote-scrim);
           -webkit-mask-image: var(--hero-reveal-mask);
           mask-image: var(--hero-reveal-mask);
         }
@@ -193,19 +190,11 @@ const websiteSchema = {
     const scrim = hero?.querySelector<HTMLElement>('.hero-scrim');
     if (hero && layer && scrim) {
       const quote = hero.querySelector<HTMLElement>('.hero-teaser-feed');
-      const startLink = hero.querySelector<HTMLElement>('.hero-start');
       const desktop = window.matchMedia('(min-width: 861px)');
       trackColorReveal(hero, (x, y, rect) => {
         const quoteRect = desktop.matches ? quote?.getBoundingClientRect() : undefined;
-        const linkRect = desktop.matches ? startLink?.getBoundingClientRect() : undefined;
         setRevealPosition(layer, x, y, rect);
         setRevealPosition(scrim, x, y, rect);
-        if (linkRect) {
-          const centerX = linkRect.left - rect.left + linkRect.width / 2;
-          const centerY = linkRect.top - rect.top + linkRect.height / 2;
-          scrim.style.setProperty('--link-scrim-center', `${centerX}px ${centerY}px`);
-          scrim.style.setProperty('--link-scrim-radius', `${linkRect.width / 2 + 52}px`);
-        }
         if (quote && quoteRect?.height) {
           const quoteX = quoteRect.left - rect.left + quoteRect.width / 2;
           const quoteY = quoteRect.top - rect.top + quoteRect.height / 2 - 6;
