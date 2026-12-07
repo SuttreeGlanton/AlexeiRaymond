@@ -1,0 +1,28 @@
+---
+import HomeHeroLayers from './HomeHeroLayers.astro';
+import day from '../assets/home-hero/turin-day.webp';
+import night from '../assets/home-hero/turin-night.webp';
+---
+
+<template id="hero-day"><HomeHeroLayers src={day} deferred /></template>
+<template id="hero-night"><HomeHeroLayers src={night} deferred /></template>
+<script is:inline>
+  (() => {
+    const hour = new Date().getHours();
+    const requested = new URLSearchParams(location.search).get('hero');
+    const scene = requested === 'day' || requested === 'night'
+      ? requested
+      : hour >= 6 && hour < 18 ? 'day' : 'night';
+    const template = document.getElementById('hero-' + scene);
+    // Import into the active document so the browser can start the selected
+    // picture before CSS is ready. Mount those same image nodes in the hero.
+    const layers = document.importNode(template.content, true);
+    for (const image of layers.querySelectorAll('img')) image.loading = 'eager';
+    customElements.define('home-hero-photo', class extends HTMLElement {
+      connectedCallback() {
+        this.closest('.hero').dataset.homeScene = scene;
+        this.replaceWith(layers);
+      }
+    });
+  })();
+</script>

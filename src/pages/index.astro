@@ -1,4 +1,5 @@
 ---
+import HomeHeroPreload from '../components/HomeHeroPreload.astro';
 import HomeHeroPhoto from '../components/HomeHeroPhoto.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import CycleTile from '../components/CycleTile.astro';
@@ -31,6 +32,7 @@ const websiteSchema = {
   structuredData={websiteSchema}
   bodyClass="home-page"
 >
+  <HomeHeroPreload slot="head" />
   <section class="hero" aria-labelledby="home-title" data-color-reveal>
     <HomeHeroPhoto />
     <div class="hero-scrim" aria-hidden="true"></div>
@@ -192,20 +194,18 @@ const websiteSchema = {
       const quote = hero.querySelector<HTMLElement>('.hero-teaser-feed');
       const desktop = window.matchMedia('(min-width: 861px)');
       trackColorReveal(hero, (x, y, rect) => {
-        const quoteRect = desktop.matches ? quote?.getBoundingClientRect() : undefined;
         setRevealPosition(layer, x, y, rect);
         setRevealPosition(scrim, x, y, rect);
-        if (quote && quoteRect?.height) {
-          const quoteX = quoteRect.left - rect.left + quoteRect.width / 2;
-          const quoteY = quoteRect.top - rect.top + quoteRect.height / 2 - 6;
-          const distance = Math.hypot(x - quoteX, y - quoteY);
-          const lift = Math.max(0, Math.min(1, (390 - distance) / 160));
-          scrim.style.setProperty('--quote-scrim-x', `${quoteX}px`);
-          scrim.style.setProperty('--quote-scrim-y', `${quoteY}px`);
-          scrim.style.setProperty('--quote-scrim-radius', `${quoteRect.width / 2 + 135}px`);
-          quote.style.setProperty('--quote-lift', `${lift * 100}%`);
-        }
-      }, { resizeTarget: quote ?? undefined });
+      }, {
+        resizeTarget: quote ?? undefined,
+        onGeometryChange(rect) {
+          if (!desktop.matches || !quote) return;
+          const box = quote.getBoundingClientRect();
+          scrim.style.setProperty('--quote-scrim-x', `${box.left - rect.left + box.width / 2}px`);
+          scrim.style.setProperty('--quote-scrim-y', `${box.top - rect.top + box.height / 2 - 6}px`);
+          scrim.style.setProperty('--quote-scrim-radius', `${box.width / 2 + 135}px`);
+        },
+      });
     }
   </script>
   <script>

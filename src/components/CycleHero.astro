@@ -88,12 +88,16 @@ const dreamsTeaserMatch = cycle.id === 'dreams' ? teaser.match(/^(.*?)(bubbling 
     const desktop = window.matchMedia('(min-width: 861px)');
     trackColorReveal(hero, (x, y, bounds) => {
       setRevealPosition(media, x, y, bounds);
-      if (!desktop.matches) return;
-      const link = home.getBoundingClientRect();
-      media.style.setProperty('--quote-scrim-x', `${link.left - bounds.left + link.width / 2}px`);
-      media.style.setProperty('--quote-scrim-y', `${link.top - bounds.top + link.height / 2}px`);
-      media.style.setProperty('--quote-scrim-radius', `${link.width / 2 + 135}px`);
-    }, { resizeTarget: home });
+    }, {
+      resizeTarget: home,
+      onGeometryChange(bounds) {
+        if (!desktop.matches) return;
+        const link = home.getBoundingClientRect();
+        media.style.setProperty('--quote-scrim-x', `${link.left - bounds.left + link.width / 2}px`);
+        media.style.setProperty('--quote-scrim-y', `${link.top - bounds.top + link.height / 2}px`);
+        media.style.setProperty('--quote-scrim-radius', `${link.width / 2 + 135}px`);
+      },
+    });
   }
 </script>
 

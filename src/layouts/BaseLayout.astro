@@ -113,6 +113,7 @@ const pageSchemas = (Array.isArray(structuredData) ? structuredData : [structure
     {fontPreloads.map(({ href, media }) => (
       <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="anonymous" media={media} />
     ))}
+    <slot name="head" />
     {import.meta.env.PROD && (
       <script
         is:inline

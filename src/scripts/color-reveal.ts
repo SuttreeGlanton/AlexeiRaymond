@@ -2,12 +2,13 @@ interface RevealOptions {
   trigger?: HTMLElement;
   minWidth?: number;
   resizeTarget?: HTMLElement;
+  onGeometryChange?: (bounds: DOMRect) => void;
 }
 
 export function trackColorReveal(
   surface: HTMLElement,
   draw: (x: number, y: number, bounds: DOMRect) => void,
-  { trigger = surface, minWidth, resizeTarget }: RevealOptions = {},
+  { trigger = surface, minWidth, resizeTarget, onGeometryChange }: RevealOptions = {},
 ) {
   const widthQuery = minWidth ? `(min-width: ${minWidth}px) and ` : '';
   const eligible = window.matchMedia(
@@ -16,6 +17,7 @@ export function trackColorReveal(
   let frame = 0;
   let pointer: PointerEvent | undefined;
   let active = false;
+  let geometryChanged = true;
   let listeners: AbortController | undefined;
 
   function drawFrame() {
@@ -23,6 +25,10 @@ export function trackColorReveal(
     if (!pointer) return;
     const bounds = surface.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
+    if (geometryChanged || !resize) {
+      onGeometryChange?.(bounds);
+      geometryChanged = false;
+    }
     draw(pointer.clientX - bounds.left, pointer.clientY - bounds.top, bounds);
     if (!active) {
       active = true;
@@ -34,6 +40,11 @@ export function trackColorReveal(
     if (pointer && !frame) frame = requestAnimationFrame(drawFrame);
   }
 
+  function queueGeometryChange() {
+    geometryChanged = true;
+    queue();
+  }
+
   function move(event: PointerEvent) {
     pointer = event;
     queue();
@@ -41,6 +52,7 @@ export function trackColorReveal(
 
   function clear() {
     pointer = undefined;
+    geometryChanged = true;
     cancelAnimationFrame(frame);
     frame = 0;
     if (active) {
@@ -49,7 +61,7 @@ export function trackColorReveal(
     }
   }
 
-  const resize = resizeTarget && 'ResizeObserver' in window ? new ResizeObserver(queue) : undefined;
+  const resize = resizeTarget && 'ResizeObserver' in window ? new ResizeObserver(queueGeometryChange) : undefined;
 
   function sync() {
     listeners?.abort();
@@ -63,8 +75,8 @@ export function trackColorReveal(
     trigger.addEventListener('pointermove', move, options);
     trigger.addEventListener('pointerleave', clear, options);
     trigger.addEventListener('pointercancel', clear, options);
-    window.addEventListener('scroll', queue, options);
-    window.addEventListener('resize', queue, options);
+    window.addEventListener('scroll', queueGeometryChange, options);
+    window.addEventListener('resize', queueGeometryChange, options);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) clear();
     }, options);
