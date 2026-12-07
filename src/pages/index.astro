@@ -116,9 +116,7 @@ const websiteSchema = {
           background:
             radial-gradient(ellipse var(--link-scrim-radius, 0px) 48px at var(--link-scrim-center, 0 0),
               rgb(10 10 10 / .64) 0%, rgb(10 10 10 / .56) 52%, transparent 100%),
-            radial-gradient(ellipse var(--quote-scrim-radius, 0px) 150px at var(--quote-scrim-x, 0px) var(--quote-scrim-y, 0px),
-              rgba(10, 10, 10, 0.42) 0%, rgba(10, 10, 10, 0.36) 44%,
-              rgba(10, 10, 10, 0.19) 68%, transparent 100%);
+            var(--quote-scrim);
           -webkit-mask-image: var(--hero-reveal-mask);
           mask-image: var(--hero-reveal-mask);
         }

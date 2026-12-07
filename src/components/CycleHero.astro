@@ -82,9 +82,18 @@ const dreamsTeaserMatch = cycle.id === 'dreams' ? teaser.match(/^(.*?)(bubbling 
   import { setRevealPosition, trackColorReveal } from '../scripts/color-reveal';
 
   const hero = document.querySelector<HTMLElement>('[data-cycle-color-reveal]');
-  const layer = hero?.querySelector<HTMLElement>('.cycle-hero-image--color');
-  if (hero && layer) {
-    trackColorReveal(hero, (x, y, bounds) => setRevealPosition(layer, x, y, bounds));
+  const media = hero?.querySelector<HTMLElement>('.cycle-hero-media');
+  const home = hero?.querySelector<HTMLAnchorElement>('.back-link');
+  if (hero && media && home) {
+    const desktop = window.matchMedia('(min-width: 861px)');
+    trackColorReveal(hero, (x, y, bounds) => {
+      setRevealPosition(media, x, y, bounds);
+      if (!desktop.matches) return;
+      const link = home.getBoundingClientRect();
+      media.style.setProperty('--quote-scrim-x', `${link.left - bounds.left + link.width / 2}px`);
+      media.style.setProperty('--quote-scrim-y', `${link.top - bounds.top + link.height / 2}px`);
+      media.style.setProperty('--quote-scrim-radius', `${link.width / 2 + 135}px`);
+    }, { resizeTarget: home });
   }
 </script>
 
@@ -170,6 +179,23 @@ const dreamsTeaserMatch = cycle.id === 'dreams' ? teaser.match(/^(.*?)(bubbling 
       var(--bg) 100%
     );
     pointer-events: none;
+  }
+
+  @media (min-width: 861px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .cycle-hero-scrim::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--quote-scrim);
+      -webkit-mask-image: var(--hero-reveal-mask);
+      mask-image: var(--hero-reveal-mask);
+      opacity: 0;
+      transition: opacity 220ms ease;
+    }
+
+    .cycle-hero.is-color-reveal-active .cycle-hero-scrim::after {
+      opacity: 1;
+    }
   }
 
   .cycle-hero-content {

@@ -1668,7 +1668,8 @@ h2.about-section-heading {
 }
 
 .hero-color-reveal,
-.hero-scrim {
+.hero-scrim,
+.cycle-hero-scrim {
   --hero-reveal-mask: radial-gradient(
     circle at var(--reveal-x, 50%) var(--reveal-y, 50%),
     rgba(0, 0, 0, 1) 0,
@@ -1722,31 +1723,40 @@ h2.about-section-heading {
   }
 }
 
-/* Keep the shade sized to the rotating story title or cycle Home link. */
-:is(.teaser-accordion-source a, .cycle-hero .back-link) {
-  position: relative;
-  isolation: isolate;
+.hero-scrim,
+.cycle-hero-scrim {
+  --quote-scrim: radial-gradient(
+    ellipse var(--quote-scrim-radius, 0px) 150px at var(--quote-scrim-x, 0px) var(--quote-scrim-y, 0px),
+    rgb(10 10 10 / .42), rgb(10 10 10 / .36) 44%, rgb(10 10 10 / .19) 68%, transparent
+  );
 }
 
-:is(.teaser-accordion-source a, .cycle-hero .back-link)::before {
-  content: '';
-  position: absolute;
-  inset: -0.5rem -1.75rem;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(ellipse farthest-side,
-    rgb(10 10 10 / .64), rgb(10 10 10 / .56) 52%, transparent);
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :is(.teaser-accordion-source a, .cycle-hero .back-link)::before {
-    opacity: 0;
-    transition: opacity 220ms ease;
+@media (max-width: 860px) {
+  :is(.teaser-accordion-source a, .cycle-hero .back-link) {
+    position: relative;
+    isolation: isolate;
   }
 
-  .is-color-reveal-active :is(.teaser-accordion-source a, .back-link)::before,
-  :is(.teaser-accordion-source a, .cycle-hero .back-link):is(:hover, :focus-visible)::before {
-    opacity: 1;
+  :is(.teaser-accordion-source a, .cycle-hero .back-link)::before {
+    content: '';
+    position: absolute;
+    inset: -0.5rem -1.75rem;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse farthest-side,
+      rgb(10 10 10 / .64), rgb(10 10 10 / .56) 52%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    :is(.teaser-accordion-source a, .cycle-hero .back-link)::before {
+      opacity: 0;
+      transition: opacity 220ms ease;
+    }
+
+    .is-color-reveal-active :is(.teaser-accordion-source a, .back-link)::before,
+    :is(.teaser-accordion-source a, .cycle-hero .back-link):is(:hover, :focus-visible)::before {
+      opacity: 1;
+    }
   }
 }
 
