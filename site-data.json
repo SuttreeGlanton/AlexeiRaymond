@@ -116,6 +116,7 @@
       "banner": "cycle-banners/mythbreaking.jpg",
       "storyOrder": [
         "Boxer",
+        "Vice Verses",
         "193 Lines of Sight",
         "The Guests Are Here",
         "The Pale and the Green",
@@ -176,6 +177,7 @@
         "Witnesses",
         "The Iron Crown",
         "Death Of",
+        "Vice Verses",
         "Leaves",
         "Now"
       ]
@@ -250,6 +252,7 @@
       "banner": "cycle-banners/the-real.jpg",
       "storyOrder": [
         "Zagagulyn",
+        "Vice Verses",
         "Embers",
         "Remediation",
         "Deathwish",
@@ -1014,6 +1017,32 @@
       "genre": "Flash fiction",
       "issue": "Issue 3",
       "excerptAudio": "audio/excerpts/death-of-v1.mp3"
+    },
+    {
+      "title": "Vice Verses",
+      "cycle": "Half-Life",
+      "cycles": [
+        "Half-Life",
+        "Mythbreaking",
+        "The Real"
+      ],
+      "publication": "Hobart",
+      "date": null,
+      "tags": [
+        "Online",
+        "Upcoming"
+      ],
+      "link": "",
+      "cover": "covers/pieces/vice-verses.webp",
+      "excerpt": "I’m free, I’m not sick, and I’m in love, yes, love.",
+      "excerptItalics": [
+        {
+          "text": "love",
+          "followedBy": "."
+        }
+      ],
+      "genre": "Short fiction",
+      "excerptAudio": "audio/excerpts/vice-verses-v1.mp3"
     },
     {
       "title": "(6,080)",

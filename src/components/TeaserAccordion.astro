@@ -55,7 +55,7 @@ const firstTeaser = teasers[0];
 )}
 
 <script>
-  import { splitExcerpt } from '../lib/excerpt-text';
+  import { splitExcerpt, type ExcerptEmphasis } from '../lib/excerpt-text';
   import { splitInitialText } from '../lib/initial-text';
 
   (() => {
@@ -72,7 +72,7 @@ const firstTeaser = teasers[0];
 
       if (!fold || !copy || !source || !sourceTitle || !rawTeasers) return;
 
-      type Teaser = { excerpt: string; italics?: string[]; title: string; href: string; external: boolean };
+      type Teaser = { excerpt: string; italics?: ExcerptEmphasis[]; title: string; href: string; external: boolean };
       let teasers: Teaser[] = [];
 
       try {

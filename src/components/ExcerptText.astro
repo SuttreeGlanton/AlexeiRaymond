@@ -1,6 +1,6 @@
 ---
-import { splitExcerpt } from '../lib/excerpt-text';
-interface Props { text: string; italics?: string[]; }
+import { splitExcerpt, type ExcerptEmphasis } from '../lib/excerpt-text';
+interface Props { text: string; italics?: ExcerptEmphasis[]; }
 const { text, italics } = Astro.props;
 ---
 {splitExcerpt(text, italics).map((part) => part.italic ? <em>{part.text}</em> : part.text)}

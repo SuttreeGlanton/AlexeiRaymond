@@ -1,14 +1,17 @@
 ---
+import type { ExcerptEmphasis } from '../lib/excerpt-text';
 import ExcerptText from './ExcerptText.astro';
 import { assetPath } from '../lib/paths';
-interface Props { src: string; title: string; slug: string; excerpt?: string; excerptItalics?: string[]; }
+interface Props { src: string; title: string; slug: string; excerpt?: string; excerptItalics?: ExcerptEmphasis[]; }
 const { src, title, slug, excerpt, excerptItalics = [] } = Astro.props;
 const clip = Boolean(excerpt);
 const seekId = `reading-seek-${slug}`;
 const source = assetPath(src);
 // Keep the final word, closing quote and glyph together when the teaser wraps.
 const fullyItalic = Boolean(excerpt && excerptItalics.includes(excerpt));
-const italicEnding = fullyItalic ? undefined : excerptItalics.find((phrase) => excerpt?.endsWith(phrase));
+const italicEnding = fullyItalic ? undefined : excerptItalics.find(
+  (phrase): phrase is string => typeof phrase === 'string' && Boolean(excerpt?.endsWith(phrase))
+);
 const excerptParts = italicEnding && excerpt
   ? [excerpt, excerpt.slice(0, -italicEnding.length), italicEnding]
   : excerpt?.match(/^(.*?)(\S+\s*)$/s);

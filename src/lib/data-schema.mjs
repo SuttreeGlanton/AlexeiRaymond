@@ -51,7 +51,7 @@ export const pieceSchema = z.looseObject({
   cover: text, coverVariants: z.array(text).min(2).optional(),
   issue: z.string().optional(), awardNote: text.optional(), note: z.string().optional(),
   excerpt: z.string().optional(),
-  excerptItalics: z.array(text).optional(),
+  excerptItalics: z.array(z.union([text, z.object({ text, followedBy: text })])).optional(),
   excerptAudio: pieceAccountSchema.shape.excerptAudio,
   genre: genreSchema, account: pieceAccountSchema.optional(),
   titleLines: z.array(z.string()).optional(),
@@ -63,7 +63,8 @@ export const pieceSchema = z.looseObject({
     issue(context, ['excerptAudio'], 'Configure the excerpt recording once, on the piece or its account.');
   }
   for (const phrase of piece.excerptItalics ?? []) {
-    if (!piece.excerpt?.includes(phrase)) issue(context, ['excerptItalics'], 'Italic text must occur in the excerpt.');
+    const match = typeof phrase === 'string' ? phrase : phrase.text + phrase.followedBy;
+    if (!piece.excerpt?.includes(match)) issue(context, ['excerptItalics'], 'Italic text must occur in the excerpt.');
   }
   const upcoming = piece.tags.includes('Upcoming');
   const defunct = piece.tags.includes('Defunct');
