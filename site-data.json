@@ -254,6 +254,7 @@
       "storyOrder": [
         "Zagagulyn",
         "Vice Verses",
+        "Pursuit of the Real",
         "Embers",
         "Remediation",
         "Deathwish",
@@ -1198,6 +1199,21 @@
         "title": "Remediation",
         "excerptAudio": "audio/excerpts/remediation-v3.mp3"
       }
+    },
+    {
+      "title": "Pursuit of the Real",
+      "cycle": "The Real",
+      "publication": "LOSER★",
+      "date": null,
+      "tags": [
+        "Online",
+        "Upcoming"
+      ],
+      "link": "",
+      "cover": "covers/pieces/pursuit-of-the-real.webp",
+      "excerpt": "There was no reason to take the keys, so he didn’t, and neither did she.",
+      "genre": "Short fiction",
+      "excerptAudio": "audio/excerpts/pursuit-of-the-real-v1.mp3"
     },
     {
       "title": "Embers",
