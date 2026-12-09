@@ -2,7 +2,8 @@
 import bank from '../data/commonplace.json';
 import CommonplaceEntry from './CommonplaceEntry.astro';
 import ReadArrow from './ReadArrow.astro';
-const entries = bank.flatMap(author => author.works.flatMap(work =>
+const visibleAuthors = bank.filter(author => author.name !== 'Will Self');
+const entries = visibleAuthors.flatMap(author => author.works.flatMap(work =>
   work.passages.map(passage => ({ author: author.name, work, passage }))));
 // Each drawing occupies one 28-unit row of the SVG, deepest fold first.
 const curlFrames = [
