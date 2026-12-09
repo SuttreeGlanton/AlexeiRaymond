@@ -3347,6 +3347,11 @@ h2.about-section-heading {
 }
 
 /* --- Astro optimized picture sizing --- */
+/* Right-click reaches the card or its link instead of the cover image. */
+:is(.tile-media, .card-media) :is(picture, img, canvas) {
+  pointer-events: none;
+}
+
 /* Touch artwork behaves like the non-interactive mobile banner image.
    The surrounding links still receive ordinary taps and swipe gestures. */
 @media (hover: none) and (pointer: coarse) {
@@ -3356,7 +3361,7 @@ h2.about-section-heading {
     user-select: none;
   }
 
-  :is(.tile-media, .card-media, .archive-cover-media, .latest-release-cover) img {
+  :is(.archive-cover-media, .latest-release-cover) img {
     pointer-events: none;
   }
 }
