@@ -16,8 +16,10 @@ const cover = cycle.cover ? assetPath(cycle.cover) : '';
 const coverImage = imageAsset(cycle.cover);
 const disabled = Boolean(cycle.disabled);
 const href = disabled ? '' : withBase(`cycles/${cycle.id}/`);
-// Match the actual card width so browsers can choose for the screen density.
-const cycleCoverSizes = '(max-width: 640px) 82vw, (max-width: 1120px) 33vw, 295px';
+// The desktop fan is clamp(215px, 21vw, 258px). Reserve 10% for
+// the raised card and its image zoom. Leave the touch layouts alone.
+const cycleWidths = [...CARD_IMAGE_WIDTHS, 320].sort((a, b) => a - b);
+const cycleCoverSizes = '(max-width: 640px) 82vw, (max-width: 860px) 33vw, clamp(240px, 23.1vw, 284px)';
 // All mobile cycle covers use the lighter source; desktop keeps its WebP.
 const mobileAvifQuality = 48;
 ---
@@ -33,7 +35,7 @@ const mobileAvifQuality = 48;
             alt={`${cycle.name} cover`}
             loading="lazy"
             sizes={cycleCoverSizes}
-            widths={CARD_IMAGE_WIDTHS}
+            widths={cycleWidths}
             mobileAvifQuality={mobileAvifQuality}
           />
         ) : (
@@ -62,7 +64,7 @@ const mobileAvifQuality = 48;
             alt={`${cycle.name} cover`}
             loading="lazy"
             sizes={cycleCoverSizes}
-            widths={CARD_IMAGE_WIDTHS}
+            widths={cycleWidths}
             mobileAvifQuality={mobileAvifQuality}
           />
         ) : (

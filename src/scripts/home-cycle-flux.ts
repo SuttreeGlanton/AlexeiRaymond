@@ -1,3 +1,4 @@
+import { FluxMask, paintLobe, edgeAlpha } from './flux-mask';
 import { clamp } from '../lib/motion';
 /* The two contacts on each seam share the resting fan geometry. Paint only
    their small raster regions, with the same reciprocal film and tongue motion
@@ -22,7 +23,7 @@ type Spot = Bounds & {
   speedA: number; speedB: number; exchangeW: number;
   seed: number; phase: number; retract: number;
   tongueA: TongueProfile[]; tongueB: TongueProfile[];
-  lobA: Float32Array; lobB: Float32Array; filmLow: Float32Array; filmHigh: Float32Array;
+  lobA: FluxMask; lobB: FluxMask; filmLow: FluxMask; filmHigh: FluxMask;
   low: Uint8ClampedArray; high: Uint8ClampedArray;
   base: Uint8ClampedArray; composite: Uint8ClampedArray;
   ctx: CanvasRenderingContext2D; pixels: ImageData;
@@ -157,32 +158,8 @@ function restingSamples(low: Uint8ClampedArray, high: Uint8ClampedArray, bounds:
   return base;
 }
 
-// Add a small soft field around each lobe. Overlapping fields merge into
-// one rounded shape, without a separate blur and alpha filter per mask.
-function paintLobe(s: Spot, mask: Float32Array, x: number, y: number, rx: number, ry: number) {
-  if (rx < 0.4 || ry < 0.4) return;
-  const cx = x - s.left - 0.5, cy = y - s.top - 0.5;
-  const reachX = 1.4 * Math.hypot(s.tx * rx, s.nx * ry);
-  const reachY = 1.4 * Math.hypot(s.ty * rx, s.ny * ry);
-  const left = Math.max(0, Math.ceil(cx - reachX));
-  const right = Math.min(s.width - 1, Math.floor(cx + reachX));
-  const top = Math.max(0, Math.ceil(cy - reachY));
-  const bottom = Math.min(s.height - 1, Math.floor(cy + reachY));
-  const du = s.tx / (rx * 1.4), dv = s.nx / (ry * 1.4);
-  for (let row = top; row <= bottom; row++) {
-    let u = (left - cx) * du + (row - cy) * s.ty / (rx * 1.4);
-    let v = (left - cx) * dv + (row - cy) * s.ny / (ry * 1.4);
-    for (let col = left, at = row * s.width + left; col <= right; col++, at++) {
-      const field = 1 - u * u - v * v;
-      if (field > 0) mask[at] += field * field;
-      u += du;
-      v += dv;
-    }
-  }
-}
-
 function interpolate(
-  data: Float32Array | Uint8ClampedArray,
+  data: Uint8ClampedArray,
   at: number, stride: number, u: number, v: number,
 ) {
   const a = data[at], b = data[at + stride];
@@ -190,18 +167,20 @@ function interpolate(
     (b + (data[at + stride + 2] - b) * u) * v;
 }
 
-function transfer(s: Spot, mask: Float32Array, donor: Uint8ClampedArray, travel: number) {
+function transfer(s: Spot, mask: FluxMask, donor: Uint8ClampedArray, travel: number) {
   const dx = -s.nx * travel, dy = -s.ny * travel;
   const ix = Math.floor(dx), iy = Math.floor(dy);
   const stride = (s.width + SAMPLE_PADDING * 2) * 2;
   const u = dx - ix, v = dy - iy;
   const { composite } = s;
-  for (let y = 0, p = 0; y < s.height; y++) {
-    let source = (y + iy + SAMPLE_PADDING) * stride + (ix + SAMPLE_PADDING) * 2;
-    for (let x = 0; x < s.width; x++, source += 2, p++) {
-      const coverage = mask[p];
-      if (coverage <= 0.19) continue;
-      const maskAlpha = Math.min(1, (coverage - 0.19) * 9);
+  const { left, right, top, bottom, values } = mask;
+  const slope = mask === s.filmHigh || mask === s.filmLow ? 3 : 5;
+  for (let y = top; y <= bottom; y++) {
+    let p = y * s.width + left;
+    let source = (y + iy + SAMPLE_PADDING) * stride + (left + ix + SAMPLE_PADDING) * 2;
+    for (let x = left; x <= right; x++, source += 2, p++) {
+      const maskAlpha = edgeAlpha(values[p], slope);
+      if (!maskAlpha) continue;
       const alpha = interpolate(donor, source + 1, stride, u, v) * maskAlpha;
       if (alpha <= 0) continue;
       const under = 1 - alpha / 255;
@@ -219,7 +198,10 @@ function reveal(s: Spot, noise: Float32Array, px: number, py: number, time: numb
   const noiseX = s.noiseX - NOISE_TRAVEL_X * Math.sin(time * 0.48 * s.speedB + s.phase);
   const noiseY = s.noiseY - NOISE_TRAVEL_Y * Math.cos(time * 0.41 * s.speedB + s.phase);
   const ix = Math.floor(noiseX), iy = Math.floor(noiseY);
+  // The fractional displacement is constant across the whole spot.
   const nu = noiseX - ix, nv = noiseY - iy;
+  const a = warp * (1 - nu) * (1 - nv), b = warp * nu * (1 - nv);
+  const c = warp * (1 - nu) * nv, d = warp * nu * nv;
   const tangent = R * ZONE_TANGENT_SCALE, normal = R * ZONE_NORMAL_SCALE;
   const left = s.left + 0.5 - px, top = s.top + 0.5 - py;
   const dt = s.tx / tangent, dn = s.nx / normal;
@@ -232,8 +214,9 @@ function reveal(s: Spot, noise: Float32Array, px: number, py: number, time: numb
       const radius = u * u + v * v;
       out[p + 3] = 0;
       if (radius >= 1) continue;
-      const sx = x + warp * interpolate(noise, n, NOISE_SIZE * 2, nu, nv);
-      const sy = y + warp * interpolate(noise, n + 1, NOISE_SIZE * 2, nu, nv);
+      const next = n + NOISE_SIZE * 2;
+      const sx = x + noise[n] * a + noise[n + 2] * b + noise[next] * c + noise[next + 2] * d;
+      const sy = y + noise[n + 1] * a + noise[n + 3] * b + noise[next + 1] * c + noise[next + 3] * d;
       const x0 = Math.floor(sx), y0 = Math.floor(sy);
       if (x0 < 0 || y0 < 0 || x0 >= width - 1 || y0 >= height - 1) continue;
       const at = (y0 * width + x0) * 2;
@@ -296,8 +279,8 @@ function makeSpot(
     ...bounds, pair, ax, ay, tx, ty, nx, ny, u0, uLo, uHi, drift,
     speedA, speedB, exchangeW, seed, phase, retract: 0,
     tongueA: makeTongueProfiles(seed, false), tongueB: makeTongueProfiles(seed, true),
-    lobA: new Float32Array(width * height), lobB: new Float32Array(width * height),
-    filmLow: new Float32Array(width * height), filmHigh: new Float32Array(width * height),
+    lobA: new FluxMask(width * height), lobB: new FluxMask(width * height),
+    filmLow: new FluxMask(width * height), filmHigh: new FluxMask(width * height),
     low, high, base: restingSamples(low, high, bounds), composite: new Uint8ClampedArray(width * height * 2),
     ctx, pixels: ctx.createImageData(width, height), noiseX, noiseY, opacity: '1.00',
   };
@@ -589,10 +572,10 @@ export function mountHomeCycleFlux(grid: HTMLElement, eligible: MediaQueryList) 
       const px = s.ax + s.tx * u, py = s.ay + s.ty * u;
       const strength = 1 - 0.92 * s.retract;
       const exchange = Math.sin(time * s.exchangeW + s.phase);
-      s.lobA.fill(0);
-      s.lobB.fill(0);
-      s.filmLow.fill(0);
-      s.filmHigh.fill(0);
+      s.lobA.reset();
+      s.lobB.reset();
+      s.filmLow.reset();
+      s.filmHigh.reset();
       tongues(s, px, py, time, exchange, strength);
       film(s, px, py, time, exchange, strength);
 

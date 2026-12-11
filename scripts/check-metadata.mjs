@@ -222,6 +222,7 @@ if (!htmlFiles.length) {
 const seenTitles = new Map();
 const seenCanonicals = new Map();
 const indexableCanonicals = new Set();
+const pageLinks = new Map();
 const imageMetadata = new Map();
 
 for (const file of htmlFiles) {
@@ -259,7 +260,19 @@ for (const file of htmlFiles) {
   const isNotFoundPage = relative === 'dist/404.html';
   const isIndexablePage = !noindex && !isMetaRefreshRedirect && !isNotFoundPage;
   if (!canonical && !isNotFoundPage) addError(`${relative}: missing canonical link.`);
-  if (canonical && isIndexablePage) indexableCanonicals.add(canonical);
+  if (canonical && isIndexablePage) {
+    indexableCanonicals.add(canonical);
+    const links = new Set();
+    const markup = html.replace(/<(script|template|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+    for (const [tag] of markup.matchAll(/<a\b[^>]*>/gi)) {
+      const href = parseAttrs(tag).get('href');
+      if (!href || !URL.canParse(href, canonical)) continue;
+      const url = new URL(href, canonical);
+      url.hash = '';
+      links.add(url.href);
+    }
+    pageLinks.set(canonical, links);
+  }
   if (!ogType) addError(`${relative}: missing og:type.`);
   if (!ogSiteName) addError(`${relative}: missing og:site_name.`);
   if (!ogTitle) addError(`${relative}: missing og:title.`);
@@ -393,6 +406,25 @@ for (const file of htmlFiles) {
     } else {
       seenCanonicals.set(canonical, relative);
     }
+  }
+}
+
+// A sitemap can still include a page that readers cannot reach.
+if (site) {
+  // Keep the unfinished Short Fiction index out of reader navigation.
+  const parkedIndex = expectedCanonicalForRoute('/short-fiction/', site, base);
+  const reachable = new Set([expectedCanonicalForRoute('/', site, base)]);
+  for (const page of reachable) {
+    for (const url of pageLinks.get(page) ?? []) {
+      if (url === parkedIndex) {
+        addWarning(`${page} links to the parked Short Fiction index.`);
+        continue;
+      }
+      if (indexableCanonicals.has(url)) reachable.add(url);
+    }
+  }
+  for (const url of indexableCanonicals) {
+    if (url !== parkedIndex && !reachable.has(url)) addWarning(`No path of static links from the homepage to ${url}`);
   }
 }
 

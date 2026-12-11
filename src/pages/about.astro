@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { getImage, Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import InspirationHeartbeat from '../components/InspirationHeartbeat.astro';
 import LocationHeartbeat from '../components/LocationHeartbeat.astro';
@@ -28,6 +28,8 @@ const openingLoves = (loveList ?? '').replace(/\.$/, '').split(/,\s*(?:and\s+)?/
 const canRotateLoves = loves.length > openingLoves.length && openingLoves.every((item) => loves.includes(item));
 const siteUrl = absoluteSiteUrl('', Astro.site);
 const aboutUrl = absoluteSiteUrl('about/', Astro.site);
+// Reuse a candidate from the visible portrait's srcset.
+const portrait = await getImage({ src: aboutVisual, width: 914, format: 'webp', quality: 82 });
 const profileSchema = {
   '@context': 'https://schema.org',
   '@type': 'ProfilePage',
@@ -40,6 +42,7 @@ const profileSchema = {
     name: site.author,
     url: siteUrl,
     description: site.bio,
+    image: absoluteSiteUrl(portrait.src, Astro.site),
     jobTitle: 'Writer',
     sameAs: [
       ...authorProfileUrls,
@@ -350,16 +353,13 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     place-items: center;
     width: 34px;
     height: 34px;
-    border: 1px solid transparent;
-    border-radius: 999px;
+    border: 0;
     color: var(--dim);
-    transition: background 220ms ease, border-color 220ms ease, color 220ms ease;
+    transition: color 220ms ease;
   }
 
   .about-social-icon-list .about-social-icon:hover,
   .about-social-icon-list .about-social-icon:focus-visible {
-    border-color: var(--border-strong);
-    background: rgba(255, 255, 255, 0.025);
     color: var(--initial-accent);
   }
 
