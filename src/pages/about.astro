@@ -160,9 +160,12 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
       {emailEncoded && (
         <section class="social-block" aria-labelledby="contact-title">
           <h2 class="about-section-heading" id="contact-title">Contact</h2>
-          <p class="contact-line">
-            <button type="button" class="contact-reveal" data-email={emailEncoded}>Show email address</button>
-          </p>
+          <button type="button" class="contact-mail" data-email={emailEncoded} aria-label={`Email ${site.author}`}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="2" y="4.5" width="20" height="15" rx="2.5" />
+              <path d="m3 6 9 7 9-7" />
+            </svg>
+          </button>
         </section>
       )}
 
@@ -179,20 +182,11 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
   </div>
 
   <script>
-    /* Reveal the email only on interaction, decoded from base64 so it is
-       never present as plain text in the page source. */
-    const revealButton = document.querySelector<HTMLElement>('.contact-reveal');
-    const encodedEmail = revealButton?.dataset.email;
-    if (revealButton && encodedEmail) {
-      revealButton.addEventListener('click', () => {
-        const address = atob(encodedEmail);
-        const link = document.createElement('a');
-        link.href = 'mailto:' + address;
-        link.textContent = address;
-        link.className = 'contact-email';
-        revealButton.replaceWith(link);
-      }, { once: true });
-    }
+    const mail = document.querySelector<HTMLButtonElement>('.contact-mail');
+    mail?.addEventListener('click', () => {
+      const encoded = mail.dataset.email;
+      if (encoded) window.location.assign('mailto:' + atob(encoded));
+    });
   </script>
 </BaseLayout>
 
@@ -245,8 +239,7 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
 
   .about-connections .social-block { margin: 0; }
   .about-connections h2 { margin-bottom: 18px; }
-  .about-connections :is(.social-list, .contact-line) { margin: 0; }
-  .about-connections :global(.contact-email) { overflow-wrap: anywhere; }
+  .about-connections .social-list { margin: 0; }
   .about-copy .prose { text-wrap: pretty; }
   .biography > p { margin: 0; }
   .bio-opening { display: grid; }
@@ -317,11 +310,6 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     }
     .about-connections h2 { margin-bottom: 12px; }
     .about-connections .social-block { min-width: 0; }
-    .about-connections .contact-reveal {
-      min-height: 44px;
-      text-align: left;
-    }
-    .about-social-icon-list .about-social-icon { width: 36px; height: 44px; }
   }
 
   @media (max-width: 640px) {
@@ -348,6 +336,15 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     display: flex;
   }
 
+  .contact-mail {
+    padding: 0;
+    vertical-align: top;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .contact-mail,
   .about-social-icon-list .about-social-icon {
     display: inline-grid;
     place-items: center;
@@ -358,6 +355,7 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     transition: color 220ms ease;
   }
 
+  .contact-mail:is(:hover, :focus-visible, :active),
   .about-social-icon-list .about-social-icon:hover,
   .about-social-icon-list .about-social-icon:focus-visible {
     color: var(--initial-accent);
@@ -368,5 +366,9 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     width: 17px;
     height: 17px;
     fill: currentColor;
+  }
+
+  @media (max-width: 640px) {
+    .contact-mail { width: 44px; height: 44px; margin: -5px; }
   }
 </style>

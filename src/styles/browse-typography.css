@@ -51,12 +51,6 @@
   }
 }
 
-/* Preserve the biography, rotating text, and playlist carousel geometry. */
-.about-page .contact-reveal,
-.about-page .contact-email {
-  font-size: var(--browse-detail);
-}
-
 .selected-page .selected-piece-grid .card-meta {
   font-size: var(--browse-compact);
 }

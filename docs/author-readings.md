@@ -17,10 +17,8 @@ a hosted story page is not required. Full readings still belong to `account`.
 
 The quote becomes a button on the hosted story cover, cycle cards and Selected
 Works cards. A small play/pause glyph sits inline after the closing quote, kept
-with the final word. There is no separate cue row or visible Listen/Pause label;
-the entire sentence remains the button. Its initial gentle glow
-runs only while the cover is active and stops after interaction. Reduced-motion
-users get the static cue. Tapping again pauses; another tap resumes at the same
+with the final word. The whole sentence remains clickable and the text stays
+steady. A second tap pauses playback and another resumes at the same
 position. A completed recording can be played again. Double-clicks and taps less
 than 300 milliseconds apart are ignored. Clips and full readings cannot overlap.
 
@@ -101,7 +99,7 @@ Cover audio buttons are siblings of navigation links, never nested within links;
 the other cover and Read links keep their existing destinations.
 
 Hosted story cover quotes appear on hover, keyboard focus and mobile viewport
-focus even without a clip. Only configured recordings have a pulse/play cue.
+focus even without a clip. Only configured recordings have a play icon.
 The existing small cover date tabs are unchanged. The journal credit's date uses
 month, ordinal day and comma/year: `October 17th, 2026`, with `11th/12th/13th`
 exceptions. Stored DD/MM/YYYY values and machine-readable ISO dates stay intact.

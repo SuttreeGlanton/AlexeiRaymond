@@ -88,16 +88,6 @@ const excerptEnd = excerptParts?.[2] ?? excerpt ?? '';
   .reading-clip .reading-cue svg { width: 13px; height: 13px; }
   .reading-clip .reading-toggle:is(:hover, :focus-visible), .reading-clip[data-state='playing'] .reading-cue { color: var(--initial-accent); }
   .reading-clip .reading-status { margin-top: 8px; }
-  @keyframes reading-quote-pulse {
-    0%, 100% { color: var(--text-soft); text-shadow: 0 0 0 transparent; }
-    50% { color: var(--text); text-shadow: 0 0 7px color-mix(in srgb, var(--text) 42%, transparent); }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    :global(:is(.archive-cover-card, .piece-card).is-mobile-focus) .reading-clip[data-state='idle']:not([data-document-hidden]) .reading-quote { animation: reading-quote-pulse 3.6s ease-in-out infinite; }
-  }
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    :global(:is(.archive-cover-card, .piece-card):is(:hover, :focus-within)) .reading-clip[data-state='idle']:not([data-document-hidden]) .reading-quote { animation: reading-quote-pulse 3.6s ease-in-out infinite; }
-  }
   @media (max-width: 640px) and (hover: none) and (pointer: coarse) {
     :global(:is(.cycle-piece-carousel, .selected-piece-grid) .piece-card:not(.is-mobile-focus):not(:has(:focus-visible))) .reading-clip { opacity: 0; }
     :global(.piece-card:not(.is-mobile-focus):not(:has(:focus-visible))) .reading-clip :is(.reading-toggle, .reading-fallback) { pointer-events: none; }

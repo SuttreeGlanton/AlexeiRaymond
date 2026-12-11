@@ -86,7 +86,9 @@ const paragraphs = displayText.split('\n\n').map(paragraph => {
     ))}
   </blockquote>
   <button type="button" class="commonplace-expand" aria-expanded="false" aria-controls="commonplace-passage" aria-label="Expand passage" title="Expand passage" hidden>
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg>
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
+      <path d="M8 14C6.9 12.9 1 9 1 5.4A3.7 3.7 0 0 1 8 3.7a3.7 3.7 0 0 1 7 1.7C15 9 9.1 12.9 8 14Z" />
+    </svg>
   </button>
   <figcaption>
     {creditLead}{titleSeparator}<Title>{titleStart}<span class="ending">{titleEnding}</span></Title>{work.translator && <> <span class="translator">(tr. {work.translator})</span></>}
@@ -121,32 +123,22 @@ const paragraphs = displayText.split('\n\n').map(paragraph => {
     height: 44px;
     margin: 0 auto;
     padding: 0;
-    color: var(--muted);
+    color: var(--initial-accent);
     background: transparent;
     border: 0;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .commonplace-expand svg { transition: transform 180ms ease; }
-  .commonplace-expand[aria-expanded="true"] svg {
-    transform: rotate(180deg);
-    color: var(--initial-accent);
-  }
+  .commonplace-expand[aria-expanded="true"] svg { transform: rotate(180deg); }
   .commonplace-expand:not([hidden]) + figcaption { margin-top: 0; }
-  .commonplace-expand:focus-visible, .commonplace-expand:active { color: var(--initial-accent); }
-  @media (hover: hover) {
-    .commonplace-expand:hover { color: var(--initial-accent); }
-  }
   @media (prefers-reduced-motion: no-preference) {
+    .commonplace-expand svg { transition: transform 180ms ease; }
     .commonplace-expand[aria-expanded="false"]:not([hidden]) svg {
       animation: commonplace-pulse 2.8s ease-in-out infinite;
     }
     @keyframes commonplace-pulse {
-      0%, 100% { color: inherit; }
-      50% { color: var(--initial-accent); }
+      0%, 100% { opacity: 0.65; scale: 0.94; }
+      50% { opacity: 1; scale: 1.1; }
     }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .commonplace-expand svg { transition: none; color: var(--initial-accent); }
   }
 </style>

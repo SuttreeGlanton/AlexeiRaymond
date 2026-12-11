@@ -152,13 +152,10 @@ export function initReadingAudio() {
         setPosition(targets[event.key]);
       });
     }
-    const updateVisibility = () => root.toggleAttribute('data-document-hidden', document.hidden);
-    document.addEventListener('visibilitychange', updateVisibility);
     window.addEventListener('pagehide', pause);
     root.dataset.readingReady = 'true';
     setState('idle');
     updatePosition();
-    updateVisibility();
     fallback.hidden = true;
     controls.hidden = false;
     // A preloaded clip may have failed before the controller was attached.

@@ -2220,38 +2220,6 @@ h2.about-section-heading {
   border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
 
-/* --- Privacy-safe contact reveal --- */
-.contact-line {
-  margin: 36px 0 0;
-}
-
-.contact-reveal {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-soft);
-  font-family: var(--sans);
-  font-size: 1rem;
-  cursor: pointer;
-  transition: color 240ms ease;
-}
-
-.contact-reveal:hover,
-.contact-reveal:focus-visible {
-  color: var(--text);
-}
-
-.contact-email {
-  display: inline-block;
-  border-bottom: 1px solid var(--border-strong);
-  color: var(--text);
-  transition: border-color 240ms ease;
-}
-
-.contact-email:hover {
-  border-color: var(--text);
-}
-
 /* --- Card meta publication styling --- */
 .card-publication {
   font-style: italic;
@@ -2285,8 +2253,7 @@ h2.about-section-heading {
   font-size: clamp(1.55rem, 3.2vw, 2.45rem);
 }
 
-.about-copy .social-list,
-.about-copy .contact-line {
+.about-copy .social-list {
   margin-top: 18px;
 }
 
