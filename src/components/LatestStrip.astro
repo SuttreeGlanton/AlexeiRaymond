@@ -438,6 +438,10 @@ const latestDateLabel = latest && parseDate(latest.date)?.toLocaleDateString('en
   }
 
   @media (max-width: 640px) {
+    .latest-release-cover[data-cover='covers/pieces/triad-blues.jpg'] .latest-release-media :global(img) {
+      object-position: center 43%;
+    }
+
     .latest-release-cover[data-cover='covers/pieces/zagagulyn.jpg'] .latest-release-media :global(img) {
       object-position: center 50%;
     }
