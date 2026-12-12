@@ -2,7 +2,7 @@
 
 export const HEADER_CODA_VARIANTS = /** @type {const} */ ([
   'moon', 'counter', 'pills', 'eyes', 'clock',
-  'rabbit', 'paws', 'ring', 'leaf', 'cacodemon',
+  'rabbit', 'paws', 'ring', 'leaf', 'cacodemon', 'lizard',
 ]);
 
 /** @typedef {(typeof HEADER_CODA_VARIANTS)[number]} HeaderCodaVariant */
@@ -76,7 +76,10 @@ export const STORY_PRESENTATIONS = {
     afterText: [{ component: 'SixThousandEightyCoda', props: { variant: 'mobile' }, relocated: true }],
   },
   'father-frost': { afterText: [{ component: 'FatherFrostCoda' }] },
-  'life-to-dragons': { afterText: [{ component: 'LifeToDragonsCoda' }] },
+  'life-to-dragons': {
+    headerCoda: 'lizard',
+    afterText: [{ component: 'LifeToDragonsCoda', relocated: true }],
+  },
   'on-the-nature-of-sleep': { afterText: [{ component: 'NatureOfSleepCoda' }] },
   'the-nutcrackers-charge': { afterText: [{ component: 'NutcrackerCoda' }] },
   'the-guests-are-here': {

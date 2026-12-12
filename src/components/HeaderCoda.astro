@@ -485,6 +485,17 @@ const PILLS = [0, 1, 2, 3, 4, 5, 6, 7];
     const hcTitle = document.getElementById('account-title');
     const hcProse = document.querySelector<HTMLElement>('.archive-prose');
 
+    // Move the one live lizard so its SVG IDs, position and wander timer stay unique.
+    if (hcType === 'lizard') {
+      const lizard = hcProse?.querySelector<HTMLElement>('[data-ltd-coda]');
+      const home = lizard?.parentElement;
+      if (lizard && home) {
+        const placeLizard = () => (hcMobileQuery.matches ? hcRoot : home).append(lizard);
+        placeLizard();
+        hcMobileQuery.addEventListener('change', placeLizard);
+      }
+    }
+
     /* ---------- Truth: clone the existing lamp sprite; share its gilt state ---------- */
     const hcRabbit = hcRoot.querySelector<HTMLButtonElement>('[data-hc-rabbit]');
 

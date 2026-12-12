@@ -2,7 +2,7 @@
 import lizardArt from '../assets/codas/life-to-dragons-lizard.webp';
 ---
 
-<figure class="ltd-coda" data-ltd-coda>
+<span class="ltd-coda" role="figure" data-ltd-coda>
   <button class="ltd-lizard" type="button" aria-label="Reach for the lizard" data-ltd-lizard>
     <svg viewBox="54 180 596 308" aria-hidden="true">
       <!-- Frame the artwork without its transparent margins. Only the feet move during a dart. -->
@@ -28,7 +28,7 @@ import lizardArt from '../assets/codas/life-to-dragons-lizard.webp';
   </button>
   <span class="ltd-grass" aria-hidden="true"></span>
   <span class="sr-only" aria-live="polite" data-ltd-status></span>
-</figure>
+</span>
 
 <script>
   const lizardCodas = document.querySelectorAll<HTMLElement>('[data-ltd-coda]');
@@ -44,7 +44,12 @@ import lizardArt from '../assets/codas/life-to-dragons-lizard.webp';
     let at = 1;
     let running = false;
 
-    lizard.style.setProperty('--ltd-spot', `${spots[at]}%`);
+    const place = () => {
+      lizard.style.setProperty('--ltd-spot', `${spots[at]}%`);
+      // On phones, distribute the stops across the space left after the sprite.
+      lizard.style.setProperty('--ltd-fraction', String(at / (spots.length - 1)));
+    };
+    place();
 
     const dart = (target: number) => {
       if (running) return;
@@ -54,7 +59,7 @@ import lizardArt from '../assets/codas/life-to-dragons-lizard.webp';
       at = target;
       running = true;
       lizard.classList.add('is-running');
-      lizard.style.setProperty('--ltd-spot', `${spots[at]}%`);
+      place();
 
       window.setTimeout(() => {
         lizard.classList.remove('is-running');
@@ -84,7 +89,7 @@ import lizardArt from '../assets/codas/life-to-dragons-lizard.webp';
     // A life of its own: now and then it rustles off unprompted.
     const wander = () => {
       window.setTimeout(() => {
-        if (!reducedMotion && !running && !document.hidden) {
+        if (!reducedMotion && !running && !document.hidden && getComputedStyle(coda).visibility === 'visible') {
           const others = [0, 1, 2].filter((index) => index !== at);
           dart(others[Math.floor(Math.random() * others.length)]);
         }
@@ -93,9 +98,15 @@ import lizardArt from '../assets/codas/life-to-dragons-lizard.webp';
     };
     wander();
 
-    lizard.addEventListener('pointerenter', flee);
+    // A touch also fires pointerenter. Wait for the tap so the target
+    // stays under the finger when reduced motion makes a dart instant.
+    lizard.addEventListener('pointerenter', (event) => {
+      if (event.pointerType !== 'touch') flee(event);
+    });
     lizard.addEventListener('click', flee);
-    lizard.addEventListener('focus', () => flee());
+    lizard.addEventListener('focus', () => {
+      if (lizard.matches(':focus-visible')) flee();
+    });
   }
 </script>
 
@@ -114,6 +125,7 @@ import lizardArt from '../assets/codas/life-to-dragons-lizard.webp';
   }
 
   .ltd-coda {
+    display: block;
     position: relative;
     height: 136px;
     margin: clamp(4rem, 10vw, 7rem) 0 0;
@@ -203,8 +215,31 @@ import lizardArt from '../assets/codas/life-to-dragons-lizard.webp';
   }
 
   @media (max-width: 640px) {
-    .ltd-coda { height: 112px; }
-    .ltd-lizard { --ltd-width: 108px; }
+    .ltd-coda {
+      width: min(228px, calc(100vw - 132px));
+      height: 52px;
+      margin: 0;
+    }
+
+    .ltd-grass {
+      bottom: 0;
+      height: 16px;
+      background-size: 80px 17.5px;
+    }
+
+    .ltd-lizard {
+      --ltd-width: 88px;
+      left: calc((100% - var(--ltd-width)) * var(--ltd-fraction, 0.5));
+      bottom: 2px;
+    }
+
+    :global(.header-coda-on) .ltd-lizard {
+      pointer-events: auto;
+    }
+
+    .ltd-lizard:focus-visible {
+      outline-offset: 2px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
