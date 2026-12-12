@@ -32,10 +32,12 @@ if (car) {
     source.start(0, padding + offset, duration);
   }
 
-  // Reveal the car with sound ready. A slow or blocked request must never
-  // make the visual interaction unavailable indefinitely.
-  // Wait for the cover column to come into view on short screens. An
-  // in-place repair resumes the engine without replaying the entrance.
+  // Preload immediately, independently of how quickly the reader scrolls.
+  const audioReady = Promise.race([
+    prepareSounds(car.dataset.impacts!).catch(() => {}),
+    new Promise<void>((resolve) => window.setTimeout(resolve, 2000)),
+  ]);
+
   let arrival: Animation | undefined;
   const park = () => {
     arrival?.cancel();
@@ -45,42 +47,63 @@ if (car) {
   const reveal = () => {
     // Firefox can restore an enabled button on reload. Mark readiness
     // for this document independently of the restored form state.
+    car.removeAttribute('data-idling');
     car.dataset.ready = '';
     car.disabled = false;
-    if (!desktop.matches || reducedMotion.matches || damage) {
+    if (reducedMotion.matches || damage) {
       park();
       return;
     }
-    const distance = window.innerWidth - car.getBoundingClientRect().left;
+    const box = car.getBoundingClientRect();
+    const distance = desktop.matches ? window.innerWidth - box.left : -box.right;
     arrival = car.animate([
-      { translate: distance + 'px 0', opacity: 0 },
+      { translate: distance + 'px 0', opacity: desktop.matches ? 0 : 1 },
       { opacity: 1, offset: 0.6 },
       { translate: '0px 0', opacity: 1 },
-    ], { duration: 3600, easing: 'cubic-bezier(.3,.3,.5,1)' });
+    ], { duration: desktop.matches ? 3600 : 2200, easing: 'cubic-bezier(.3,.3,.5,1)', fill: 'both' });
     arrival.onfinish = park;
   };
-  const ready = () => {
-    if (!desktop.matches || !('IntersectionObserver' in window)) {
-      reveal();
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      // Avoid playing the entrance below the fold on a short viewport.
-      if (entry.intersectionRatio < 0.6) return;
-      observer.disconnect();
-      reveal();
-    }, { threshold: 0.6 });
-    observer.observe(car);
+
+  // A fast scroll or restored position can skip the sentence entirely.
+  // Check whether it has reached OR passed the reading line, once per frame
+  // until the first crossing. Keep the same car on subsequent backtracking.
+  const cue = document.querySelector<HTMLElement>('[data-militia-arrival]');
+  const waiting = new AbortController();
+  let pending = false;
+  const checkDepth = () => {
+    pending = false;
+    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    if (!atEnd && cue && cue.getBoundingClientRect().top > window.innerHeight * 0.75) return;
+    waiting.abort();
+    void audioReady.then(reveal);
   };
-  desktop.addEventListener('change', park);
+  const scheduleCheck = () => {
+    if (pending || waiting.signal.aborted) return;
+    pending = true;
+    requestAnimationFrame(checkDepth);
+  };
+  for (const event of ['scroll', 'resize', 'pageshow']) {
+    window.addEventListener(event, scheduleCheck, { passive: true, signal: waiting.signal });
+  }
+  document.fonts.ready.then(scheduleCheck);
+  scheduleCheck();
+
+  // One iteration is one trip across the mobile header. Turn the artwork
+  // while the button holds its position, then travel back on the same path.
+  car.addEventListener('animationiteration', (event) => {
+    if (!desktop.matches && event.animationName.startsWith('militia-roll')) {
+      car.toggleAttribute('data-left');
+    }
+  });
+  desktop.addEventListener('change', () => {
+    car.removeAttribute('data-left');
+    park();
+  });
   reducedMotion.addEventListener('change', () => {
+    car.removeAttribute('data-left');
     rattle?.cancel();
     park();
   });
-  void Promise.race([
-    prepareSounds(car.dataset.impacts!).catch(() => {}),
-    new Promise<void>((resolve) => window.setTimeout(resolve, 2000)),
-  ]).then(ready);
 
   const showDamage = (stage: number) => {
     damage = stage;
@@ -99,7 +122,6 @@ if (car) {
     reset.disabled = true;
     car.disabled = true;
     rattle?.cancel();
-    park();
     sound = 0;
 
     // Space only the frames already reached across the full rewind.
@@ -113,6 +135,7 @@ if (car) {
       if (remaining !== damage) showDamage(remaining);
       if (!remaining) {
         car.disabled = false;
+        arrival?.play();
         return;
       }
       const next = (from - remaining + 1) * duration / from;
@@ -129,7 +152,9 @@ if (car) {
     if (!damage) {
       car.dataset.damaged = '';
       if (reset) reset.disabled = false;
-      park();
+      // A hit during the mobile entrance must not snap to the parked position.
+      if (arrival && !desktop.matches) arrival.pause();
+      else park();
     }
     showDamage(Math.min(damage + 1, stages));
 

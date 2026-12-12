@@ -13,7 +13,9 @@ const impacts = assetPath('audio/minors-militia-impacts-v2.mp3');
   aria-label="Hit the blue car"
   disabled
 >
-  <img src={sheet.src} width={sheet.width} height={sheet.height} alt="" draggable="false" />
+  <span class="militia-body">
+    <img src={sheet.src} width={sheet.width} height={sheet.height} alt="" draggable="false" />
+  </span>
 </button>
 
 <script>
@@ -47,6 +49,14 @@ const impacts = assetPath('audio/minors-militia-impacts-v2.mp3');
     outline-offset: 4px;
   }
 
+  /* Mirror the visible frame, keeping the button and sprite offsets intact. */
+  .militia-body {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
   .militia-car img {
     position: absolute;
     top: 0;
@@ -63,14 +73,17 @@ const impacts = assetPath('audio/minors-militia-impacts-v2.mp3');
       width: 112px;
       margin: 0;
     }
+    .militia-body { transform: scaleX(-1); }
+    .militia-car[data-left] .militia-body { transform: scaleX(1); }
     :global(.militia-cover-slot) .militia-car { display: none; }
   }
 
   @media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
-    .militia-car {
+    .militia-car[data-idling] .militia-body { transition: transform 160ms ease-in-out; }
+    .militia-car[data-idling] {
       animation: militia-roll 6.4s ease-in-out infinite alternate paused;
     }
-    :global(.header-coda-on) .militia-car:enabled:not([data-damaged]) {
+    :global(.header-coda-on) .militia-car[data-idling]:enabled:not([data-damaged]) {
       animation-play-state: running;
     }
   }
@@ -78,8 +91,9 @@ const impacts = assetPath('audio/minors-militia-impacts-v2.mp3');
   /* Keep the same point in the roll during each hit. The rattle uses
      transform independently of this horizontal displacement. */
   @keyframes militia-roll {
-    from { translate: 0 0; }
-    to { translate: clamp(0px, 100vw - 252px, 104px) 0; }
+    /* Leave 160ms at each end of the leg for the change of direction. */
+    0%, 2.5% { translate: 0 0; }
+    97.5%, 100% { translate: clamp(0px, 100vw - 252px, 104px) 0; }
   }
 
   @media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
@@ -138,6 +152,15 @@ const impacts = assetPath('audio/minors-militia-impacts-v2.mp3');
     }
     .archive-body-shell.has-archive-cover .militia-cover-slot .archive-cover-card {
       position: static;
+    }
+  }
+
+  /* The shared header normally swaps the name out as soon as the title
+     scrolls away. Keep it until the car actually enters. */
+  @media (max-width: 860px) {
+    .site-header[data-header-coda-type="car"]:not(:has([data-militia-car][data-ready])) .brand {
+      visibility: visible;
+      opacity: 1;
     }
   }
 

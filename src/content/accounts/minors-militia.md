@@ -15,7 +15,7 @@ fullText: true
 
 <p>On the walk we begin to feel relief. It’s possible to once again joke and laugh, to skip along the sidewalk or dash across to the opposite side of the road. Some of the offshoots that left us at the time of the scuffles rejoin, for none ever wander far.</p>
 
-<p>As we patrol with our numbers recovered, a new feeling coalesces between us; a type of buzz and courage that is bestowed upon those in a group. Our number is a buffer between us and the world, our strength, and with the street empty of any adults, we are sovereigns. The only remaining oppression is that of the sporadic appearance of cars, which interferes with our compulsion to roam.</p>
+<p>As we patrol with our numbers recovered, a new feeling coalesces between us; a type of buzz and courage that is bestowed upon those in a group. Our number is a buffer between us and the world, our strength, and with the street empty of any adults, we are sovereigns. <span data-militia-arrival>The only remaining oppression is that of the sporadic appearance of cars, which interferes with our compulsion to roam.</span></p>
 
 <p>We pause near a barren garden where the earth hums with some other spirit—older, wrathful. The garden faces the road and belongs to one of the identical apartment buildings lining Shmuel Sharira. We spill into this garden in the heartland of the Holy Land, finally free from the narrow confines of the sidewalk and the tyranny of cars.</p>
 
