@@ -11,7 +11,6 @@ if (car) {
   let rattle: Animation | undefined;
   let context: AudioContext | undefined;
   let sounds: AudioBuffer | undefined;
-  let rewind: AudioBufferSourceNode | undefined;
 
   // One preload for six one-second impacts followed by the rewind.
   async function prepareSounds(url: string) {
@@ -23,9 +22,6 @@ if (car) {
 
   function playSound(offset: number, duration: number) {
     if (!sounds) return;
-    // A new hit or reset cuts off any rewind still playing.
-    rewind?.stop();
-    rewind = undefined;
     context ??= new AudioContext({ latencyHint: 'interactive' });
     if (context.state !== 'running') void context.resume().catch(() => {});
     const source = context.createBufferSource();
@@ -34,7 +30,6 @@ if (car) {
     // Some decoders retain MP3 encoder padding before the track.
     const padding = Math.max(0, sounds.duration - (stages + rewindSeconds));
     source.start(0, padding + offset, duration);
-    return source;
   }
 
   // Reveal the car with sound ready. A slow or blocked request must never
@@ -87,27 +82,56 @@ if (car) {
     new Promise<void>((resolve) => window.setTimeout(resolve, 2000)),
   ]).then(ready);
 
+  const showDamage = (stage: number) => {
+    damage = stage;
+    if (stage) {
+      car.style.setProperty('--frame-offset', `-${stage * 100}%`);
+      car.setAttribute('aria-label', `Hit the blue car. Damage ${stage} of ${stages}.`);
+    } else {
+      car.style.removeProperty('--frame-offset');
+      car.removeAttribute('data-damaged');
+      car.setAttribute('aria-label', 'Hit the blue car');
+    }
+  };
+
   reset?.addEventListener('click', () => {
-    if (!damage) return;
+    if (!damage || car.disabled) return;
     reset.disabled = true;
+    car.disabled = true;
     rattle?.cancel();
     park();
-    damage = sound = 0;
-    car.style.removeProperty('--frame-offset');
-    car.removeAttribute('data-damaged');
-    car.setAttribute('aria-label', 'Hit the blue car');
-    rewind = playSound(stages, rewindSeconds);
+    sound = 0;
+
+    // Space only the frames already reached across the full rewind.
+    // Use absolute deadlines so a slow frame cannot delay every later step.
+    const from = damage;
+    const duration = rewindSeconds * 1000;
+    const started = performance.now();
+    const step = () => {
+      const elapsed = performance.now() - started;
+      const remaining = Math.max(0, from - Math.floor(elapsed * from / duration));
+      if (remaining !== damage) showDamage(remaining);
+      if (!remaining) {
+        car.disabled = false;
+        return;
+      }
+      const next = (from - remaining + 1) * duration / from;
+      window.setTimeout(step, Math.ceil(next - elapsed));
+    };
+
+    // The visual rewind also works if playback is blocked.
+    step();
+    playSound(stages, rewindSeconds);
   });
 
   car.addEventListener('click', () => {
+    if (car.disabled) return;
     if (!damage) {
       car.dataset.damaged = '';
       if (reset) reset.disabled = false;
       park();
     }
-    damage = Math.min(damage + 1, stages);
-    car.style.setProperty('--frame-offset', `-${damage * 100}%`);
-    car.setAttribute('aria-label', `Hit the blue car. Damage ${damage} of ${stages}.`);
+    showDamage(Math.min(damage + 1, stages));
 
     rattle?.cancel();
     if (!reducedMotion.matches) {
