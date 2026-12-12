@@ -25,4 +25,4 @@ fullText: true
 
 <p>Today our legs carry us fast, faster than ever before; having risen on what felt like divine, righteous retaliation, we now plunge into pandemonium. Some of us slip and crash on the sidewalk as our bodies can barely manage such flight. Blood marks the bricks and asphalt away from the battlefield. None of us turn back, all alliances torn asunder, and none slow down to help any fallen stranger.</p>
 
-<p>This afternoon did not culminate in an ecstasy of violence. <button type="button" data-militia-reset disabled>None of us threw stones.</button></p>
+<p>This afternoon did not culminate in an ecstasy of violence. <button type="button" data-militia-reset autocomplete="off" disabled>None of us threw stones.</button></p>

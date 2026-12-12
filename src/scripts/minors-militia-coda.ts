@@ -4,7 +4,7 @@ if (car) {
   const reset = document.querySelector<HTMLButtonElement>('[data-militia-reset]');
   const desktop = window.matchMedia('(min-width: 861px)');
   const stages = 6;
-  const rewindSeconds = 3;
+  const rewindSeconds = 2;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let damage = 0;
   let sound = 0;
@@ -52,7 +52,6 @@ if (car) {
     // for this document independently of the restored form state.
     car.dataset.ready = '';
     car.disabled = false;
-    if (reset) reset.disabled = false;
     if (!desktop.matches || reducedMotion.matches || damage) {
       park();
       return;
@@ -89,6 +88,8 @@ if (car) {
   ]).then(ready);
 
   reset?.addEventListener('click', () => {
+    if (!damage) return;
+    reset.disabled = true;
     rattle?.cancel();
     park();
     damage = sound = 0;
@@ -101,6 +102,7 @@ if (car) {
   car.addEventListener('click', () => {
     if (!damage) {
       car.dataset.damaged = '';
+      if (reset) reset.disabled = false;
       park();
     }
     damage = Math.min(damage + 1, stages);
