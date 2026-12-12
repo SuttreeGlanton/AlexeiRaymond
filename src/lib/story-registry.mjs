@@ -2,7 +2,7 @@
 
 export const HEADER_CODA_VARIANTS = /** @type {const} */ ([
   'moon', 'counter', 'pills', 'eyes', 'clock',
-  'rabbit', 'paws', 'ring', 'leaf', 'cacodemon', 'lizard',
+  'rabbit', 'paws', 'ring', 'leaf', 'cacodemon', 'lizard', 'car',
 ]);
 
 /** @typedef {(typeof HEADER_CODA_VARIANTS)[number]} HeaderCodaVariant */
@@ -24,6 +24,7 @@ export const PLAIN_CODAS = /** @type {const} */ ([
   'NoRabbitCoda',
   'FatherFrostCoda',
   'LifeToDragonsCoda',
+  'MinorsMilitiaCoda',
   'NatureOfSleepCoda',
   'NutcrackerCoda',
   'RedCherrySlack',
@@ -79,6 +80,10 @@ export const STORY_PRESENTATIONS = {
   'life-to-dragons': {
     headerCoda: 'lizard',
     afterText: [{ component: 'LifeToDragonsCoda', relocated: true }],
+  },
+  'minors-militia': {
+    headerCoda: 'car', coverClass: 'militia-cover-slot',
+    besideCover: [{ component: 'MinorsMilitiaCoda' }],
   },
   'on-the-nature-of-sleep': { afterText: [{ component: 'NatureOfSleepCoda' }] },
   'the-nutcrackers-charge': { afterText: [{ component: 'NutcrackerCoda' }] },

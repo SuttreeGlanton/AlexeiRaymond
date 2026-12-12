@@ -7,6 +7,7 @@ import NoRabbitCoda from './NoRabbitCoda.astro';
 import SixThousandEightyCoda from './SixThousandEightyCoda.astro';
 import FatherFrostCoda from './FatherFrostCoda.astro';
 import LifeToDragonsCoda from './LifeToDragonsCoda.astro';
+import MinorsMilitiaCoda from './MinorsMilitiaCoda.astro';
 import NatureOfSleepCoda from './NatureOfSleepCoda.astro';
 import NutcrackerCoda from './NutcrackerCoda.astro';
 import GuestsEyesCoda from './GuestsEyesCoda.astro';
@@ -37,6 +38,7 @@ const coda = Astro.props;
 {coda.component === 'SixThousandEightyCoda' && <SixThousandEightyCoda {...coda.props} />}
 {coda.component === 'FatherFrostCoda' && <FatherFrostCoda />}
 {coda.component === 'LifeToDragonsCoda' && <LifeToDragonsCoda />}
+{coda.component === 'MinorsMilitiaCoda' && <MinorsMilitiaCoda />}
 {coda.component === 'NatureOfSleepCoda' && <NatureOfSleepCoda />}
 {coda.component === 'NutcrackerCoda' && <NutcrackerCoda />}
 {coda.component === 'GuestsEyesCoda' && <GuestsEyesCoda {...coda.props} />}

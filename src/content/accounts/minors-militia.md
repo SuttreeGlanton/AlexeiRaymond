@@ -1,0 +1,28 @@
+---
+title: Minors' Militia
+fullText: true
+---
+
+<p>This afternoon will culminate in an ecstasy of violence.</p>
+
+<p>We are an assortment of boys from across the neighborhood and we’re out to play. The arena for our entertainment is a kind of square that sits between apartment buildings, divided by a road with little traffic. A gnarled tree is growing from the center of the northern half. It is, in a way, our world tree. Its scratchy, old trunk serves as the pillar upon which a seeker has to count loudly to thirty with his eyes closed as the rest of us disperse to find perfect hiding spots. We enjoy an alliance free from the divisions of classrooms, grades and bible studies. During these hours, we are the neighborhood’s collective boyish spirit.</p>
+
+<p>Playing tag—the most kinetic, and therefore favorite —is our way of letting off endless reservoirs of energy. We howl, laugh, and sprint after one another with wild abandon. The thrill of the chase makes us work our legs to the uttermost of human ability. At times, it feels like we might fly, or burst into air. Our lungs boom and our muscles pump with electricity. Once home, our voices are raw. If our parents are unlucky, we return with our shirts stretched here or there with the others’ efforts to capture and transmit <em>you’re it</em>, or our jeans end up with holes where they got torn from a hard scrape with asphalt.</p>
+
+<p>Such play is enough to make us feel satisfied and eventually spent. Though today, sullen moods make some among our coalition scuffle or shove with annoyance, dampening the atmosphere even for those not directly involved. Some of us, preferring to avoid trouble, break off from the large group into their smaller alliances—pairs and trios. What currently prevents any chance of peace and the continuation of play is a shout of reprimand from a passing jeep—some harridan making us all feel low, mean, and unwanted. But despite these minor humiliations and interruptions, enough of the group remains in the square. </p>
+
+<p>With our energy still unspent, we begin to slowly follow the older boys’ direction up the street, away from the spot now marred by confrontation and judgement. Leaving the square and going up—or down—Shmuel Sharira Street is familiar to us. The entire neighborhood is our home, with the divided square being the boisterous heart of it. There are other spots to occupy.</p>
+
+<p>On the walk we begin to feel relief. It’s possible to once again joke and laugh, to skip along the sidewalk or dash across to the opposite side of the road. Some of the offshoots that left us at the time of the scuffles rejoin, for none ever wander far. </p>
+
+<p>As we patrol with our numbers recovered, a new feeling coalesces between us; a type of buzz and courage that is bestowed upon those in a group. Our number is a buffer between us and the world, our strength, and with the street empty of any adults, we are sovereigns. The only remaining oppression is that of the sporadic appearance of cars, which interferes with our compulsion to roam.</p>
+
+<p>We pause near a barren garden where the earth hums with some other spirit—older, wrathful. The garden faces the road and belongs to one of the identical apartment buildings lining Shmuel Sharira. We spill into this garden in the heartland of the Holy Land, finally free from the narrow confines of the sidewalk and the tyranny of cars. </p>
+
+<p>Here we mill about, unsure of what to do, when something spontaneously emerges from the earth and finds purpose by fitting into our hands. </p>
+
+<p>We won’t thereafter remember which of our hands found the first stone, nor which cast it. But that it flies hard and true—heavy, laced with inscrutable animosity—and connects with the window of a passing car. And now we are all Davids, and in a collective dissolution of thought, more small hands find more stones: bigger, smaller, even ones made of dry, packed sand. And each hand looses another with a satisfying extension of the shoulder, biceps and wrist. <em>Volleys, sunlight and volleys!</em> Our youthful, electric bodies seek to reclaim that which is denied us. Now, we’re separate kids no longer—I’m a manifestation, I’m many-armed Vengeance raining down adolescent fury. I advance conquest of the street, the road. In my assault, all is dominated by the cacophony of car alarms shrieking with pain and the bang of rock against rolling metal and glass. I am swept up into hitherto unknown territory where it is possible to overpower and eliminate—violently eliminate that which displeases me. With these stones, I transmute panes into shards, and, yes, I do extract the blood that is shielded in the car. But my volatile crescendo—as quickly as it began—now wavers. A part of me, a boy standing rear guard with the bristling assault group, who managed to throw a single stone that missed, suddenly freezes wide-eyed with terror. The collective spirit—I—must have left him, forgotten—for there was more fuel for me in the center of the group. The boy, that crucial part, feels wild, primordial fear. He flees from the scene. With my unity fractured and no one at our back, soon others drop their ammunition and turn tail.</p>
+
+<p>Today our legs carry us fast, faster than ever before; having risen on what felt like divine, righteous retaliation, we now plunge into pandemonium. Some of us slip and crash on the sidewalk as our bodies can barely manage such flight. Blood marks the bricks and asphalt away from the battlefield. None of us turn back, all alliances torn asunder, and none slow down to help any fallen stranger.</p>
+
+<p>This afternoon did not culminate in an ecstasy of violence. <button type="button" data-militia-reset disabled>None of us threw stones.</button></p>

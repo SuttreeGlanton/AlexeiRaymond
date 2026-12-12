@@ -35,7 +35,6 @@ fullText: true
     appearance: none;
     margin: 0;
     border: 0;
-    border-bottom: 1px dotted transparent;
     padding: 0;
     background: transparent;
     color: inherit;
@@ -49,14 +48,12 @@ fullText: true
   }
 
   .archived-piece-page--genesis.is-genesis-ready .gen-fixed-toggle {
-    border-bottom-color: rgba(241, 239, 233, 0.28);
     color: var(--text);
     cursor: pointer;
   }
 
-  .archived-piece-page--genesis.is-genesis-ready .gen-fixed-toggle:hover,
-  .archived-piece-page--genesis.is-genesis-ready .gen-fixed-toggle:focus-visible {
-    border-bottom-color: var(--text-soft);
+  .gen-fixed-toggle:is(:hover, :focus-visible) .text-initial {
+    color: var(--initial-accent);
   }
 
   .gen-end {
@@ -178,7 +175,7 @@ fullText: true
 
 <p>“Hey, hey, hey! <span class="gen-name" data-genesis-name>Valentin</span>, we were just about to go looking for you! Oh, who’s this?” they asked, not looking at Jonathan, or Shir, but at Natalie, who was leaning into him.</p>
 
-<p>“Hey,” he answered, already imperceptibly turning into the man he’d be for the next seven years. By the web he thought of no longer—by unrequited wings that bore him to the defining moment—<button class="gen-fixed-toggle" type="button" data-genesis-toggle disabled aria-label="Adam">Adam</button> superseded Valentin. It was <em>Adam’s</em> composure that melted—her first man—shaping his mouth into a smile at the thought of the first words he was to speak:</p>
+<p>“Hey,” he answered, already imperceptibly turning into the man he’d be for the next seven years. By the web he thought of no longer—by unrequited wings that bore him to the defining moment—<button class="gen-fixed-toggle" type="button" data-genesis-toggle disabled aria-label="Adam"><span class="text-initial">A</span>dam</button> superseded Valentin. It was <em>Adam’s</em> composure that melted—her first man—shaping his mouth into a smile at the thought of the first words he was to speak:</p>
 
 <p>“This is Natalie—she’s my girlfriend.”</p>
 

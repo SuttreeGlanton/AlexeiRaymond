@@ -480,19 +480,21 @@ const PILLS = [0, 1, 2, 3, 4, 5, 6, 7];
   if (hcRoot) {
     const hcType = hcRoot.dataset.headerCoda || '';
     const hcReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const hcMobileQuery = window.matchMedia((hcType === 'ring' || hcType === 'leaf' || hcType === 'cacodemon') ? '(max-width: 860px)' : '(max-width: 640px)');
+    const hcMobileQuery = window.matchMedia(['ring', 'leaf', 'cacodemon', 'car'].includes(hcType) ? '(max-width: 860px)' : '(max-width: 640px)');
     const hcHeader = document.querySelector<HTMLElement>('[data-site-header]');
     const hcTitle = document.getElementById('account-title');
     const hcProse = document.querySelector<HTMLElement>('.archive-prose');
 
-    // Move the one live lizard so its SVG IDs, position and wander timer stay unique.
-    if (hcType === 'lizard') {
-      const lizard = hcProse?.querySelector<HTMLElement>('[data-ltd-coda]');
-      const home = lizard?.parentElement;
-      if (lizard && home) {
-        const placeLizard = () => (hcMobileQuery.matches ? hcRoot : home).append(lizard);
-        placeLizard();
-        hcMobileQuery.addEventListener('change', placeLizard);
+    // Move one live element so the lizard's timer or car's damage survives a resize.
+    if (hcType === 'lizard' || hcType === 'car') {
+      const coda = hcType === 'car'
+        ? document.querySelector<HTMLElement>('[data-militia-car]')
+        : hcProse?.querySelector<HTMLElement>('[data-ltd-coda]');
+      const home = coda?.parentElement;
+      if (coda && home) {
+        const placeCoda = () => (hcMobileQuery.matches ? hcRoot : home).append(coda);
+        placeCoda();
+        hcMobileQuery.addEventListener('change', placeCoda);
       }
     }
 

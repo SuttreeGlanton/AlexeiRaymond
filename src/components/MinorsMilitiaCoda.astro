@@ -1,0 +1,159 @@
+---
+import sheet from '../assets/codas/minors-militia.webp';
+import { assetPath } from '../lib/paths';
+
+const impacts = assetPath('audio/minors-militia-impacts-v1.mp3');
+---
+
+<button
+  type="button"
+  class="militia-car"
+  data-militia-car
+  data-impacts={impacts}
+  aria-label="Hit the blue car"
+  disabled
+>
+  <img src={sheet.src} width={sheet.width} height={sheet.height} alt="" draggable="false" />
+</button>
+
+<script>
+  import '../scripts/minors-militia-coda';
+</script>
+
+<style>
+  .militia-car {
+    display: block;
+    position: relative;
+    width: 72%;
+    aspect-ratio: 460 / 201;
+    margin: 24px auto 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .militia-car:not([data-ready]) { visibility: hidden; }
+
+  .militia-car:focus-visible {
+    outline: 2px solid var(--initial-accent);
+    outline-offset: 4px;
+  }
+
+  .militia-car img {
+    position: absolute;
+    top: 0;
+    left: var(--frame-offset, 0%);
+    width: 700%;
+    max-width: none;
+    height: 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
+
+  @media (max-width: 860px) {
+    .militia-car {
+      width: 112px;
+      margin: 0;
+    }
+    :global(.militia-cover-slot) .militia-car { display: none; }
+  }
+
+  @media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+    .militia-car {
+      animation: militia-roll 6.4s ease-in-out infinite alternate paused;
+    }
+    :global(.header-coda-on) .militia-car:enabled:not([data-damaged]) {
+      animation-play-state: running;
+    }
+  }
+
+  /* Keep the same point in the roll during each hit. The rattle uses
+     transform independently of this horizontal displacement. */
+  @keyframes militia-roll {
+    from { translate: 0 0; }
+    to { translate: clamp(0px, 100vw - 252px, 104px) 0; }
+  }
+
+  @media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+    .militia-car[data-idling]:not([data-damaged]) {
+      animation: militia-idle 320ms linear infinite;
+    }
+  }
+
+  @keyframes militia-idle {
+    0%, 48%, 100% { transform: translateY(0); }
+    22% { transform: translateY(-0.75px); }
+    74% { transform: translateY(-0.5px); }
+  }
+
+  @media print {
+    .militia-car { display: none; }
+  }
+</style>
+
+<style is:global>
+  [data-militia-reset] {
+    appearance: none;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    -webkit-text-fill-color: currentColor;
+    opacity: 1;
+    font: inherit;
+    letter-spacing: inherit;
+    text-indent: 0;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-militia-reset]:enabled {
+    cursor: pointer;
+    text-shadow: 0 0 9px rgba(236, 214, 176, 0.6);
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    [data-militia-reset]:enabled { animation: mh-lamp 4.2s ease-in-out infinite; }
+  }
+
+  @media (min-width: 861px) {
+    body:has(.militia-cover-slot) { overflow-x: clip; }
+
+    .archive-body-shell.has-archive-cover .militia-cover-slot {
+      display: block;
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      /* Keep the car within reach on short screens as the cover scrolls up. */
+      top: min(96px, calc(100svh - 510px));
+    }
+    .archive-body-shell.has-archive-cover .militia-cover-slot .archive-cover-card {
+      position: static;
+    }
+  }
+
+  /* Extend the phone's brand slot through the single-column tablet layout. */
+  @media (min-width: 641px) and (max-width: 860px) {
+    .site-header[data-header-coda-type="car"] .header-inner { position: relative; }
+    .site-header[data-header-coda-type="car"] .header-coda-slot {
+      position: absolute;
+      inset: 0 auto auto 0;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+    }
+    .site-header[data-header-coda-type="car"].header-coda-on .brand {
+      visibility: hidden;
+      opacity: 0;
+    }
+  }
+</style>

@@ -725,7 +725,10 @@
         "Mythmaking",
         "Conscription"
       ],
-      "excerptAudio": "audio/excerpts/minors-militia-v1.mp3"
+      "excerptAudio": "audio/excerpts/minors-militia-v1.mp3",
+      "account": {
+        "slug": "minors-militia"
+      }
     },
     {
       "title": "At the Window",

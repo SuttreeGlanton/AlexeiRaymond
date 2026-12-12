@@ -1,6 +1,6 @@
 import { clamp } from '../lib/motion';
 
-interface RingMetrics { start: number; end: number; surface: number; size: number; sceneTop: number; startScroll: number; endScroll: number }
+interface RingMetrics { start: number; end: number; surface: number; pouchHeight: number; size: number; sceneTop: number; startScroll: number; endScroll: number }
 interface RewriteRun { controller: AbortController; signal: AbortSignal; follow: boolean; keyboard: boolean; width: number }
 type ReadingState = 'reading' | 'dropping' | 'dropped' | 'returning' | 'remember-ready' | 'remembering' | 'showing-ending' | 'rewriting' | 'rewritten';
 
@@ -104,7 +104,7 @@ type ReadingState = 'reading' | 'dropping' | 'dropped' | 'returning' | 'remember
       ? sceneTop + start + size / 2 - viewport * 0.55
       : proseTop - viewport * 0.55;
     metrics = {
-      start, end, surface, size, sceneTop,
+      start, end, surface, pouchHeight, size, sceneTop,
       startScroll: Math.min(endScroll - 1, Math.max(0, startScroll)),
       endScroll
     };
@@ -165,9 +165,13 @@ type ReadingState = 'reading' | 'dropping' | 'dropped' | 'returning' | 'remember
       scene.style.setProperty('--mm-ring-y', ringY.toFixed(2) + 'px');
       // Three dimensional turns, using the supplied views. No CSS rotation.
       setFrame(reduced.matches ? 0 : Math.floor(progress * frames.length * 3) % frames.length);
-      for (const ring of rings) ring.disabled = progress < 1;
-      // On phones/tablets either invitation starts the same complete return.
-      // Reversing the scroll or crossing the desktop breakpoint disarms it.
+      // The visible ring is actionable throughout its journey. Only the
+      // proposal text waits for the end of the scroll on phones/tablets.
+      desktopRing.disabled = ringY <= metrics.start;
+      headerRing.disabled = false;
+      // Let the exposed part of the ring receive clicks through the
+      // transparent lower edge of the pouch while it slides out.
+      pouch.style.pointerEvents = ringY > metrics.start && ringY < metrics.pouchHeight ? 'none' : '';
       returnButton.disabled = desktop.matches || progress < 1;
     }
     checkReturn();
@@ -192,7 +196,7 @@ type ReadingState = 'reading' | 'dropping' | 'dropped' | 'returning' | 'remember
   };
 
   const drop = (event: MouseEvent) => {
-    if (state !== 'reading' || progress < 1 || !metrics) return;
+    if (state !== 'reading' || !metrics) return;
     setState('dropping');
     rings.forEach((ring) => { ring.disabled = true; });
     returnButton.disabled = true;

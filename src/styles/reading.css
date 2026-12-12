@@ -180,3 +180,28 @@
     opacity: 0.62;
   }
 }
+
+/* Shared by the final moth in Mothhead and the last sentence of Minors' Militia. */
+@keyframes mh-lamp {
+  0%, 100% {
+    filter: brightness(1);
+    text-shadow:
+      0 0 2px rgba(236, 214, 176, 0.14),
+      0 0 6px rgba(236, 214, 176, 0.06);
+  }
+
+  12% {
+    filter: brightness(1.22);
+    text-shadow:
+      0 0 3px rgba(240, 220, 180, 0.9),
+      0 0 12px rgba(236, 214, 176, 0.6),
+      0 0 28px rgba(236, 214, 176, 0.35);
+  }
+
+  26% {
+    filter: brightness(1);
+    text-shadow:
+      0 0 2px rgba(236, 214, 176, 0.16),
+      0 0 7px rgba(236, 214, 176, 0.07);
+  }
+}
