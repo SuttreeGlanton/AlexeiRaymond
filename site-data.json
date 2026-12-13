@@ -1248,6 +1248,21 @@
       "excerptAudio": "audio/excerpts/zagagulyn-v1.mp3"
     },
     {
+      "title": "Chka",
+      "cycle": "Dreams",
+      "publication": "5312",
+      "date": null,
+      "tags": [
+        "Online",
+        "Upcoming"
+      ],
+      "link": "",
+      "cover": "covers/pieces/chka.webp",
+      "excerpt": "Scars o’er my retinas\nRetaining little else",
+      "excerptAudio": "audio/excerpts/chka-v1.mp3",
+      "genre": "Poem"
+    },
+    {
       "title": "Смерть моя",
       "cycle": "Dreams",
       "publication": "Gopnik Press",

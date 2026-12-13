@@ -2340,6 +2340,10 @@ h2.about-section-heading {
   --date-accent: #ff4057;
 }
 
+.date-cover[data-publication-year='2027'] {
+  --date-accent: #40ff8b;
+}
+
 :is(.piece-card:not(.is-upcoming), .archive-cover-card, .interview-card):is(:focus-within, .is-mobile-focus) .date-cover {
   --date-label: var(--date-accent);
 }
