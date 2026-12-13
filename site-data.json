@@ -217,6 +217,9 @@
       "cover": "covers/cycles/valentines-star.jpg",
       "banner": "cycle-banners/valentines-star.webp",
       "storyOrder": [
+        "The Nutcracker's Charge",
+        "Death to Legions",
+        "The Flower and the Beetle",
         "Under Street Sign and Star",
         "Waiting for Beloved",
         "Life to Dragons",
@@ -672,6 +675,10 @@
     {
       "title": "Death to Legions",
       "cycle": "Mythmaking",
+      "cycles": [
+        "Mythmaking",
+        "Valentine's Star"
+      ],
       "publication": "The Argyle",
       "date": "15/09/2025",
       "tags": [
@@ -762,6 +769,10 @@
     {
       "title": "The Flower and the Beetle",
       "cycle": "Mythmaking",
+      "cycles": [
+        "Mythmaking",
+        "Valentine's Star"
+      ],
       "publication": "Euphemism",
       "date": "05/12/2025",
       "tags": [
@@ -777,6 +788,10 @@
     {
       "title": "The Nutcracker's Charge",
       "cycle": "Mythmaking",
+      "cycles": [
+        "Mythmaking",
+        "Valentine's Star"
+      ],
       "publication": "Everscribe Magazine",
       "date": "01/07/2025",
       "tags": [
