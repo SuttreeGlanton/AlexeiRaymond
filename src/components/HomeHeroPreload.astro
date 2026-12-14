@@ -1,11 +1,9 @@
 ---
 import HomeHeroLayers from './HomeHeroLayers.astro';
-import day from '../assets/home-hero/turin-day.webp';
-import night from '../assets/home-hero/turin-night.webp';
 ---
 
-<template id="hero-day"><HomeHeroLayers src={day} deferred /></template>
-<template id="hero-night"><HomeHeroLayers src={night} deferred /></template>
+<template id="hero-day"><HomeHeroLayers scene="day" deferred /></template>
+<template id="hero-night"><HomeHeroLayers scene="night" deferred /></template>
 <script is:inline>
   (() => {
     const hour = new Date().getHours();
