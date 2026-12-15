@@ -6,6 +6,8 @@ function initCommonplace(root: HTMLElement) {
     template,
   }));
   const view = root.querySelector<HTMLElement>('.commonplace-view')!;
+  // Reuse the reader's one pixel heart across the passage templates.
+  const toggle = view.querySelector<HTMLButtonElement>('.commonplace-expand')!;
   const nav = root.querySelector<HTMLElement>('.commonplace-nav')!;
   const previous = root.querySelector<HTMLButtonElement>('[data-previous]')!;
   const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
@@ -29,7 +31,6 @@ function initCommonplace(root: HTMLElement) {
     const { expanded } = history[cursor];
     const figure = view.querySelector('figure')!;
     const quote = figure.querySelector('blockquote')!;
-    const toggle = figure.querySelector('button')!;
     figure.removeAttribute('data-folded');
     const lineHeight = parseFloat(getComputedStyle(quote).lineHeight);
     const fullHeight = quote.getBoundingClientRect().height;
@@ -69,7 +70,9 @@ function initCommonplace(root: HTMLElement) {
     view.replaceChildren(history[cursor].template.content.cloneNode(true));
     if (cursor === 0 && document.activeElement === previous) next.focus({ preventScroll: true });
     previous.disabled = cursor === 0;
-    view.querySelector('blockquote')!.id = 'commonplace-passage';
+    const quote = view.querySelector('blockquote')!;
+    quote.id = 'commonplace-passage';
+    quote.after(toggle);
     fitPassage();
   }
 

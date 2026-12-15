@@ -12,6 +12,7 @@ interface Props {
     source?: string;
   };
   passage: string;
+  includeToggle?: boolean;
 }
 const { author, work, passage } = Astro.props;
 const storyTitle = `“${work.title}”`;
@@ -85,11 +86,23 @@ const paragraphs = displayText.split('\n\n').map(paragraph => {
       ))}</p>
     ))}
   </blockquote>
-  <button type="button" class="commonplace-expand" aria-expanded="false" aria-controls="commonplace-passage" aria-label="Expand passage" title="Expand passage" hidden>
-    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
-      <path d="M8 14C6.9 12.9 1 9 1 5.4A3.7 3.7 0 0 1 8 3.7a3.7 3.7 0 0 1 7 1.7C15 9 9.1 12.9 8 14Z" />
-    </svg>
-  </button>
+  {Astro.props.includeToggle && (
+    <button type="button" class="commonplace-expand" aria-expanded="false" aria-controls="commonplace-passage" aria-label="Expand passage" title="Expand passage" hidden>
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+        <!-- The static heart has no internal edges to rasterize at fractional positions. -->
+        <path class="heart-solid" d="M3 2H7V4H9V2H13V4H15V8H13V10H11V12H9V14H7V12H5V10H3V8H1V4H3Z" />
+        <g class="heart-beats">
+          <!-- Four bands of 2px cells, from the center to the tips. -->
+          <path d="M7 6H9V8H7Z" />
+          <path fill-rule="evenodd" d="M5 4H11V10H5Z M7 6H9V8H7Z" />
+          <path d="M5 2H7V4H5Z M9 2H11V4H9Z M3 4H5V10H3Z M11 4H13V10H11Z M5 10H11V12H5Z" />
+          <path d="M3 2H5V4H3Z M11 2H13V4H11Z M1 4H3V8H1Z M13 4H15V8H13Z M7 12H9V14H7Z" />
+          <!-- A one-pixel rim briefly extends the silhouette on each beat. -->
+          <path class="heart-rim" fill-rule="evenodd" d="M3 1H7V3H9V1H13V3H16V8H14V10H12V12H10V14H9V15H7V14H6V12H4V10H2V8H0V3H3Z M3 2H7V4H9V2H13V4H15V8H13V10H11V12H9V14H7V12H5V10H3V8H1V4H3Z" />
+        </g>
+      </svg>
+    </button>
+  )}
   <figcaption>
     {creditLead}{titleSeparator}<Title>{titleStart}<span class="ending">{titleEnding}</span></Title>{work.translator && <> <span class="translator">(tr. {work.translator})</span></>}
   </figcaption>
@@ -131,14 +144,30 @@ const paragraphs = displayText.split('\n\n').map(paragraph => {
   }
   .commonplace-expand[aria-expanded="true"] svg { transform: rotate(180deg); }
   .commonplace-expand:not([hidden]) + figcaption { margin-top: 0; }
+  .heart-beats { display: none; }
   @media (prefers-reduced-motion: no-preference) {
     .commonplace-expand svg { transition: transform 180ms ease; }
-    .commonplace-expand[aria-expanded="false"]:not([hidden]) svg {
-      animation: commonplace-pulse 2.8s ease-in-out infinite;
+    .commonplace-expand[aria-expanded="false"] .heart-solid { display: none; }
+    .commonplace-expand[aria-expanded="false"] .heart-beats { display: inline; }
+    .commonplace-expand[aria-expanded="false"]:not([hidden]) .heart-beats path {
+      animation: var(--beat, pixel-beat) 1.2s ease-out var(--delay, 0ms) infinite both;
     }
-    @keyframes commonplace-pulse {
-      0%, 100% { opacity: 0.65; scale: 0.94; }
-      50% { opacity: 1; scale: 1.1; }
+    .commonplace-expand path:nth-child(2) { --delay: 50ms; }
+    .commonplace-expand path:nth-child(3) { --delay: 100ms; }
+    .commonplace-expand path:nth-child(4) { --delay: 150ms; }
+    .commonplace-expand path.heart-rim {
+      --beat: pixel-pump;
+      --delay: 200ms;
+    }
+    @keyframes pixel-beat {
+      0%, 19%, 27%, 44%, 100% { opacity: 0.62; fill: currentColor; }
+      5% { opacity: 1; fill: #ff9a9f; }
+      32% { opacity: 0.94; fill: #ff687a; }
+    }
+    @keyframes pixel-pump {
+      0%, 12%, 27%, 37%, 100% { opacity: 0; }
+      4% { opacity: 0.9; }
+      30% { opacity: 0.58; }
     }
   }
 </style>
