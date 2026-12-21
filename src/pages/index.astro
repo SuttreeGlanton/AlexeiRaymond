@@ -12,6 +12,10 @@ import { absoluteSiteUrl, assetPath, withBase } from '../lib/paths';
 import '../styles/home-desktop.css';
 import '../styles/home-cycle-cards.css';
 
+// Paint the lifted card last in each 28px frame of the miniature fan.
+const deck = [-11, -4, 4, 11];
+const deckFrames = deck.map((active) => [...deck.filter((angle) => angle !== active), active]);
+
 const homeDescription = 'Short stories and poems by Alexei Raymond. Read online, listen to the author’s recorded excerpts, and explore interconnected literary cycles.';
 const homeUrl = absoluteSiteUrl('', Astro.site);
 const websiteSchema = {
@@ -164,7 +168,26 @@ const websiteSchema = {
 
   <section class="page-shell home-cycles" aria-labelledby="cycles-title">
     <div class="section-head">
-      <h2 id="cycles-title">Cycles</h2>
+      <div class="home-cycle-heading">
+        <h2 id="cycles-title">Cycles</h2>
+        <button type="button" class="home-cycle-shuffle" aria-label="Shuffle cycle cards" title="Shuffle cycle cards" hidden>
+          <svg viewBox="0 0 36 28" width="36" height="28" aria-hidden="true" focusable="false">
+            <g class="home-cycle-deck">
+              {deckFrames.map((frame, i) => (
+                <g transform={`translate(18 ${i * 28 + 16})`}>
+                  {frame.map((angle) => (
+                    <g transform={`translate(${angle / 2} ${angle === deck[i] ? -4 : 0}) rotate(${angle})`}>
+                      <rect x="-6.5" y="-9" width="13" height="18" rx="1.5" fill="var(--bg)"
+                        stroke="currentColor" stroke-opacity={angle === deck[i] ? 1 : 0.5} />
+                      {angle === deck[i] && <path d="M-3 -7.5 -1.2 -5 -3 -2.5 -4.8 -5Z" fill="currentColor" />}
+                    </g>
+                  ))}
+                </g>
+              ))}
+            </g>
+          </svg>
+        </button>
+      </div>
       <p class="section-note">
         <span class="home-cycle-note-line">Story cycles flow in and out of one another;</span>
         <span class="home-cycle-note-line">an interconnected whole&nbsp;emerges.</span>
@@ -379,6 +402,45 @@ const websiteSchema = {
         entranceObserver.observe(fan);
       }
 
+      const shuffle = fan.parentElement?.querySelector<HTMLButtonElement>('.home-cycle-shuffle');
+      let order = tiles;
+      let shuffles: Animation[] = [];
+
+      function stopShuffle() {
+        shuffles.forEach((animation) => animation.cancel());
+        shuffles = [];
+      }
+
+      function shuffleFan() {
+        if (!desktop.matches || tiles.length < 2) return;
+        // Sample before cancelling so a second click starts exactly where the cards are.
+        const before = tiles.map((tile) => getComputedStyle(tile).transform);
+        stopShuffle();
+        finishFanEntrance();
+        // Sattolo's shuffle moves every card. Keep the index and the original order intact.
+        order = order.slice();
+        for (let i = order.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * i);
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+        fan.dispatchEvent(new Event('home-cycle-fan-shuffle'));
+        fan.append(...order);
+        restoreFanFocus();
+        if (reducedMotion.matches || !fan.animate) return;
+
+        const after = tiles.map((tile) => getComputedStyle(tile).transform);
+        shuffles = tiles.map((tile, i) => tile.animate([
+          { transform: before[i], easing: 'ease-in' },
+          { transform: 'translate(-50%, 28px) scale(.96)', offset: 0.38, easing: 'cubic-bezier(.18,.88,.3,1)' },
+          { transform: after[i] },
+        ], { duration: 440 }));
+      }
+
+      if (shuffle && tiles.length > 1) {
+        shuffle.hidden = false;
+        shuffle.addEventListener('click', shuffleFan);
+      }
+
       tiles.forEach((tile) => {
         tile.addEventListener('pointerenter', () => {
           if (
@@ -427,11 +489,19 @@ const websiteSchema = {
 
       desktop.addEventListener('change', () => {
         finishFanEntrance();
+        if (!desktop.matches && order !== tiles) {
+          stopShuffle();
+          fan.append(...tiles);
+          order = tiles;
+        }
         placeIndex();
         restoreFanFocus();
       });
       reducedMotion.addEventListener('change', () => {
-        if (reducedMotion.matches) finishFanEntrance();
+        if (reducedMotion.matches) {
+          stopShuffle();
+          finishFanEntrance();
+        }
         restoreFanFocus();
       });
 

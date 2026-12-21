@@ -1,3 +1,4 @@
+.home-cycle-shuffle,
 .home-cycle-suit {
   display: none;
 }
@@ -53,6 +54,34 @@
 }
 
 @media (min-width: 861px) {
+  .home-cycle-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .home-cycle-shuffle:not([hidden]) {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-block: -2px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .home-cycle-shuffle svg {
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .home-cycle-shuffle:is(:hover, :focus-visible, :active) {
+    color: var(--initial-accent);
+  }
+
   .home-cycle-grid[data-home-cycle-fan]:not(.is-fan-pending, .is-fan-entering) {
     & > .tile.is-fan-focus,
     &:not(:has(> .tile.is-fan-focus)) > .tile:is(:hover, :focus-visible) {
@@ -61,6 +90,16 @@
       --home-cycle-suit-shadow: var(--home-cycle-lit-shadow);
       overflow: visible;
     }
+  }
+}
+
+@media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+  .home-cycle-deck {
+    animation: home-cycle-deal 2.8s steps(4, end) infinite;
+  }
+
+  @keyframes home-cycle-deal {
+    to { transform: translateY(-112px); }
   }
 }
 

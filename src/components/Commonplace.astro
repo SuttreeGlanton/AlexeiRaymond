@@ -83,6 +83,11 @@ const curlFrames = [
   }
   .commonplace-turn { flex: none; }
   .commonplace-turn .commonplace-page-corner { display: block; }
+  .commonplace-turn:is(:hover, :focus-visible, :active) .commonplace-page-corner {
+    --muted: var(--initial-accent);
+    --border: color-mix(in srgb, var(--initial-accent) 35%, var(--bg));
+    --border-strong: color-mix(in srgb, var(--initial-accent) 65%, var(--bg));
+  }
   .commonplace-nav:not([hidden]) {
     display: flex;
     align-items: center;
