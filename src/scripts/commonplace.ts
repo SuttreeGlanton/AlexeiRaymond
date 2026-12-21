@@ -15,8 +15,9 @@ function initCommonplace(root: HTMLElement) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let round: typeof entries = [];
   let nextIndex = 0;
-  const history: { template: HTMLTemplateElement; expanded: boolean }[] = [];
+  const history: HTMLTemplateElement[] = [];
   let cursor = 0;
+  let expanded = false;
   let sizeAnimation: Animation | undefined;
 
   function draw() {
@@ -24,11 +25,10 @@ function initCommonplace(root: HTMLElement) {
       round = shufflePassages(entries, round);
       nextIndex = 0;
     }
-    return { template: round[nextIndex++].template, expanded: false };
+    return round[nextIndex++].template;
   }
 
   function fitPassage() {
-    const { expanded } = history[cursor];
     const figure = view.querySelector('figure')!;
     const quote = figure.querySelector('blockquote')!;
     figure.removeAttribute('data-folded');
@@ -67,7 +67,7 @@ function initCommonplace(root: HTMLElement) {
 
   function showPassage() {
     if (cursor === history.length) history.push(draw());
-    view.replaceChildren(history[cursor].template.content.cloneNode(true));
+    view.replaceChildren(history[cursor].content.cloneNode(true));
     if (cursor === 0 && document.activeElement === previous) next.focus({ preventScroll: true });
     previous.disabled = cursor === 0;
     const quote = view.querySelector('blockquote')!;
@@ -90,6 +90,18 @@ function initCommonplace(root: HTMLElement) {
   next.addEventListener('click', () => move(1));
 
   const swipeLayout = matchMedia('(max-width: 1080px) and (any-pointer: coarse)');
+  const corner = root.querySelector<SVGSVGElement>('.commonplace-page-corner')!;
+  const turn = root.querySelector<HTMLButtonElement>('.commonplace-turn')!;
+  // The same drawing is a swipe hint on touch layouts and a button beside the heading elsewhere.
+  function placeCorner() {
+    turn.hidden = nav.hidden || swipeLayout.matches;
+    if (turn.hidden) view.after(corner);
+    else turn.append(corner);
+  }
+  placeCorner();
+  swipeLayout.addEventListener('change', placeCorner);
+  turn.addEventListener('click', () => move(1));
+
   let swipe: { id: number; x: number; y: number } | undefined;
   view.addEventListener('touchstart', event => {
     swipe = undefined;
@@ -112,7 +124,7 @@ function initCommonplace(root: HTMLElement) {
 
   view.addEventListener('click', event => {
     if (!(event.target instanceof Element) || !event.target.closest('.commonplace-expand')) return;
-    history[cursor].expanded = !history[cursor].expanded;
+    expanded = !expanded;
     transition(fitPassage, false);
   });
 

@@ -19,7 +19,10 @@ const curlFrames = [
 {entries.length > 0 && (
   <section class="page-shell commonplace" id="commonplace" aria-labelledby="commonplace-title">
     <div class="commonplace-inner">
-      <h2 class="about-section-heading" id="commonplace-title">From the Commonplace</h2>
+      <div class="commonplace-heading">
+        <h2 class="about-section-heading" id="commonplace-title">From the Commonplace</h2>
+        <button type="button" class="commonplace-turn" aria-label="Next passage" title="Next passage" hidden></button>
+      </div>
       <div class="commonplace-reader">
         <div class="commonplace-view" data-nosnippet><CommonplaceEntry {...entries[0]} includeToggle /></div>
         <svg class="commonplace-page-corner" viewBox="0 0 36 28" fill="none" aria-hidden="true" focusable="false">
@@ -58,13 +61,28 @@ const curlFrames = [
 
 <style>
   .commonplace { padding-bottom: 44px; scroll-margin-top: 100px; }
+  .commonplace-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .commonplace-heading h2 { margin: 0; }
   .commonplace-reader {
     display: grid;
     grid-template-columns: minmax(0, 680px) max-content;
     column-gap: 15px;
     align-items: start;
   }
-  .commonplace-page-corner { display: none; }
+  .commonplace-page-corner {
+    display: none;
+    width: 36px;
+    height: 28px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .commonplace-turn { flex: none; }
+  .commonplace-turn .commonplace-page-corner { display: block; }
   .commonplace-nav:not([hidden]) {
     display: flex;
     align-items: center;
@@ -78,10 +96,6 @@ const curlFrames = [
       position: absolute;
       inset-block-start: 0;
       inset-inline-end: 0;
-      width: 36px;
-      height: 28px;
-      overflow: hidden;
-      pointer-events: none;
     }
     /* Only the opening line(s) wrap around the stack. */
     [data-browsable] .commonplace-view :global(blockquote > p:first-child)::before {
@@ -102,7 +116,7 @@ const curlFrames = [
       clip-path: inset(50%);
     }
   }
-  @media (max-width: 1080px) and (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  @media (prefers-reduced-motion: no-preference) {
     [data-browsable] .commonplace-curl {
       animation: commonplace-page-turn 2.8s steps(1, end) infinite;
     }
@@ -113,7 +127,8 @@ const curlFrames = [
       48% { transform: translateY(-84px); }
     }
   }
-  .commonplace-nav button {
+  .commonplace-nav button,
+  .commonplace-turn:not([hidden]) {
     display: grid;
     place-items: center;
     width: 44px;
@@ -134,6 +149,6 @@ const curlFrames = [
   }
   @media (max-width: 1080px) {
     .commonplace { width: min(680px, calc(100% - 48px)); padding-bottom: 30px; }
-    .commonplace h2 { margin-bottom: 15px; }
+    .commonplace-heading { margin-bottom: 15px; }
   }
 </style>
