@@ -60,7 +60,7 @@ const websiteSchema = {
         filter: grayscale(1) brightness(.77) contrast(1.05);
       }
 
-      /* Fade the general shade out inside the beam. The quote retains its own local shade. */
+      /* Fade the general shade out inside the beam, keeping contrast near the small type. */
       .hero-scrim {
         --hero-top-shade: .38;
         --hero-mid-shade: .22;
@@ -109,7 +109,12 @@ const websiteSchema = {
         /* The beam can lift the photo shading. Keep the fade into the page on its own layer. */
         .hero-scrim {
           --hero-bottom-shade: rgb(10 10 10 / var(--hero-mid-shade));
+          --intro-shade: rgb(10 10 10 / .42);
           background-image: linear-gradient(180deg, transparent 78%, var(--bg));
+        }
+
+        .hero[data-home-scene='night'] .hero-scrim {
+          --intro-shade: rgb(10 10 10 / .34);
         }
 
         .hero-scrim::after {
@@ -119,7 +124,10 @@ const websiteSchema = {
           pointer-events: none;
           opacity: 0;
           transition: opacity 220ms ease;
-          background: var(--quote-scrim);
+          background:
+            radial-gradient(ellipse var(--kicker-area, 0px 0px), var(--intro-shade) 48%, transparent),
+            radial-gradient(ellipse var(--start-area, 0px 0px), var(--intro-shade) 36%, transparent),
+            var(--quote-scrim);
           -webkit-mask-image: var(--hero-reveal-mask);
           mask-image: var(--hero-reveal-mask);
         }
@@ -214,6 +222,8 @@ const websiteSchema = {
     const layer = hero?.querySelector<HTMLElement>('.hero-color-reveal');
     const scrim = hero?.querySelector<HTMLElement>('.hero-scrim');
     if (hero && layer && scrim) {
+      const kicker = hero.querySelector<HTMLElement>('.hero-kicker');
+      const start = hero.querySelector<HTMLElement>('.hero-start');
       const quote = hero.querySelector<HTMLElement>('.hero-teaser-feed');
       const desktop = window.matchMedia('(min-width: 861px)');
       trackColorReveal(hero, (x, y, rect) => {
@@ -222,8 +232,17 @@ const websiteSchema = {
       }, {
         resizeTarget: quote ?? undefined,
         onGeometryChange(rect) {
-          if (!desktop.matches || !quote) return;
-          const box = quote.getBoundingClientRect();
+          if (!desktop.matches) return;
+          // Measure on layout changes only. The shorter second line pulls the tagline left.
+          const area = (box: DOMRect, center: number) =>
+            `${box.width / 2 + 100}px ${box.height / 2 + 46}px at ` +
+            `${box.left - rect.left + box.width * center}px ${box.top - rect.top + box.height / 2}px`;
+          const taglineBox = kicker?.getBoundingClientRect();
+          const linkBox = start?.getBoundingClientRect();
+          const box = quote?.getBoundingClientRect();
+          if (taglineBox) scrim.style.setProperty('--kicker-area', area(taglineBox, .4));
+          if (linkBox) scrim.style.setProperty('--start-area', area(linkBox, .5));
+          if (!box) return;
           scrim.style.setProperty('--quote-scrim-x', `${box.left - rect.left + box.width / 2}px`);
           scrim.style.setProperty('--quote-scrim-y', `${box.top - rect.top + box.height / 2 - 6}px`);
           scrim.style.setProperty('--quote-scrim-radius', `${box.width / 2 + 135}px`);

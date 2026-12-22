@@ -299,23 +299,33 @@ const firstTeaser = teasers[0];
   }
 
   @media (max-width: 860px) {
-    .teaser-accordion-body {
+    .teaser-accordion {
       position: relative;
-      isolation: isolate;
-      text-shadow: 0 1px 3px #0a0a0a, 0 2px 10px rgb(10 10 10 / .75);
+      z-index: 0;
+      text-shadow: 0 0 1px rgb(10 10 10 / .54), 0 1px 2px rgb(10 10 10 / .9);
     }
 
-    /* Follow the actual quote and credit as they wrap, without shading the
-       empty space the accordion reserves for longer excerpts. */
-    .teaser-accordion-body::before {
+    /* Keep one feathered layer still as the credit moves between shorter and longer quotes. */
+    .teaser-accordion::before {
       content: '';
       position: absolute;
-      inset: -1.25rem -2.75rem;
+      inset: -2.25rem -4rem -0.25rem;
       z-index: -1;
       pointer-events: none;
-      background: radial-gradient(ellipse farthest-side at 38% 50%,
-        rgb(10 10 10 / .68) 0%, rgb(10 10 10 / .55) 54%,
-        rgb(10 10 10 / .24) 77%, transparent 100%);
+      background: radial-gradient(ellipse farthest-side at 40% 44%,
+        rgb(10 10 10 / .36) 40%, rgb(10 10 10 / .27) 62%, transparent);
+    }
+
+    @supports (mask-image: radial-gradient(black, transparent)) or (-webkit-mask-image: radial-gradient(black, transparent)) {
+      .teaser-accordion::before {
+        --fade: radial-gradient(ellipse farthest-side at 40% 44%,
+          #000 40%, rgb(0 0 0 / .75) 62%, transparent);
+        background: rgb(10 10 10 / .36);
+        -webkit-mask-image: var(--fade);
+        mask-image: var(--fade);
+        -webkit-backdrop-filter: blur(1px);
+        backdrop-filter: blur(1px);
+      }
     }
   }
 

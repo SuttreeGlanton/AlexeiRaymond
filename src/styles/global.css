@@ -1732,12 +1732,12 @@ h2.about-section-heading {
 }
 
 @media (max-width: 860px) {
-  :is(.teaser-accordion-source a, .cycle-hero .back-link) {
+  .cycle-hero .back-link {
     position: relative;
     isolation: isolate;
   }
 
-  :is(.teaser-accordion-source a, .cycle-hero .back-link)::before {
+  .cycle-hero .back-link::before {
     content: '';
     position: absolute;
     inset: -0.5rem -1.75rem;
@@ -1748,13 +1748,13 @@ h2.about-section-heading {
   }
 
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    :is(.teaser-accordion-source a, .cycle-hero .back-link)::before {
+    .cycle-hero .back-link::before {
       opacity: 0;
       transition: opacity 220ms ease;
     }
 
-    .is-color-reveal-active :is(.teaser-accordion-source a, .back-link)::before,
-    :is(.teaser-accordion-source a, .cycle-hero .back-link):is(:hover, :focus-visible)::before {
+    .cycle-hero.is-color-reveal-active .back-link::before,
+    .cycle-hero .back-link:is(:hover, :focus-visible)::before {
       opacity: 1;
     }
   }
