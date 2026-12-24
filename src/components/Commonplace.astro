@@ -24,7 +24,10 @@ const curlFrames = [
         <button type="button" class="commonplace-turn" aria-label="Next passage" title="Next passage" hidden></button>
       </div>
       <div class="commonplace-reader">
-        <div class="commonplace-view" data-nosnippet><CommonplaceEntry {...entries[0]} includeToggle /></div>
+        <div class="commonplace-view" data-nosnippet>
+          <div class="commonplace-current"><CommonplaceEntry {...entries[0]} includeToggle /></div>
+          <div class="commonplace-reserve prose" aria-hidden="true" inert></div>
+        </div>
         <svg class="commonplace-page-corner" viewBox="0 0 36 28" fill="none" aria-hidden="true" focusable="false">
           <defs>
             <linearGradient id="commonplace-paper-edge" x1="0" y1="0" x2="1" y2="0.8" gradientUnits="objectBoundingBox">
@@ -74,6 +77,31 @@ const curlFrames = [
     column-gap: 15px;
     align-items: start;
   }
+  .commonplace-view {
+    --heart-size: 44px;
+    --credit-gap: 15px;
+    --paragraph-gap: 1.25em;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .commonplace-current, .commonplace-reserve { grid-area: 1 / 1; min-width: 0; }
+  .commonplace-reserve { display: none; }
+  /* Stack the distinct credits in one cell. The tallest sets the space
+     below the passage, even when a translator wraps onto another line. */
+  [data-browsable] .commonplace-reserve {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    font-family: var(--serif);
+    /* A short multi-paragraph passage uses the heart's space for its
+       paragraph gap. Allow a pixel for fractional line-height rounding. */
+    padding-block-start: calc(var(--preview-lines) * 1lh + 1px +
+      max(var(--heart-size), var(--paragraph-gap) + var(--credit-gap)));
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .commonplace-reserve :global(figure) { grid-area: 1 / 1; margin: 0; min-width: 0; }
   .commonplace-page-corner {
     display: none;
     width: 36px;

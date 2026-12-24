@@ -1,13 +1,53 @@
 import { shufflePassages } from '../lib/commonplace-shuffle.mjs';
 
+const previewLines = 6;
+
+// A single sentence (or even the text before [[more]]) can exceed the
+// available lines. Fit a temporary prefix at a word boundary. Cloning the
+// range preserves inline emphasis and leaves the full passage untouched.
+function fitOpening(quote: HTMLQuoteElement, limit: number) {
+  const first = quote.querySelector('p')!;
+  const preview = first.cloneNode(false) as HTMLParagraphElement;
+  preview.dataset.preview = '';
+  preview.dataset.continued = '…';
+  const words: { node: Node; end: number }[] = [];
+  const walker = document.createTreeWalker(first, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement?.closest('[data-tail]')) continue;
+    for (const match of node.textContent!.matchAll(/\S+/gu)) {
+      const word = match[0].replace(/[.,;:–—]+$/u, '');
+      if (word) words.push({ node, end: match.index + word.length });
+    }
+  }
+  if (!words.length) return;
+  quote.prepend(preview);
+  const range = document.createRange();
+  range.setStart(first, 0);
+  function show(index: number) {
+    range.setEnd(words[index].node, words[index].end);
+    preview.replaceChildren(range.cloneContents());
+  }
+  let low = 0;
+  let high = words.length - 1;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    show(mid);
+    if (preview.getBoundingClientRect().height <= limit) low = mid;
+    else high = mid - 1;
+  }
+  show(low);
+}
+
 function initCommonplace(root: HTMLElement) {
   const entries = Array.from(root.querySelectorAll('template'), template => ({
     author: template.dataset.author!,
     template,
   }));
   const view = root.querySelector<HTMLElement>('.commonplace-view')!;
+  const current = view.querySelector<HTMLElement>('.commonplace-current')!;
+  const reserve = view.querySelector<HTMLElement>('.commonplace-reserve')!;
   // Reuse the reader's one pixel heart across the passage templates.
-  const toggle = view.querySelector<HTMLButtonElement>('.commonplace-expand')!;
+  const toggle = current.querySelector<HTMLButtonElement>('.commonplace-expand')!;
   const nav = root.querySelector<HTMLElement>('.commonplace-nav')!;
   const previous = root.querySelector<HTMLButtonElement>('[data-previous]')!;
   const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
@@ -29,20 +69,23 @@ function initCommonplace(root: HTMLElement) {
   }
 
   function fitPassage() {
-    const figure = view.querySelector('figure')!;
+    const figure = current.querySelector('figure')!;
     const quote = figure.querySelector('blockquote')!;
+    quote.querySelector('[data-preview]')?.remove();
     figure.removeAttribute('data-folded');
     const lineHeight = parseFloat(getComputedStyle(quote).lineHeight);
-    const fullHeight = quote.getBoundingClientRect().height;
-    let canFold = quote.querySelector('[data-tail]') !== null &&
-      fullHeight > lineHeight * 6 + 1;
-    if (canFold) {
+    const limit = lineHeight * previewLines + 1;
+    // Paragraph spacing is not an extra line of text.
+    const lines = Array.from(quote.children).reduce((sum, p) =>
+      sum + Math.round(p.getBoundingClientRect().height / lineHeight), 0);
+    const canFold = lines > previewLines;
+    if (!canFold) expanded = false;
+    if (canFold && !expanded) {
       figure.setAttribute('data-folded', '');
-      canFold = fullHeight - quote.getBoundingClientRect().height >= lineHeight - 1;
+      if (quote.getBoundingClientRect().height > limit) fitOpening(quote, limit);
     }
     if (!canFold && document.activeElement === toggle && !nav.hidden) next.focus({ preventScroll: true });
     toggle.hidden = !canFold;
-    figure.toggleAttribute('data-folded', canFold && !expanded);
     toggle.setAttribute('aria-expanded', String(!canFold || expanded));
     toggle.setAttribute('aria-label', expanded ? 'Collapse passage' : 'Expand passage');
     toggle.title = toggle.getAttribute('aria-label')!;
@@ -61,30 +104,42 @@ function initCommonplace(root: HTMLElement) {
         { duration: 220, easing: 'ease' });
       sizeAnimation.onfinish = () => { view.style.overflow = ''; };
     }
-    if (fade) view.firstElementChild?.animate([{ opacity: 0 }, { opacity: 1 }],
+    if (fade) current.animate([{ opacity: 0 }, { opacity: 1 }],
       { duration: 180, easing: 'ease-out' });
   }
 
   function showPassage() {
+    expanded = false;
     if (cursor === history.length) history.push(draw());
-    view.replaceChildren(history[cursor].content.cloneNode(true));
+    current.replaceChildren(history[cursor].content.cloneNode(true));
     if (cursor === 0 && document.activeElement === previous) next.focus({ preventScroll: true });
     previous.disabled = cursor === 0;
-    const quote = view.querySelector('blockquote')!;
+    const quote = current.querySelector('blockquote')!;
     quote.id = 'commonplace-passage';
     quote.after(toggle);
     fitPassage();
   }
 
   nav.hidden = entries.length < 2;
+  reserve.style.setProperty('--preview-lines', String(previewLines));
+  const credits = new Map<string, HTMLElement>();
+  for (const { template } of entries) {
+    const credit = template.content.querySelector('figcaption')!;
+    credits.set(credit.innerHTML, credit);
+  }
+  for (const credit of credits.values()) {
+    const sample = document.createElement('figure');
+    sample.append(credit.cloneNode(true));
+    reserve.append(sample);
+  }
   root.toggleAttribute('data-browsable', !nav.hidden);
   showPassage();
   function move(step: number) {
     if (entries.length < 2 || cursor + step < 0) return;
     cursor += step;
     transition(showPassage, true);
-    status.textContent = view.querySelector('blockquote p')!.textContent!.trim().split(/\s+/).slice(0, 8).join(' ')
-      + '… ' + view.querySelector('figcaption')!.textContent!.trim();
+    status.textContent = current.querySelector('blockquote p')!.textContent!.trim().split(/\s+/).slice(0, 8).join(' ')
+      + '… ' + current.querySelector('figcaption')!.textContent!.trim();
   }
   previous.addEventListener('click', () => move(-1));
   next.addEventListener('click', () => move(1));
@@ -99,7 +154,10 @@ function initCommonplace(root: HTMLElement) {
     else turn.append(corner);
   }
   placeCorner();
-  swipeLayout.addEventListener('change', placeCorner);
+  swipeLayout.addEventListener('change', () => {
+    placeCorner();
+    fitPassage();
+  });
   turn.addEventListener('click', () => move(1));
 
   let swipe: { id: number; x: number; y: number } | undefined;
@@ -128,14 +186,11 @@ function initCommonplace(root: HTMLElement) {
     transition(fitPassage, false);
   });
 
-  let lastWidth = view.clientWidth;
-  const observer = new ResizeObserver(() => {
-    if (view.clientWidth === lastWidth) return;
-    lastWidth = view.clientWidth;
-    fitPassage();
-  });
-  observer.observe(view);
-  document.fonts.ready.then(fitPassage);
+  // The reserve tracks wrapping width and responsive line height, and
+  // never changes size when a passage expands or collapses.
+  const observer = new ResizeObserver(fitPassage);
+  observer.observe(reserve, { box: 'border-box' });
+  document.fonts.addEventListener('loadingdone', fitPassage);
 }
 
 const root = document.querySelector<HTMLElement>('#commonplace');

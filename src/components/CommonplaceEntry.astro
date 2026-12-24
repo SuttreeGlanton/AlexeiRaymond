@@ -110,11 +110,19 @@ const paragraphs = displayText.split('\n\n').map(paragraph => {
 
 <style>
   .commonplace-entry, .commonplace-entry blockquote { margin: 0; }
+  /* The heart occupies the gap between text and credit when present. */
+  .commonplace-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(var(--credit-gap), auto) auto;
+  }
+  .commonplace-entry > figcaption { grid-row: 3; }
   .commonplace-entry blockquote { font-family: var(--serif); text-wrap: pretty; white-space: pre-line; }
   .commonplace-entry p { margin: 0; }
   .ending { white-space: nowrap; }
-  .commonplace-entry p + p { margin-top: 1.25em; }
+  .commonplace-entry p + p { margin-top: var(--paragraph-gap); }
   .commonplace-entry[data-folded] [data-tail] { display: none; }
+  .commonplace-entry[data-folded] [data-preview] ~ p { display: none; }
   .commonplace-entry[data-folded] [data-continued]::after { content: '\2060' attr(data-continued); }
   figcaption {
     color: var(--muted);
@@ -123,7 +131,7 @@ const paragraphs = displayText.split('\n\n').map(paragraph => {
     font-size: var(--browse-detail);
     line-height: 1.5;
   }
-  figcaption { margin-top: 15px; text-wrap: pretty; }
+  figcaption { text-wrap: pretty; }
   .translator {
     display: inline-block;
     max-inline-size: 100%;
@@ -132,8 +140,8 @@ const paragraphs = displayText.split('\n\n').map(paragraph => {
   .commonplace-expand:not([hidden]) {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: var(--heart-size);
+    height: var(--heart-size);
     margin: 0 auto;
     padding: 0;
     color: var(--initial-accent);
@@ -143,7 +151,6 @@ const paragraphs = displayText.split('\n\n').map(paragraph => {
     -webkit-tap-highlight-color: transparent;
   }
   .commonplace-expand[aria-expanded="true"] svg { transform: rotate(180deg); }
-  .commonplace-expand:not([hidden]) + figcaption { margin-top: 0; }
   .heart-beats { display: none; }
   @media (prefers-reduced-motion: no-preference) {
     .commonplace-expand svg { transition: transform 180ms ease; }
