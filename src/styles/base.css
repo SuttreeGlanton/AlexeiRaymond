@@ -1,0 +1,99 @@
+:root {
+  --bg: #0a0a0a;
+  --bg-soft: #0f0f0f;
+  --panel: #111111;
+  --panel-lift: #151515;
+  --text: #f1efe9;
+  --text-soft: #c8c5be;
+  --muted: #8f8b84;
+  /* WCAG AA on --bg: 5.1:1 (was #5e5a54 at 2.9:1, which failed for small text). */
+  --dim: #86817a;
+  --border: #272727;
+  --border-strong: #3a3a3a;
+  --banner-divider: radial-gradient(circle, rgba(241, 239, 233, 0.38) 0.9px, transparent 1.45px) left top / 8px 3px repeat-x;
+  --focus: #e8e4da;
+  --initial-accent: #ff4057;
+  --page-heading-offset: clamp(48px, 6vw, 64px);
+  --page-heading-gap: clamp(12px, 2vw, 20px);
+  --page-hero-tail: clamp(28px, 4vw, 52px);
+  --serif: 'Sorts Mill Goudy', Georgia, serif;
+  --sans: 'Source Sans 3 Variable', 'Source Sans 3', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+}
+
+@media (min-width: 861px) {
+  :root {
+    --serif: 'Goudy Reading', Georgia, serif;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Never leave a single word alone on the last line. */
+h1,
+h2,
+h3,
+.tile-title,
+.card-title,
+.placeholder span {
+  text-wrap: balance;
+}
+
+p,
+.section-note,
+.cycle-intro,
+.tile-blurb,
+.tile-caption,
+.hero-kicker,
+.card-note {
+  text-wrap: pretty;
+}
+
+html {
+  min-height: 100%;
+  background: var(--bg);
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(circle at 50% -10%, rgba(255, 255, 255, 0.045), transparent 36rem),
+    linear-gradient(180deg, #0c0c0c 0%, var(--bg) 26rem, #070707 100%);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.65;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--text);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 5px;
+}
+
+::selection {
+  background: var(--text);
+  color: var(--bg);
+}
