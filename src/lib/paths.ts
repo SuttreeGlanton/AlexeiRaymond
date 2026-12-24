@@ -11,6 +11,8 @@ export function withBase(path = ''): string {
   return `${base}${clean}`;
 }
 
+export const cycleOverviewHref = `${withBase('')}#cycles-title`;
+
 export function assetPath(path = ''): string {
   return withBase(path);
 }

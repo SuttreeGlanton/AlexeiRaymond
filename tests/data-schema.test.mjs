@@ -49,6 +49,24 @@ test('published, Upcoming and Defunct availability rules', async (t) => {
   assert.equal(siteDataSchema.safeParse(defunct).success, true);
 });
 
+test('publication and profile URLs must be complete, preserving encoded paths and queries', () => {
+  const data = fixture();
+  const link = 'https://example.com/a%20story?issue=3&lang=en#part-2';
+  data.pieces[0].link = link;
+  data.site.socials = [link, { label: 'Profile', url: link }, { name: 'Profile', href: link }];
+  assert.deepEqual(siteDataSchema.parse(data), data);
+  for (const invalid of ['https://', 'https:///story', 'https://bad host', 'http://[', 'https://example.com/a story']) {
+    const broken = fixture();
+    broken.pieces[0].link = invalid;
+    assert.equal(siteDataSchema.safeParse(broken).success, false, invalid);
+    for (const social of [invalid, { label: 'Profile', url: invalid }, { name: 'Profile', href: invalid }]) {
+      const profile = fixture();
+      profile.site.socials = [social];
+      assert.equal(siteDataSchema.safeParse(profile).success, false, invalid);
+    }
+  }
+});
+
 test('cross-references and narrative sequences cannot silently drift', async (t) => {
   const changes = {
     'duplicate cycle id': (d) => { d.cycles[1].id = 'example'; },

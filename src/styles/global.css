@@ -116,7 +116,7 @@ img {
 }
 
 /* Open menus use the header as their backdrop root. */
-.site-header:has(.nav-cycle-menu:is(:hover, :focus-within)),
+.site-header:has(.nav-cycle-menu:not([data-dismissed]):is(:hover, :focus-within)),
 .site-header.is-mobile-menu-open {
   backdrop-filter: blur(18px);
 }
@@ -163,7 +163,7 @@ img {
 :is(.hero-start, .teaser-accordion-source a, .latest-strip-chronology, .footer-nav a):is(:hover, :focus-visible) .text-initial,
 .footer-social-link:is(:hover, :focus-visible),
 .hero-sound-toggle:is(:hover, :focus-visible, [aria-pressed='true']),
-.main-nav .nav-link:is(:hover, :focus-visible, [aria-current='page']) > span::first-letter,
+.main-nav .nav-link:is(:hover, :focus-visible, [aria-current='page'], .is-active) > span::first-letter,
 .mobile-menu-link:is(:hover, :focus-visible, [aria-current='page'], .is-active) > .mobile-menu-link-text::first-letter {
   color: var(--initial-accent);
 }
@@ -249,7 +249,7 @@ img {
   transition: color 240ms ease;
 }
 
-.main-nav .nav-link:is(:hover, :focus-visible, [aria-current='page']) {
+.main-nav .nav-link:is(:hover, :focus-visible, [aria-current='page'], .is-active) {
   color: var(--text);
 }
 
@@ -1781,24 +1781,37 @@ h2.about-section-heading {
   background: rgba(10, 10, 10, 0.9);
   backdrop-filter: blur(18px);
   opacity: 0;
-  pointer-events: none;
   transform: translateY(-4px);
-  transition: opacity 180ms ease, transform 180ms ease;
+  /* Keep the links reachable during a diagonal pointer crossing. */
+  transition: opacity 180ms ease, transform 180ms ease, visibility 0s 180ms;
+  visibility: hidden;
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.nav-cycle-panel::before {
+@media (640px < width <= 860px) {
+  .nav-cycle-panel { max-height: calc(100dvh - 148px); }
+}
+
+/* The hover bridge stays outside the scrollable list on short screens. */
+.nav-cycle-menu:not([data-dismissed]):is(:hover, :focus-within)::after {
   content: '';
   position: absolute;
-  left: 0;
+  width: 230px;
   right: 0;
-  top: -13px;
+  top: 100%;
   height: 13px;
 }
 
-.nav-cycle-menu:hover .nav-cycle-panel,
-.nav-cycle-menu:focus-within .nav-cycle-panel {
+.nav-cycle-menu[data-dismissed] .nav-cycle-panel {
+  transition-delay: 0s;
+}
+
+.nav-cycle-menu:not([data-dismissed]):is(:hover, :focus-within) .nav-cycle-panel {
+  visibility: visible;
+  transition-delay: 0s;
   opacity: 1;
-  pointer-events: auto;
   transform: translateY(0);
 }
 
@@ -3063,6 +3076,9 @@ h2.about-section-heading {
 
 @media (min-width: 861px) {
   .home-cycle-grid {
+    /* Leave room for the tilted outer corners. Keep the full-size fan's
+       proportions as the viewport narrows, without scaling the artwork. */
+    --fan-reach: min(390px, 50vw - clamp(186px, 18vw, 216px));
     position: relative;
     display: block;
     height: clamp(500px, 45vw, 540px);
@@ -3123,56 +3139,56 @@ h2.about-section-heading {
   }
 
   .home-cycle-grid > .tile:nth-child(1) {
-    --fan-x: clamp(-390px, -36.5vw, -315px);
+    --fan-x: calc(-1 * var(--fan-reach));
     --fan-y: 44px;
     --fan-rotate: -14deg;
     --fan-z: 1;
   }
 
   .home-cycle-grid > .tile:nth-child(2) {
-    --fan-x: clamp(-282px, -26vw, -224px);
+    --fan-x: calc(var(--fan-reach) * -282 / 390);
     --fan-y: 22px;
     --fan-rotate: -10deg;
     --fan-z: 2;
   }
 
   .home-cycle-grid > .tile:nth-child(3) {
-    --fan-x: clamp(-174px, -15.6vw, -134px);
+    --fan-x: calc(var(--fan-reach) * -174 / 390);
     --fan-y: 7px;
     --fan-rotate: -6deg;
     --fan-z: 3;
   }
 
   .home-cycle-grid > .tile:nth-child(4) {
-    --fan-x: clamp(-62px, -5.2vw, -45px);
+    --fan-x: calc(var(--fan-reach) * -62 / 390);
     --fan-y: 0px;
     --fan-rotate: -2deg;
     --fan-z: 4;
   }
 
   .home-cycle-grid > .tile:nth-child(5) {
-    --fan-x: clamp(45px, 5.2vw, 62px);
+    --fan-x: calc(var(--fan-reach) * 62 / 390);
     --fan-y: 0px;
     --fan-rotate: 2deg;
     --fan-z: 4;
   }
 
   .home-cycle-grid > .tile:nth-child(6) {
-    --fan-x: clamp(134px, 15.6vw, 174px);
+    --fan-x: calc(var(--fan-reach) * 174 / 390);
     --fan-y: 7px;
     --fan-rotate: 6deg;
     --fan-z: 3;
   }
 
   .home-cycle-grid > .tile:nth-child(7) {
-    --fan-x: clamp(224px, 26vw, 282px);
+    --fan-x: calc(var(--fan-reach) * 282 / 390);
     --fan-y: 22px;
     --fan-rotate: 10deg;
     --fan-z: 2;
   }
 
   .home-cycle-grid > .tile:nth-child(8) {
-    --fan-x: clamp(315px, 36.5vw, 390px);
+    --fan-x: var(--fan-reach);
     --fan-y: 44px;
     --fan-rotate: 14deg;
     --fan-z: 1;

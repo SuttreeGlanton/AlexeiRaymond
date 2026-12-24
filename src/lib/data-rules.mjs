@@ -37,6 +37,22 @@ export function publishedNewestFirstFrom(pieces) {
     .sort((a, b) => (parseDate(b.date)?.getTime() ?? 0) - (parseDate(a.date)?.getTime() ?? 0));
 }
 
+/**
+ * Sort a copy of the original rows so ties always retain the published order.
+ * ISO calendar dates sort directly, independent of the reader's time zone.
+ * @template {{date: string, onsite: boolean}} T
+ * @param {readonly T[]} rows
+ * @param {string} order
+ */
+export function sortChronology(rows, order) {
+  return rows.slice().sort((a, b) => {
+    if (order === 'onsite' && a.onsite !== b.onsite) return a.onsite ? -1 : 1;
+    if (a.date === b.date) return 0;
+    const ascending = a.date < b.date ? -1 : 1;
+    return order === 'oldest' ? ascending : -ascending;
+  });
+}
+
 /** @template {DatedPiece} T @param {readonly T[]} pieces @returns {T | undefined} */
 export function selectLatestPublished(pieces) {
   return publishedNewestFirstFrom(pieces).find((piece) => parseDate(piece.date));

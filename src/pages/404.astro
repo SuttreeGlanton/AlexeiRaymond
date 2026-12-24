@@ -15,9 +15,12 @@ import { withBase } from '../lib/paths';
       /* Legacy links: suttreeglanton.github.io/AlexeiRaymond/x used to be the
          site's home; the custom domain serves from the root. Strip the prefix. */
       (function () {
-        var m = window.location.pathname.match(/^\/AlexeiRaymond(\/.*)?$/);
+        const target = new URL(window.location.href);
+        const m = target.pathname.match(/^\/AlexeiRaymond(\/.*)?$/);
         if (m) {
-          window.location.replace((m[1] || '/') + window.location.search + window.location.hash);
+          // Change only the path, preserving the current origin, query and fragment.
+          target.pathname = (m[1] || '/').replace(/^\/+/, '/');
+          window.location.replace(target.href);
         }
       })();
     </script>

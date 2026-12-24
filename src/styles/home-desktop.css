@@ -51,6 +51,13 @@
   font-size: var(--home-detail);
 }
 
+/* Keep the anchor below the sticky header, including the two-row tablet layout. */
+#cycles-title { scroll-margin-top: 6.5rem; }
+
+@media (640px < width <= 860px) {
+  #cycles-title { scroll-margin-top: 10rem; }
+}
+
 .home-page .home-cycles .section-head h2 {
   margin: 0;
   font: 400 var(--home-section)/1.15 var(--serif);

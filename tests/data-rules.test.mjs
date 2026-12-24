@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDate, formatIsoDate, publishedNewestFirstFrom, selectLatestPublished, selectUpcoming, cycleLabel } from '../src/lib/data-rules.mjs';
+import { parseDate, formatIsoDate, publishedNewestFirstFrom, sortChronology, selectLatestPublished, selectUpcoming, cycleLabel } from '../src/lib/data-rules.mjs';
 
 test('dates use day/month order and reject impossible calendar dates', () => {
   assert.equal(formatIsoDate('09/11/2026'), '2026-11-09');
@@ -21,6 +21,16 @@ test('published order and Latest exclude Upcoming without mutating editorial ord
   assert.deepEqual(input, [older, upcoming, newer]);
   assert.equal(selectLatestPublished([upcoming]), undefined);
   assert.equal(selectLatestPublished([]), undefined);
+});
+
+test('Chronology preserves same-day ties across Read here, Earliest and Latest', () => {
+  const original = { date: '2027-01-01', onsite: false };
+  const hosted = { date: '2027-01-01', onsite: true };
+  const older = { date: '2026-12-31', onsite: true };
+  const rows = Object.freeze([original, hosted, older]);
+  assert.deepEqual(sortChronology(rows, 'onsite'), [hosted, older, original]);
+  assert.deepEqual(sortChronology(rows, 'oldest'), [older, original, hosted]);
+  assert.deepEqual(sortChronology(rows, 'newest'), [original, hosted, older]);
 });
 
 test('Soon selects only Upcoming and handles empty or multiple choices', () => {

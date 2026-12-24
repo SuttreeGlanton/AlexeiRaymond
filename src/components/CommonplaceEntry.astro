@@ -78,7 +78,7 @@ const paragraphs = displayText.split('\n\n').map(paragraph => {
 });
 ---
 <figure class="commonplace-entry">
-  <blockquote class="prose" cite={work.source}>
+  <blockquote class="prose" id={Astro.props.includeToggle ? 'commonplace-passage' : undefined} cite={work.source}>
     {paragraphs.map(({ pieces, tail, continued }) => (
       <p data-tail={tail || undefined} data-continued={continued || undefined}>{pieces.map(run => (
         run.italic ? <em class:list={{ ending: run.ending }} data-tail={run.tail || undefined}>{run.text}</em>

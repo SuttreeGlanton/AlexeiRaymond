@@ -186,6 +186,13 @@ function collectDataLinks(data) {
     if (isExternalUrl(url)) external.set(url, 'site.socials');
   }
 
+  for (const playlist of data.site?.playlists || []) {
+    if (isExternalUrl(playlist.url)) external.set(playlist.url, `${playlist.title} playlist`);
+  }
+  for (const feature of data.elsewhereFeatures || []) {
+    if (isExternalUrl(feature.link)) external.set(feature.link, `${feature.title} feature`);
+  }
+
   for (const piece of data.pieces || []) {
     if (isExternalUrl(piece.link)) {
       external.set(piece.link, `${piece.title} publication link`);

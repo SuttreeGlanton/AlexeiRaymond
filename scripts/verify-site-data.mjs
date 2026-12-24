@@ -55,6 +55,7 @@ const accountSlugs = new Set(data.pieces.flatMap((piece) => piece.account ? [pie
 
 if (data.site.headerCover) checkAsset('site.headerCover', data.site.headerCover);
 if (data.site.socialCard) checkAsset('site.socialCard', data.site.socialCard, ['public']);
+for (const playlist of data.site.playlists ?? []) checkAsset(`playlist "${playlist.title}"`, playlist.cover);
 for (const cycle of data.cycles) {
   checkAsset(`cycle "${cycle.name}"`, cycle.cover);
   checkAsset(`cycle "${cycle.name}" banner`, cycle.banner);

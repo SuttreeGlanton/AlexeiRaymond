@@ -10,7 +10,7 @@ const { playlists } = Astro.props;
   <div class="playlist-section-head"><h2 class="about-section-heading" id="moved-title">Moved by</h2></div>
   <div class="playlist-gallery" data-playlist-loop>
     {playlists.map((playlist) => (
-      <a class="playlist-card has-card-rim" data-playlist-id={playlist.url} href={playlist.url} target="_blank" rel="noopener noreferrer" aria-label={`${playlist.title} on Spotify. Opens in a new tab.`}>
+      <a class="playlist-card has-card-rim" data-playlist-id={playlist.url} href={playlist.url} target="_blank" rel="noopener noreferrer">
         <span class="playlist-cover date-cover">
           <span class="playlist-art">
             <OptimizedImage image={imageAsset(playlist.cover)} alt="" widths={[275, 400, 550, 640, 768]} sizes="(max-width: 640px) calc(100vw - 48px), (max-width: 1080px) 328px, 275px" />
@@ -21,6 +21,7 @@ const { playlists } = Astro.props;
           <svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24Zm5.503 17.307a.75.75 0 0 1-1.032.249c-2.826-1.727-6.384-2.118-10.574-1.159a.75.75 0 1 1-.334-1.462c4.586-1.049 8.52-.598 11.692 1.34a.75.75 0 0 1 .248 1.032Zm1.469-3.267a.938.938 0 0 1-1.289.308c-3.235-1.988-8.167-2.564-11.994-1.402a.938.938 0 0 1-.545-1.794c4.371-1.326 9.805-.683 13.52 1.6a.938.938 0 0 1 .308 1.288Zm.126-3.402C15.22 8.336 8.82 8.124 5.117 9.248a1.125 1.125 0 1 1-.653-2.153c4.25-1.29 11.318-1.041 15.783 1.61a1.125 1.125 0 0 1-1.149 1.933Z" /></svg>
         </span>
         <h3><InitialText text={playlist.title.replace(/ Vol\. \d+$/, '')} capitalInitials /></h3>
+        <span class="sr-only">on Spotify. Opens in a new tab.</span>
         <span class="card-rim" aria-hidden="true"></span>
       </a>
     ))}

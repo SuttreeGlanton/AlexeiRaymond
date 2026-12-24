@@ -1,32 +1,19 @@
 ---
-import { site } from '../lib/data';
-import { withBase } from '../lib/paths';
+import SocialIcon from './SocialIcon.astro';
+import { site, socialLinks } from '../lib/data';
+import { cycleOverviewHref, withBase } from '../lib/paths';
 import InitialText from './InitialText.astro';
 import GossipBadge from './GossipBadge.astro';
 
 const year = new Date().getFullYear();
-// Set to true to restore the coffee link. Its data and icon stay intact.
-const showCoffeeLink = false;
 
 const footerLinks = [
-  { label: 'Cycles', href: withBase('') },
+  { label: 'Cycles', href: cycleOverviewHref },
   { label: 'Selected', href: withBase('selected/') },
   { label: 'Chronology', href: withBase('chronology/') },
   { label: 'About', href: withBase('about/') },
   { label: 'Elsewhere', href: withBase('elsewhere/') }
 ];
-
-/* Visible socials with a label and a link show up here; the icon is chosen
-   by label, with a neutral globe for networks that have no dedicated glyph. */
-const socialLinks = site.socials.flatMap((social) => {
-  if (typeof social === 'string') return [];
-
-  const label = social.label ?? social.name ?? '';
-  if (label === 'Ko-fi' && !showCoffeeLink) return [];
-  const href = social.url ?? social.href ?? '';
-
-  return label && href ? [{ label, href }] : [];
-});
 ---
 
 <footer class="site-footer">
@@ -50,32 +37,7 @@ const socialLinks = site.socials.flatMap((social) => {
           rel="noopener noreferrer"
           aria-label={item.label === 'Ko-fi' ? `Support ${site.author} on Ko-fi` : `${site.author} on ${item.label}`}
         >
-          {item.label === 'X' ? (
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
-            </svg>
-          ) : item.label === 'Ko-fi' ? (
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M5 9.5h11v4.75a4.25 4.25 0 0 1-4.25 4.25h-2.5A4.25 4.25 0 0 1 5 14.25V9.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-              <path d="M16 10.75h1.5a2.63 2.63 0 0 1 0 5.25H16" fill="none" stroke="currentColor" stroke-width="1.7" />
-              <path d="M8.5 3.25v2M12 3.25v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
-            </svg>
-          ) : item.label === 'Instagram' ? (
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.7" />
-              <circle cx="12" cy="12" r="4.25" fill="none" stroke="currentColor" stroke-width="1.7" />
-              <circle cx="17.35" cy="6.65" r="1" />
-            </svg>
-          ) : item.label === 'Substack' ? (
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M3 2h18v2.25H3zM3 6.5h18v2.25H3zM3 11h18v11l-9-5-9 5z" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7" />
-              <path d="M3.5 12h17M12 3.5c2.6 2.3 3.9 5.2 3.9 8.5s-1.3 6.2-3.9 8.5c-2.6-2.3-3.9-5.2-3.9-8.5s1.3-6.2 3.9-8.5Z" fill="none" stroke="currentColor" stroke-width="1.7" />
-            </svg>
-          )}
+          <SocialIcon label={item.label} />
         </a>
       ))}
     </nav>

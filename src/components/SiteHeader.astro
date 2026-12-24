@@ -1,7 +1,7 @@
 ---
 import type { HeaderCodaVariant } from '../lib/story-registry.mjs';
 import { cycles, site } from '../lib/data';
-import { withBase } from '../lib/paths';
+import { cycleOverviewHref, withBase } from '../lib/paths';
 import HeaderCoda from './HeaderCoda.astro';
 import CycleName from './CycleName.astro';
 
@@ -16,7 +16,6 @@ const homeHref = withBase('');
 const currentWithoutTrailing = currentPath.replace(/\/$/, '');
 const homeWithoutTrailing = homeHref.replace(/\/$/, '');
 const isHome = currentWithoutTrailing === homeWithoutTrailing;
-const cycleOverviewHref = `${homeHref}#cycles-title`;
 
 /* Brand monogram parts: "Alexei Raymond" -> A + lexei + R + aymond, so the
    header can fold the full name down to the "AR" initials on the homepage. */
@@ -97,10 +96,10 @@ const desktopNavItems = [
       {desktopNavItems.map((item) => (
         item.label === 'Cycles' ? (
           <div class="nav-cycle-menu">
-            <a class="nav-link" href={item.href} aria-current={item.active ? 'page' : undefined}>
+            <a class:list={['nav-link', { 'is-active': item.active }]} href={item.href} aria-current={isHome ? 'page' : undefined}>
               <span>{item.label}</span>
             </a>
-            <div class="nav-cycle-panel" aria-label="Cycle navigation">
+            <div class="nav-cycle-panel" role="group" aria-label="Cycle navigation">
               {cycleNavItems.map((cycle) => (
                 <a href={cycle.href} aria-current={cycle.active ? 'page' : undefined}><CycleName name={cycle.label} /></a>
               ))}
@@ -141,6 +140,7 @@ const desktopNavItems = [
       class="mobile-menu-view mobile-cycle-view"
       id="mobile-cycle-view"
       data-mobile-cycle-view
+      role="group"
       aria-label="Cycle navigation"
       hidden
     >
@@ -179,6 +179,15 @@ const desktopNavItems = [
     const cycleBack = document.querySelector<HTMLButtonElement>('[data-mobile-cycles-back]');
 
     if (!header || !button || !panel || !label || !mainView || !cycleView || !cycleOpen || !cycleBack) return;
+
+    const menu = header.querySelector<HTMLElement>('.nav-cycle-menu');
+    const overview = menu?.querySelector<HTMLAnchorElement>('.nav-link');
+    if (menu && overview) {
+      // Escape must win over both hover and focus until the next visit.
+      const reset = () => menu.removeAttribute('data-dismissed');
+      menu.addEventListener('pointerenter', reset);
+      overview.addEventListener('focus', reset);
+    }
 
     function setCycleView(open: boolean) {
       if (!mainView || !cycleView || !cycleOpen) return;
@@ -222,8 +231,20 @@ const desktopNavItems = [
       if (button.getAttribute('aria-expanded') === 'true') setOpen(false);
     });
 
+    document.addEventListener('focusin', (event) => {
+      if (!panel.hidden && event.target instanceof Node && event.target !== button && !panel.contains(event.target)) {
+        setOpen(false);
+      }
+    });
+
     document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || button.getAttribute('aria-expanded') !== 'true') return;
+      if (event.key !== 'Escape') return;
+      if (panel.hidden) {
+        if (!menu || !overview || !menu.matches(':hover, :focus-within')) return;
+        if (menu.contains(document.activeElement)) overview.focus({ preventScroll: true });
+        menu.dataset.dismissed = '';
+        return;
+      }
 
       if (!cycleView.hidden) {
         setCycleView(false);

@@ -7,7 +7,8 @@ import LoveHeartbeat from '../components/LoveHeartbeat.astro';
 import Commonplace from '../components/Commonplace.astro';
 import PlaylistGallery from '../components/PlaylistGallery.astro';
 import aboutVisual from '../assets/page-visuals/about-portrait.jpg';
-import { site, socialHref, socialLabel, authorProfileUrls } from '../lib/data';
+import SocialIcon from '../components/SocialIcon.astro';
+import { site, socialLinks, authorProfileUrls } from '../lib/data';
 import { absoluteSiteUrl, withBase } from '../lib/paths';
 import '../styles/browse-typography.css';
 
@@ -120,39 +121,24 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
   </div>
 
   <div class="page-shell about-connections">
-      {site.socials.length > 0 && (
+      {socialLinks.length > 0 && (
         <section class="social-block" aria-labelledby="socials-title">
           <h2 class="about-section-heading" id="socials-title">Socials</h2>
           <ul class="social-list about-social-icon-list" aria-label="Social links">
-            {site.socials.map((social) => {
-              const href = socialHref(social);
-              const label = socialLabel(social);
-
-              return href && (label === 'X' || label === 'Instagram') ? (
-                <li>
-                  <a
-                    class="about-social-icon"
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${site.author} on ${label}. Opens in a new tab.`}
-                    title={label}
-                  >
-                    {label === 'X' ? (
-                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
-                      </svg>
-                    ) : (
-                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.7" />
-                        <circle cx="12" cy="12" r="4.25" fill="none" stroke="currentColor" stroke-width="1.7" />
-                        <circle cx="17.35" cy="6.65" r="1" />
-                      </svg>
-                    )}
-                  </a>
-                </li>
-              ) : null;
-            })}
+            {socialLinks.map(({ label, href }) => (
+              <li>
+                <a
+                  class="about-social-icon"
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${site.author} on ${label}. Opens in a new tab.`}
+                  title={label}
+                >
+                  <SocialIcon label={label} />
+                </a>
+              </li>
+            ))}
           </ul>
         </section>
       )}
@@ -361,7 +347,7 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     color: var(--initial-accent);
   }
 
-  .about-social-icon-list .about-social-icon svg {
+  .about-social-icon-list .about-social-icon :global(svg) {
     display: block;
     width: 17px;
     height: 17px;

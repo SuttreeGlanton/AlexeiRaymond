@@ -22,7 +22,7 @@ const selected = featuredPieces();
 
   <div class="page-shell">
     {selected.length > 0 ? (
-      <section class="piece-grid selected-piece-grid" aria-label="Selected works" data-mobile-focus-carousel>
+      <section class="piece-grid selected-piece-grid" aria-label="Selected works gallery" data-mobile-focus-carousel>
         {selected.map((piece) => (
           <PieceCard
             piece={piece}

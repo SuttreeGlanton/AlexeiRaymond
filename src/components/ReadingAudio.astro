@@ -6,6 +6,8 @@ interface Props { src: string; title: string; slug: string; excerpt?: string; ex
 const { src, title, slug, excerpt, excerptItalics = [] } = Astro.props;
 const clip = Boolean(excerpt);
 const seekId = `reading-seek-${slug}`;
+// Combine the changing play/pause label with the visible quote in the accessible name.
+const toggleId = clip ? `reading-toggle-${slug}` : undefined;
 const source = assetPath(src);
 // Keep the final word, closing quote and glyph together when the teaser wraps.
 const fullyItalic = Boolean(excerpt && excerptItalics.includes(excerpt));
@@ -24,7 +26,14 @@ const excerptEnd = excerptParts?.[2] ?? excerpt ?? '';
     {clip ? <>&ldquo;<ExcerptText text={excerpt ?? ''} italics={excerptItalics} />&rdquo;</> : <>Listen to &ldquo;{title}&rdquo;</>}
   </a>
   <div class="reading-controls" data-reading-controls hidden>
-    <button type="button" class:list={['reading-toggle', { 'hero-sound-toggle': !clip }]} data-reading-toggle aria-label={`Play ${clip ? 'excerpt from' : 'reading of'} ${title}`} aria-describedby={clip ? `reading-quote-${slug}` : undefined}>
+    <button
+      type="button"
+      class:list={['reading-toggle', { 'hero-sound-toggle': !clip }]}
+      data-reading-toggle
+      id={toggleId}
+      aria-label={`Play ${clip ? 'excerpt from' : 'reading of'} ${title}`}
+      aria-labelledby={clip ? `${toggleId} reading-quote-${slug}` : undefined}
+    >
       {clip ? <span id={`reading-quote-${slug}`} class="card-excerpt reading-quote">&ldquo;<ExcerptText text={excerptLead ?? ''} italics={fullyItalic ? [excerptLead] : excerptItalics} /><span class="reading-ending"><ExcerptText text={excerptEnd ?? ''} italics={fullyItalic ? [excerptEnd] : excerptItalics} />&rdquo;<span class="reading-cue" aria-hidden="true">
         <svg class="reading-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg>
         <svg class="reading-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg>

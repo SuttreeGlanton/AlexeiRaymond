@@ -28,10 +28,6 @@ const chronologySources = await Promise.all(
 // smallest candidate. Let <source media> choose a photo only for its layout.
 const emptyImage = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-function dateTimestamp(date: string | null) {
-  return parseDate(date)?.getTime() ?? 0;
-}
-
 function cycleLinksForPiece(piece: (typeof pieces)[number]) {
   return cycleNamesForPiece(piece)
     .map((name) => cycleByName.get(name))
@@ -120,10 +116,10 @@ function cycleLinksForPiece(piece: (typeof pieces)[number]) {
       <section class="chronology-section" aria-labelledby="published-title">
         <div class="chronology-heading-row">
           <h2 id="published-title">Published</h2>
-          <div class="chronology-sort" aria-label="Sort published pieces">
+          <div class="chronology-sort" role="group" aria-label="Sort published pieces">
             <button type="button" class="sort-button is-active" data-sort-order="newest" aria-label="Sort latest first" aria-pressed="true"><InitialText text="Latest" /></button>
             <button type="button" class="sort-button" data-sort-order="oldest" aria-label="Sort earliest first" aria-pressed="false"><InitialText text="Earliest" /></button>
-            <button type="button" class="sort-button" data-sort-order="onsite" aria-label="Place works readable on this site first" aria-pressed="false"><InitialText text="Read here" /></button>
+            <button type="button" class="sort-button" data-sort-order="onsite" aria-label="Read here first" aria-pressed="false"><InitialText text="Read here" /></button>
           </div>
         </div>
 
@@ -143,7 +139,6 @@ function cycleLinksForPiece(piece: (typeof pieces)[number]) {
                 )}
                 <li
                   class="chronology-item"
-                  data-date={dateTimestamp(piece.date)}
                   data-on-site={piece.account?.slug ? 'true' : 'false'}
                 >
                   <div class="chronology-title-row">
@@ -223,31 +218,29 @@ function cycleLinksForPiece(piece: (typeof pieces)[number]) {
   </div>
 
   <script>
+    import { sortChronology } from '../lib/data-rules.mjs';
+
     const list = document.querySelector<HTMLElement>('[data-published-list]');
     const buttons = Array.from(document.querySelectorAll<HTMLElement>('[data-sort-order]'));
     let activeOrder = 'newest';
+    let originalRows: { element: HTMLElement; date: string; onsite: boolean }[] | undefined;
 
     function sortPublished(order: string) {
       if (!list || order === activeOrder) return;
 
       const onsiteFirst = order === 'onsite';
-      const items = Array.from(list.querySelectorAll<HTMLElement>('.chronology-item'), (element) => ({
+      originalRows ??= Array.from(list.querySelectorAll<HTMLElement>('.chronology-item'), (element) => ({
         element,
-        time: Number(element.dataset.date || 0),
+        date: element.querySelector('time')?.dateTime ?? '',
         onsite: element.dataset.onSite === 'true',
       }));
 
-      items.sort((a, b) => {
-        if (onsiteFirst && a.onsite !== b.onsite) return a.onsite ? -1 : 1;
-        return order === 'oldest' ? a.time - b.time : b.time - a.time;
-      });
-
       const rows = document.createDocumentFragment();
-      let lastGroup: string | number | null = null;
-      for (const { element, time, onsite } of items) {
+      let lastGroup = '';
+      for (const { element, date, onsite } of sortChronology(originalRows, order)) {
         const group = onsiteFirst
           ? (onsite ? 'Available here' : 'Other publications')
-          : (time ? new Date(time).getFullYear() : null);
+          : date.slice(0, 4);
         if (group && group !== lastGroup) {
           const separator = document.createElement('li');
           separator.className = onsiteFirst ? 'chron-year-sep chron-group-sep' : 'chron-year-sep';

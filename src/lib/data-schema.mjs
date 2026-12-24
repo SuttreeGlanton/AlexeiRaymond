@@ -5,7 +5,10 @@ import { parseDate } from './data-rules.mjs';
 const text = z.string().refine((value) => Boolean(value.trim()), 'Must not be empty.');
 const slug = text.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Must be a lowercase slug.');
 const date = z.string().refine((value) => Boolean(parseDate(value)), 'Must be a real calendar date in DD/MM/YYYY format.');
-const httpUrl = text.refine((value) => /^https?:\/\//i.test(value), 'Must be an http(s) URL.');
+const httpUrl = text.refine((value) =>
+  /^https?:\/\/[^/?#]/i.test(value) && !/[\s\\]/u.test(value) && URL.canParse(value),
+  'Must be a complete http(s) URL without spaces.');
+const socialUrl = z.union([httpUrl, z.string().regex(/^mailto:\S+$/i), z.literal('')]);
 
 export const tagSchema = z.enum(/** @type {const} */ (['Online', 'In print', 'Upcoming', 'Defunct']));
 export const genreSchema = z.enum(/** @type {const} */ (['Short fiction', 'Flash fiction', 'Poem', 'Non-fiction', 'Other']));
@@ -18,9 +21,9 @@ export const pieceAccountSchema = z.looseObject({
 });
 export const socialObjectSchema = z.looseObject({
   label: z.string().optional(), name: z.string().optional(),
-  url: z.string().optional(), href: z.string().optional(),
+  url: socialUrl.optional(), href: socialUrl.optional(),
 });
-export const socialSchema = z.union([z.string(), socialObjectSchema]);
+export const socialSchema = z.union([socialUrl, socialObjectSchema]);
 export const siteMetaSchema = z.looseObject({
   author: text, bio: text, email: z.string(), emailEncoded: z.string().optional(),
   socials: z.array(socialSchema), headerCover: z.string().optional(), socialCard: z.string().optional(),

@@ -122,6 +122,16 @@ export function socialHref(social: Social): string {
   return social.url || social.href || '';
 }
 
+// About and the footer share the same visible profiles and icon order.
+const showCoffeeLink = false;
+export const socialLinks = site.socials.flatMap((social) => {
+  if (typeof social === 'string') return [];
+  const label = socialLabel(social);
+  const href = socialHref(social);
+  if (!label || !href || (label === 'Ko-fi' && !showCoffeeLink)) return [];
+  return [{ label, href }];
+});
+
 /** Public author identities; keep the dormant support link out of structured data. */
 export const authorProfileUrls = [
   ...site.socials.map(socialHref).filter((url) =>
