@@ -2423,7 +2423,7 @@ h2.about-section-heading {
 
 .footer-inner {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(max-content, 1fr) auto;
   align-items: center;
   gap: 24px;
   padding: 34px 0;
@@ -2439,7 +2439,7 @@ h2.about-section-heading {
   display: none;
 }
 
-@media (min-width: 861px) {
+@media (min-width: 961px) {
   .footer-mark {
     display: flex;
     align-items: baseline;
