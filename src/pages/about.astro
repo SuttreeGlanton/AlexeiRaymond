@@ -103,6 +103,7 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
       )}
 
     </section>
+    <div class="portrait-critters"></div>
   </div>
 
   <Commonplace />
@@ -191,6 +192,15 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
   }
   .about-copy .biography { margin-top: var(--page-heading-gap); }
 
+  /* Repeated taps on the rotating words shouldn't select the surrounding bio. */
+  #about-title,
+  .about-copy .biography,
+  .about-copy .biography :global(*) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   .about-copy.page-hero {
     padding-bottom: 0;
     max-width: 680px;
@@ -200,6 +210,40 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     top: 40px;
     bottom: 0;
     height: calc(100% - 40px);
+  }
+
+  /* Keep the critters above the desktop text blocks, outside the photo mask.
+     Only the moving buttons take pointer events. */
+  .portrait-critters {
+    position: absolute;
+    z-index: 3;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .portrait-critters :global(button) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 60px;
+    height: 60px;
+    padding: 0;
+    border: 0;
+    background: transparent no-repeat;
+    background-size: 300px 240px;
+    image-rendering: pixelated;
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .portrait-critters :global(button:active) { cursor: grabbing; }
+  .portrait-critters :global(button:focus-visible) { outline-offset: -2px; }
+  @media print {
+    .portrait-critters { display: none; }
   }
 
   .about-directory {

@@ -1,4 +1,6 @@
 ---
+import critters from '../data/critters.json';
+const animals = [...new Set(critters.map(({ group }) => group))];
 interface Props { items: string[]; opening: string[]; lead: string }
 const { items, opening, lead } = Astro.props;
 const leadParts = lead.match(/^(.*?)(to\s+love\s*)$/);
@@ -9,7 +11,7 @@ const pool = [...new Set(items)];
 const accessibleList = `${pool.slice(0, -1).join(', ')}, and ${pool.at(-1)}.`;
 ---
 
-<span class="love-heartbeat" data-love-heartbeat data-names={JSON.stringify(pool)}>
+<span class="love-heartbeat" data-love-heartbeat data-animals={animals.join(' ')} data-names={JSON.stringify(pool)}>
   <span class="sr-only">{lead}{accessibleList}</span>
   <span aria-hidden="true">{leadStart}<span class="love-desktop-prefix">{leadEnd}</span></span><span class="love-lines">
   <span class="love-line" aria-hidden="true">
@@ -25,8 +27,22 @@ const accessibleList = `${pool.slice(0, -1).join(', ')}, and ${pool.at(-1)}.`;
 </span>
 
 <script src="../scripts/inspiration-heartbeat.ts"></script>
+<script src="../scripts/about-critters.ts"></script>
 
 <style>
+  [data-heartbeat-love][role="button"] {
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 5px rgb(240 210 166 / 25%), 0 0 10px rgb(240 210 166 / 12%);
+  }
+  [data-heartbeat-love][role="button"]:is(:hover, :focus-visible, :active) {
+    color: var(--text);
+    text-shadow: 0 0 7px rgb(240 210 166 / 38%);
+  }
+  @media print {
+    [data-heartbeat-love][role="button"] { text-shadow: none; }
+  }
   .love-lines { display: grid; }
   @media (min-width: 1081px) {
     .love-lines { display: inline; }
