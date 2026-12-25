@@ -1,0 +1,79 @@
+/* --- Raised controls: menu closed / sound off; inset while active --- */
+.hero-sound-toggle,
+.mobile-menu-toggle {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #1b1b1b, #0e0e0e 58%, #080808);
+  /* A soft upper-left bevel catches the light; the lower edge falls away. */
+  box-shadow:
+    inset 1px 1px 1px rgba(255, 255, 255, 0.12),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.85),
+    1px 3px 5px rgba(0, 0, 0, 0.75);
+  transition: box-shadow 180ms ease, transform 180ms ease, color 180ms ease;
+}
+
+.hero-sound-toggle:focus-visible,
+.mobile-menu-toggle:focus-visible {
+  outline: 2px solid var(--text-soft);
+  outline-offset: 4px;
+}
+
+.hero-sound-toggle:is(:active, [aria-pressed='true']),
+.mobile-menu-toggle:is(:active, [aria-expanded='true']) {
+  /* Same upper-left light: the near rim shadows the recess, whose far edge catches light. */
+  background: linear-gradient(145deg, #030303, #090909 65%, #101010);
+  box-shadow:
+    inset 2px 3px 5px rgba(0, 0, 0, 0.95),
+    inset -1px -1px 1px rgba(255, 255, 255, 0.09),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-sound-toggle,
+  .mobile-menu-toggle {
+    transition: none;
+  }
+
+  .hero-sound-toggle:is(:active, [aria-pressed='true']),
+  .mobile-menu-toggle:is(:active, [aria-expanded='true']) {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .hero-sound-toggle,
+  .mobile-menu-toggle {
+    border-color: ButtonText;
+  }
+
+  .hero-sound-toggle[aria-pressed='true'],
+  .mobile-menu-toggle[aria-expanded='true'] {
+    border-color: Highlight;
+  }
+}
+
+/* --- Homepage ambient sound toggle --- */
+.hero-sound-toggle {
+  position: absolute;
+  right: clamp(18px, 4vw, 54px);
+  bottom: clamp(18px, 4vw, 44px);
+  z-index: 3;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.hero-sound-frame {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero-sound-frame iframe {
+  width: 1px;
+  height: 1px;
+  border: 0;
+}

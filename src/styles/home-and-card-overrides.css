@@ -1,0 +1,201 @@
+/* --- Disabled cycle tile --- */
+.tile--disabled {
+  cursor: default;
+  opacity: 0.66;
+}
+
+.tile--disabled:hover {
+  opacity: 0.9;
+}
+
+.tile--disabled .tile-title {
+  color: var(--text-soft);
+}
+
+.tile--disabled .tile-media img {
+  filter: grayscale(1) brightness(0.52) contrast(1.05);
+}
+
+.tile--disabled:hover .tile-media img,
+.tile--disabled.is-mobile-focus .tile-media img {
+  filter: grayscale(0) brightness(0.96) contrast(1.04);
+  transform: scale(1.018);
+}
+
+.tile--disabled:hover .tile-overlay,
+.tile--disabled.is-mobile-focus .tile-overlay {
+  opacity: 1;
+}
+
+.card-excerpt,
+.card-mobile-excerpt,
+.interview-excerpt {
+  white-space: pre-line;
+}
+
+
+/* --- Mobile homepage cycle order --- */
+
+@media (max-width: 640px) {
+  .home-cycle-grid > .tile[data-cycle-id='portici'] {
+    order: 1;
+  }
+
+  .home-cycle-grid > .tile[data-cycle-id='the-real'] {
+    order: 2;
+  }
+
+  .home-cycle-grid > .tile[data-cycle-id='dreams'] {
+    order: 3;
+  }
+
+  .home-cycle-grid > .tile[data-cycle-id='mythbreaking'] {
+    order: 4;
+  }
+
+  .home-cycle-grid > .tile[data-cycle-id='mythmaking'] {
+    order: 5;
+  }
+
+  .home-cycle-grid > .tile[data-cycle-id='half-life'] {
+    order: 6;
+  }
+
+  .home-cycle-grid > .tile[data-cycle-id='valentines-star'] {
+    order: 7;
+  }
+
+  .home-cycle-grid > .tile[data-cycle-id='conscription'] {
+    order: 8;
+  }
+}
+
+/* --- Homepage reading link --- */
+.hero-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  min-height: 44px;
+  max-width: 100%;
+  margin-top: 20px;
+  padding: 4px 0;
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.9);
+  transition: color 240ms ease;
+}
+
+.hero-start:hover,
+.hero-start:focus-visible {
+  color: #fff;
+}
+
+.home-link-arrow {
+  flex: none;
+  color: var(--text-soft);
+  font: 400 0.95em/1 var(--serif);
+}
+
+@media (hover: hover) {
+  .home-page a:hover .home-link-arrow,
+  .home-page .footer-nav a[href='#']:hover > [aria-hidden='true'],
+  .home-page .mobile-menu-drilldown:hover .mobile-menu-chevron,
+  .home-page .mobile-cycle-back:hover > [aria-hidden='true'] {
+    color: var(--initial-accent);
+  }
+}
+
+
+/* --- Mobile hero color --- */
+@media (max-width: 640px) {
+  .hero-backdrop--mono {
+    display: none;
+  }
+
+  .hero-color-reveal {
+    display: block;
+    opacity: 1;
+    filter: brightness(0.82) contrast(1.04) saturate(1.14);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .hero.is-color-reveal-active .hero-color-reveal {
+    opacity: 1;
+  }
+
+}
+
+
+
+
+/* --- Mobile hero readability over color photo --- */
+@media (max-width: 640px) {
+  .hero-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(10, 10, 10, 0.72) 0%,
+      rgba(10, 10, 10, 0.46) 42%,
+      rgba(10, 10, 10, 0.58) 72%,
+      var(--bg) 100%
+    );
+  }
+
+}
+
+
+/* Keep the Mole in frame when the homepage hero stacks. */
+@media (max-width: 860px) {
+  .hero-backdrop {
+    object-position: 82% 20%;
+  }
+}
+
+/* --- Selected Works long-title fit --- */
+@media (min-width: 641px) {
+  .selected-piece-grid .piece-card.has-long-title .card-title {
+    font-size: clamp(1.4rem, 2.65vw, 2.15rem);
+    text-wrap: balance;
+  }
+}
+
+/* Homepage cycle descriptions share the cover reveal on every layout. */
+.home-cycle-grid .tile-overlay {
+  display: flex;
+  pointer-events: none;
+}
+
+.home-cycle-grid .tile-caption {
+  display: block;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-block-size: 0;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.home-cycle-grid .tile:is(:hover, :focus-visible, .is-fan-focus) .tile-overlay {
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .home-cycle-grid .tile-overlay {
+    opacity: 1;
+    padding: 16px;
+  }
+
+  .home-cycle-grid:has(.is-mobile-focus) .tile-overlay {
+    opacity: 0;
+  }
+
+  .home-cycle-grid:has(.is-mobile-focus) .tile:is(.is-mobile-focus, :focus-visible) .tile-overlay {
+    opacity: 1;
+  }
+}

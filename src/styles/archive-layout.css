@@ -1,0 +1,215 @@
+/* --- Archived piece paragraph indentation --- */
+.archived-piece-page .prose p {
+  text-indent: 0;
+}
+
+.archived-piece-page .prose p + p {
+  text-indent: 1.6em;
+}
+
+/* --- Archived piece reading measure --- */
+.archived-piece-page .prose {
+  max-width: 68ch;
+}
+
+.archived-piece-page.has-epigraph .prose p:first-child {
+  margin-bottom: 1.45em;
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: clamp(1.18rem, 2.1vw, 1.38rem);
+  text-indent: 0;
+}
+
+.archived-piece-page .prose p {
+  text-indent: 0;
+}
+
+.archived-piece-page .prose p + p {
+  text-indent: 1.6em;
+}
+
+/* --- Chronology year-group separators --- */
+.chron-year-sep {
+  list-style: none;
+  margin: 40px 0 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.chron-year-sep:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* --- Cycle page epigraph blurbs --- */
+.cycle-shell .cycle-intro {
+  color: var(--text);
+  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.2rem, 2.1vw, 1.34rem);
+  font-style: italic;
+  line-height: 1.55;
+}
+
+/* --- Archived piece story serif --- */
+.archived-piece-page .prose {
+  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.2rem, 2.1vw, 1.34rem);
+  line-height: 1.68;
+}
+
+.archived-piece-page .prose em,
+.archived-piece-page .prose i {
+  font-family: 'EB Garamond', Georgia, 'Times New Roman', serif;
+  font-style: italic;
+}
+
+.archived-piece-page .prose .god-underground-mark {
+  color: var(--text);
+}
+
+.archived-piece-page .prose .god-underground-no-break {
+  white-space: nowrap;
+}
+
+.archived-piece-page.has-epigraph .prose p:first-child {
+  font-family: var(--serif);
+  line-height: 1.5;
+}
+
+/* --- Archived piece cover aside --- */
+.archive-body-shell {
+  margin-top: clamp(34px, 5vw, 52px);
+}
+
+.archive-body-shell .prose {
+  margin-top: 0;
+}
+
+.archive-cover-slot {
+  display: contents;
+}
+
+.archive-cover-card {
+  width: min(76vw, 280px);
+  margin: 0 0 clamp(30px, 7vw, 44px);
+}
+
+.archive-cover-media {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card, 10px);
+  background: var(--panel);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+}
+
+.archive-cover-media picture,
+.archive-cover-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.archive-cover-media img {
+  object-fit: cover;
+  filter: grayscale(1) brightness(0.86) contrast(1.06);
+  transform: scale(1);
+  transition: filter 520ms ease, transform 520ms ease;
+}
+
+.archive-cover-card:hover .archive-cover-media img,
+.archive-cover-card:focus-within .archive-cover-media img {
+  filter: grayscale(0) brightness(0.96) contrast(1.04);
+  transform: scale(1.012);
+}
+
+@media (min-width: 861px) {
+  .archived-piece-page {
+    max-width: 1120px;
+  }
+
+  .archive-body-shell.has-archive-cover {
+    display: grid;
+    /* Preserve the original 68ch Inter track without coupling layout to the UI font. */
+    grid-template-columns: minmax(0, 686.375px) minmax(220px, 280px);
+    gap: clamp(42px, 7vw, 86px);
+    align-items: start;
+  }
+
+  .archive-body-shell.has-archive-cover .archive-cover-card {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 96px;
+    justify-self: end;
+    width: 100%;
+    margin: 0;
+  }
+
+  .archive-body-shell.has-archive-cover .archive-prose {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .archived-piece-page--guests .guests-cover-slot {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 96px;
+    align-self: start;
+    justify-self: end;
+    width: 100%;
+  }
+
+  .archived-piece-page--guests .guests-cover-slot .archive-cover-card {
+    position: static;
+    top: auto;
+    width: 100%;
+    margin: 0;
+  }
+
+  .archive-body-shell.has-archive-cover .lothario-cover-slot {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 96px;
+    align-self: start;
+    justify-self: end;
+    width: 100%;
+  }
+
+  .archive-body-shell.has-archive-cover .lothario-cover-slot .archive-cover-card {
+    position: static;
+    top: auto;
+    width: 100%;
+    margin: 0;
+  }
+}
+
+@media (max-width: 860px) {
+  .archive-cover-card {
+    margin-top: 0;
+  }
+}
+
+/* --- Archived cover mobile color focus --- */
+@media (max-width: 640px) {
+  .archive-cover-card.is-mobile-focus .archive-cover-media {
+    border-color: var(--border-strong);
+    background: var(--panel-lift);
+  }
+
+  .archive-cover-card.is-mobile-focus .archive-cover-media img {
+    filter: grayscale(0) brightness(0.96) contrast(1.04);
+    transform: scale(1.012);
+  }
+}
