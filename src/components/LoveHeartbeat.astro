@@ -6,7 +6,11 @@ const { items, opening, lead } = Astro.props;
 const leadParts = lead.match(/^(.*?)(to\s+love\s*)$/);
 const leadStart = leadParts?.[1] ?? lead;
 const leadEnd = leadParts?.[2] ?? '';
-const visibleOpening = opening.slice(0, 3);
+// Keep the authored order, with rabbits as the only animal on first paint.
+// The other animals remain in the full rotation pool below.
+const rabbitOpening = opening.filter((item) => item === 'rabbits' || !animals.includes(item));
+const visibleOpening = (rabbitOpening.includes('rabbits') && rabbitOpening.length >= 3
+  ? rabbitOpening : opening).slice(0, 3);
 const pool = [...new Set(items)];
 const accessibleList = `${pool.slice(0, -1).join(', ')}, and ${pool.at(-1)}.`;
 ---

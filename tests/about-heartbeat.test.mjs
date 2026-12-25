@@ -25,6 +25,7 @@ function setup({ reduced = false, unsupported = [] } = {}) {
     const slots = names.slice(0, kind === 'location' ? 1 : 3).map((initial, index) => {
       let value = initial;
       return {
+        dataset: {},
         get textContent() { return value; },
         set textContent(next) { value = next; writes.push({ kind, index, value, time: now }); },
         animate: unsupported.includes(kind) ? undefined : (_, options) => {
@@ -128,4 +129,19 @@ test('sections without animation support stay static while supported sections ke
   const state = setup({ unsupported: ['location', 'love'] }); state.visible(); await state.advance(8000);
   assert.deepEqual(state.writes.map(item => item.kind), ['inspiration', 'inspiration', 'inspiration']);
   assert.equal(state.maxActive(), 1);
+});
+
+test('the opening rabbit stays visible through a delayed load, then rejoins the rotation', async () => {
+  const state = setup();
+  const rabbit = state.roots[1].slots[1];
+  rabbit.dataset.rabbitPending = 'true';
+  state.visible();
+  await state.advance(2600 * 9);
+  assert.deepEqual(state.writes.filter(item => item.kind === 'love').map(item => item.index), [0, 2]);
+  assert.equal(state.starts.some(item => item.kind === 'love' && item.index === 1), false);
+  assert.equal(state.writes.filter(item => item.kind === 'inspiration').length, 2);
+  delete rabbit.dataset.rabbitPending;
+  await state.advance(2600 * 6);
+  assert.equal(state.writes.filter(item => item.kind === 'love' && item.index === 1).length, 1);
+  assert.equal(state.timers.size, 1);
 });

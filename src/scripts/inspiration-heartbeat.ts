@@ -74,6 +74,14 @@ async function beat() {
   while (!tickers[index]!.visible) index = (index + 1) % tickers.length;
   const ticker = tickers[index]!;
   const slot = ticker.slots[ticker.nextSlot]!;
+  // The first rabbit can still be loading on a slow connection. Skip its
+  // turn without fading the word or consuming the next queued value.
+  if (slot.dataset?.rabbitPending) {
+    ticker.nextSlot = (ticker.nextSlot + 1) % ticker.slots.length;
+    nextTicker = (index + 1) % tickers.length;
+    timer = window.setTimeout(beat, openingDelay);
+    return;
+  }
   const currentGeneration = generation;
   activeTicker = ticker;
   try {
