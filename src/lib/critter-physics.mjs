@@ -7,7 +7,7 @@ const SLOP = 0.4, PUSH = 0.12, PUSH_MAX = 160, MARGIN = 2;
 export const SPEED_MAX = 2600;
 const SPIN_MAX = 22;
 const TABLE_DRAG = 520, TABLE_SPIN_DRAG = 9;
-const DRIFT_SPEED = 2.4; // One 60px sprite width in 25 seconds.
+const DRIFT_SPEED = 2.8; // One 60px sprite width in about 21 seconds.
 const REST_SPEED = 7, REST_SPIN = 0.12, REST_TIME = 0.45;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 

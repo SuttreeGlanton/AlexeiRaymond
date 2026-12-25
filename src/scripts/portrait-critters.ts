@@ -5,6 +5,8 @@ import { clamp } from '../lib/motion';
 
 const size = 60;
 const limit = 3;
+// Keep the full atlas order for rendering. Only these entries can be picked.
+const rotation = animals.filter(({ id }) => id !== 'gecko' && id !== 'greyhound');
 type Animal = typeof animals[number];
 type Row = { top: number; bottom: number; right: number };
 type Slot = { word: HTMLElement; button: HTMLButtonElement; index: number };
@@ -205,7 +207,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement) {
   // Reserve by sprite ID across the entire portrait, including animals
   // whose word currently names a food. Recheck after each change in a beat.
   function choose(group: string) {
-    const options = animals.filter((a) => a.group === group);
+    const options = rotation.filter((a) => a.group === group);
     const start = next.get(group) ?? Math.floor(Math.random() * options.length);
     for (let offset = 0; offset < options.length; offset++) {
       const i = (start + offset) % options.length;

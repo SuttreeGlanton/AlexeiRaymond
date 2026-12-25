@@ -113,8 +113,8 @@ test('drift preserves the last direction after a flick and stops for reduced mot
   advance(1);
   const { x, y } = b;
   advance(5);
-  assert.ok(Math.abs((b.x - x) - 9.6) < 0.1);
-  assert.ok(Math.abs((b.y - y) + 7.2) < 0.1);
+  assert.ok(Math.abs((b.x - x) - 11.2) < 0.1);
+  assert.ok(Math.abs((b.y - y) + 8.4) < 0.1);
   world.drift = false;
   advance(1);
   assert.equal(Math.hypot(b.vx, b.vy), 0);
@@ -125,12 +125,12 @@ test('a drifting critter turns gently at both text and portrait edges', () => {
     const world = portrait();
     world.drift = true;
     const b = spawn(world, animals[0], start, 146);
-    b.vx = 2.4 * direction;
+    b.vx = 2.8 * direction;
     for (let i = 0; i < 300; i++) {
       assert.ok(world.step(world.stepSize));
       assert.ok(b.pts.every(([x]) => x >= 104.5 && x <= world.width + 0.5));
     }
-    assert.ok(Math.abs(b.vx + 2.4 * direction) < 0.01);
+    assert.ok(Math.abs(b.vx + 2.8 * direction) < 0.01);
     assert.equal(b.y, 146);
   }
 });
