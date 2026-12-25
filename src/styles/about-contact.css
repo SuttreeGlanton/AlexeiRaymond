@@ -1,0 +1,34 @@
+/* --- About page compact contact area --- */
+.about-copy.page-hero {
+  padding-bottom: clamp(42px, 7vw, 82px);
+}
+
+.about-copy .prose {
+  font-family: var(--serif);
+}
+
+.about-copy .prose p {
+  margin-bottom: 0;
+}
+
+.about-copy .social-block {
+  display: inline-block;
+  vertical-align: top;
+  margin-top: clamp(26px, 4vw, 34px);
+  margin-right: clamp(42px, 7vw, 78px);
+}
+
+.about-copy .social-block h2 {
+  font-size: clamp(1.55rem, 3.2vw, 2.45rem);
+}
+
+.about-copy .social-list {
+  margin-top: 18px;
+}
+
+@media (max-width: 640px) {
+  .about-copy .social-block {
+    display: block;
+    margin-right: 0;
+  }
+}

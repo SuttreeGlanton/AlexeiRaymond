@@ -1,0 +1,89 @@
+.page-hero {
+  padding: clamp(62px, 10vw, 122px) 0 clamp(38px, 7vw, 72px);
+}
+
+.page-hero--index {
+  padding-top: var(--page-heading-offset);
+  padding-bottom: var(--page-hero-tail);
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: clamp(20px, 3vw, 34px);
+  border-bottom: 1px solid transparent;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transition: color 240ms ease, border-color 240ms ease;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+  border-color: var(--text-soft);
+  color: var(--text);
+}
+
+.page-title {
+  max-width: 920px;
+  margin-top: 14px;
+  font-size: clamp(3rem, 9vw, 8rem);
+  line-height: 0.93;
+}
+
+#selected-title {
+  --title-shimmer-color: #d7a84c;
+}
+
+#chronology-title {
+  --title-shimmer-color: #f3e54e;
+}
+
+#about-title {
+  --title-shimmer-color: #000;
+}
+
+#elsewhere-title {
+  --title-shimmer-color: #adb9c9;
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    [data-cherry-sweeping] {
+      background-image: linear-gradient(
+        108deg,
+        currentColor 0% 42%,
+        var(--title-shimmer-color, var(--initial-accent)) 49% 51%,
+        currentColor 58% 100%
+      );
+      background-size: 260% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      /* Text shadows sit over clipped backgrounds, so cast them from the painted title. */
+      --title-ink-shadow: none;
+      filter: var(--title-shimmer-shadow, none);
+      animation: title-cherry-sweep 1.65s ease-in-out both;
+    }
+  }
+}
+
+@keyframes title-cherry-sweep {
+  from { background-position: 110% 50%; }
+  to { background-position: -10% 50%; }
+}
+
+.page-intro,
+.cycle-intro {
+  max-width: 760px;
+  margin: 26px 0 0;
+  color: var(--text-soft);
+  font-family: var(--serif);
+  font-size: clamp(1.08rem, 1.9vw, 1.28rem);
+  letter-spacing: 0.01em;
+}
+
+.page-heading + :is(.page-intro, .cycle-intro, .prose) {
+  margin-top: var(--page-heading-gap);
+}
