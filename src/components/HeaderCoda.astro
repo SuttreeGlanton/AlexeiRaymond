@@ -7,7 +7,7 @@ import AlleyMoneyCoda from './AlleyMoneyCoda.astro';
 
 /* Header coda: a miniature of the story's coda that takes over the brand
    slot in the sticky mobile header once the reader scrolls past the title.
-   Mobile only (<= 640px); desktop never renders the slot (SiteHeader CSS). */
+   SiteHeader sets the 640px default. Four variants extend it to 860px. */
 interface Props {
   type: HeaderCodaVariant;
 }
@@ -475,6 +475,10 @@ const PILLS = [0, 1, 2, 3, 4, 5, 6, 7];
 </span>
 
 <script>
+  import { initHeaderClock } from '../scripts/header-clock';
+  import { initHeaderEyes } from '../scripts/header-eyes';
+  import { initHeaderRabbit } from '../scripts/header-rabbit';
+
   const hcRoot = document.querySelector<HTMLElement>('[data-header-coda]');
 
   if (hcRoot) {
@@ -498,88 +502,20 @@ const PILLS = [0, 1, 2, 3, 4, 5, 6, 7];
       }
     }
 
-    /* ---------- Truth: clone the existing lamp sprite; share its gilt state ---------- */
-    const hcRabbit = hcRoot.querySelector<HTMLButtonElement>('[data-hc-rabbit]');
+    if (hcType === 'rabbit') initHeaderRabbit(hcRoot, hcReducedMotion);
+    if (hcType === 'clock') initHeaderClock(hcRoot, hcMobileQuery, hcReducedMotion);
 
-    if (hcType === 'rabbit' && hcRabbit) {
-      const source = document.querySelector<SVGElement>('.rabbitlamp-coda--desktop .rl-svg');
+    const eyeElement = hcRoot.querySelector<HTMLElement>('[data-hc-eyes]');
+    const eyes = eyeElement ? initHeaderEyes(eyeElement, hcReducedMotion) : undefined;
 
-      if (source) {
-        const clone = source.cloneNode(true) as SVGElement;
-        clone.setAttribute('viewBox', '0 0 48 51');
-        clone.setAttribute('aria-hidden', 'true');
-        clone.setAttribute('focusable', 'false');
-        hcRabbit.append(clone);
-
-        type RabbitState = { on: boolean; gold: boolean; phase: string };
-
-        const applyRabbitState = (state: RabbitState) => {
-          hcRabbit.dataset.lit = state.on ? 'on' : 'off';
-          hcRabbit.dataset.phase = state.phase;
-          hcRabbit.setAttribute('aria-pressed', state.on ? 'true' : 'false');
-          hcRabbit.classList.toggle('is-waver-gentle', state.phase === 'waver' && state.on && !state.gold && hcReducedMotion);
-          if (state.gold) hcRabbit.dataset.gold = 'true';
-          else delete hcRabbit.dataset.gold;
-        };
-
-        window.addEventListener('truth-lamp-state', (event) => {
-          applyRabbitState((event as CustomEvent<RabbitState>).detail);
-        });
-
-        window.addEventListener('truth-lamp-dim', (event) => {
-          const dim = (event as CustomEvent<{ dim: boolean }>).detail.dim;
-          hcRabbit.classList.toggle('is-dim', dim);
-        });
-
-        window.addEventListener('truth-lamp-refused', () => {
-          if (hcReducedMotion) return;
-          hcRabbit.classList.remove('is-refuse');
-          void hcRabbit.offsetWidth;
-          hcRabbit.classList.add('is-refuse');
-          window.setTimeout(() => hcRabbit.classList.remove('is-refuse'), 300);
-        });
-
-        hcRabbit.addEventListener('click', () => {
-          window.dispatchEvent(new CustomEvent('truth-lamp-toggle'));
-        });
-
-        /* Covers either script order: an already-running lamp answers this;
-           otherwise its initial state broadcast arrives after setup. */
-        window.dispatchEvent(new CustomEvent('truth-lamp-request-state'));
-      }
-    }
-
-    /* ---------- swap trigger: title scrolled away -> coda takes the slot ---------- */
+    // Swap the brand only after the title has scrolled past the header.
     let hcActive = false;
-
-    const hcEyes = hcRoot.querySelector<HTMLElement>('[data-hc-eyes]');
-    let hcEyesAwake = false;
-
-    const hcSetEyeState = (state: string) => {
-      if (hcEyes) hcEyes.dataset.state = state;
-    };
-
-    const hcWakeEyes = () => {
-      if (!hcEyes || hcEyesAwake) return;
-      hcEyesAwake = true;
-
-      if (hcReducedMotion) {
-        hcSetEyeState('open');
-        return;
-      }
-
-      /* Same uneven wake as the full coda: left eye first, then the right. */
-      hcSetEyeState('left-narrow');
-      window.setTimeout(() => hcSetEyeState('left-open'), 220);
-      window.setTimeout(() => hcSetEyeState('right-narrow'), 650);
-      window.setTimeout(() => hcSetEyeState('open'), 920);
-    };
 
     const hcSetActive = (next: boolean) => {
       if (hcActive === next) return;
       hcActive = next;
       hcHeader?.classList.toggle('header-coda-on', next);
-      if (next && hcType === 'eyes' && hcMobileQuery.matches) hcWakeEyes();
+      if (next && hcMobileQuery.matches) eyes?.wake();
     };
 
     if (hcHeader && hcTitle && 'IntersectionObserver' in window) {
@@ -607,7 +543,7 @@ const PILLS = [0, 1, 2, 3, 4, 5, 6, 7];
       });
     };
 
-    if (hcProse && (hcPills.length > 0 || hcEyes)) {
+    if (hcProse && (hcPills.length > 0 || eyes)) {
       let hcTicking = false;
 
       const hcUpdate = () => {
@@ -626,10 +562,7 @@ const PILLS = [0, 1, 2, 3, 4, 5, 6, 7];
           }
         }
 
-        if (hcEyes) {
-          hcEyes.classList.toggle('is-tired-1', progress >= 0.86);
-          hcEyes.classList.toggle('is-tired-2', progress >= 0.94);
-        }
+        eyes?.setProgress(progress);
       };
 
       const hcSchedule = () => {
@@ -641,223 +574,6 @@ const PILLS = [0, 1, 2, 3, 4, 5, 6, 7];
       window.addEventListener('scroll', hcSchedule, { passive: true });
       window.addEventListener('resize', hcSchedule);
       hcUpdate();
-    }
-
-    /* ---------- eyes: idle blink, idle glance, tap to blink one ---------- */
-    if (hcEyes) {
-      const hcEyesVisible = () =>
-        hcEyesAwake &&
-        hcEyes.dataset.state === 'open' &&
-        !hcEyes.dataset.clickBlink &&
-        hcEyes.getClientRects().length > 0;
-
-      const hcBlink = (hold: number) => {
-        if (!hcEyesVisible()) return;
-        hcSetEyeState('narrow');
-        window.setTimeout(() => hcSetEyeState('closed'), 70);
-        window.setTimeout(() => hcSetEyeState('narrow'), 70 + hold);
-        window.setTimeout(() => hcSetEyeState('open'), 150 + hold);
-      };
-
-      const hcGlance = () => {
-        if (!hcEyesVisible()) return;
-        const direction = Math.random() < 0.5 ? -4 : 4;
-        hcEyes.style.setProperty('--ge-gaze', String(direction));
-        window.setTimeout(() => {
-          hcEyes.style.setProperty('--ge-gaze', '0');
-        }, 1500 + Math.random() * 1800);
-      };
-
-      if (!hcReducedMotion) {
-        const hcBlinkIdle = () => {
-          window.setTimeout(() => {
-            if (!document.hidden) hcBlink(Math.random() < 0.12 ? 700 + Math.random() * 450 : 120);
-            hcBlinkIdle();
-          }, 5000 + Math.random() * 6000);
-        };
-
-        const hcGlanceIdle = () => {
-          window.setTimeout(() => {
-            if (!document.hidden) hcGlance();
-            hcGlanceIdle();
-          }, 10000 + Math.random() * 16000);
-        };
-
-        hcBlinkIdle();
-        hcGlanceIdle();
-      }
-
-      for (const hit of hcEyes.querySelectorAll<HTMLButtonElement>('[data-hc-eye-hit]')) {
-        hit.addEventListener('click', () => {
-          if (!hcEyesAwake || hcEyes.dataset.state !== 'open' || hcEyes.dataset.clickBlink) return;
-
-          const side = hit.dataset.hcEyeHit === 'right' ? 'right' : 'left';
-
-          if (hcReducedMotion) {
-            hcEyes.dataset.clickBlink = `${side}-closed`;
-            window.setTimeout(() => delete hcEyes.dataset.clickBlink, 120);
-            return;
-          }
-
-          hcEyes.dataset.clickBlink = `${side}-narrow`;
-          window.setTimeout(() => { hcEyes.dataset.clickBlink = `${side}-closed`; }, 70);
-          window.setTimeout(() => { hcEyes.dataset.clickBlink = `${side}-narrow`; }, 155);
-          window.setTimeout(() => { delete hcEyes.dataset.clickBlink; }, 245);
-        });
-      }
-    }
-
-    /* ---------- clock: seven-segment present time; stoppable, briefly ---------- */
-    const hcClock = hcRoot.querySelector<HTMLButtonElement>('[data-hc-clock]');
-    const hcClockDisplay = hcRoot.querySelector<HTMLElement>('[data-hc-clk-display]');
-
-    if (hcClock && hcClockDisplay) {
-      /* segments: a top, b top-right, c bottom-right, d bottom, e bottom-left,
-         f top-left, g middle — as chunky rects, one SVG per digit */
-      const SEGS: Record<string, string> = {
-        a: '<rect x="2" y="0" width="6" height="2"/>',
-        b: '<rect x="8" y="2" width="2" height="6"/>',
-        c: '<rect x="8" y="10" width="2" height="6"/>',
-        d: '<rect x="2" y="16" width="6" height="2"/>',
-        e: '<rect x="0" y="10" width="2" height="6"/>',
-        f: '<rect x="0" y="2" width="2" height="6"/>',
-        g: '<rect x="2" y="8" width="6" height="2"/>'
-      };
-      const DIGIT_SEGS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abfgcd'];
-
-      const digitSvg = () => {
-        let inner = '';
-        for (const key of Object.keys(SEGS)) {
-          inner += SEGS[key].replace('/>', ` class="hc-seg hc-seg--${key}"/>`);
-        }
-        return `<svg viewBox="0 0 10 18" shape-rendering="crispEdges" class="hc-clk-digit">${inner}</svg>`;
-      };
-      const colonSvg = () =>
-        '<svg viewBox="0 0 4 18" shape-rendering="crispEdges" class="hc-clk-colon"><rect x="1" y="4" width="2" height="2" class="hc-seg"/><rect x="1" y="12" width="2" height="2" class="hc-seg"/></svg>';
-
-      const dotSvg = () =>
-        '<svg viewBox="0 0 4 18" shape-rendering="crispEdges" class="hc-clk-dot"><rect x="1" y="16" width="2" height="2" class="hc-seg"/></svg>';
-
-      const clkTimeRow = hcClockDisplay.querySelector<HTMLElement>('[data-hc-clk-time]');
-      const clkDayLabel = hcClockDisplay.querySelector<HTMLElement>('[data-hc-clk-day]');
-      const clkDateRow = hcClockDisplay.querySelector<HTMLElement>('[data-hc-clk-date]');
-      if (clkTimeRow && clkDayLabel && clkDateRow) {
-
-      clkTimeRow.innerHTML =
-        digitSvg() + digitSvg() + colonSvg() + digitSvg() + digitSvg() + colonSvg() + digitSvg() + digitSvg();
-      clkDateRow.innerHTML =
-        digitSvg() + digitSvg() + dotSvg() + digitSvg() + digitSvg() + dotSvg() +
-        digitSvg() + digitSvg() + digitSvg() + digitSvg();
-
-      const clkDigits = Array.from(clkTimeRow.querySelectorAll<SVGElement>('.hc-clk-digit'));
-      const clkColons = Array.from(clkTimeRow.querySelectorAll<SVGElement>('.hc-clk-colon'));
-      const clkDateDigits = Array.from(clkDateRow.querySelectorAll<SVGElement>('.hc-clk-digit'));
-      const CLK_DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-
-      const showDigit = (el: SVGElement, value: number) => {
-        const lit = DIGIT_SEGS[value];
-        for (const seg of el.querySelectorAll<SVGElement>('.hc-seg')) {
-          const key = seg.getAttribute('class')?.match(/hc-seg--(\w)/)?.[1] ?? '';
-          seg.classList.toggle('is-lit', lit.includes(key));
-        }
-      };
-
-      let clkStopped = false;
-      let clkBusy = false;
-
-      const clkRender = () => {
-        const now = new Date();
-        const parts = [now.getHours(), now.getMinutes(), now.getSeconds()];
-        let i = 0;
-        for (const value of parts) {
-          showDigit(clkDigits[i++], Math.floor(value / 10));
-          showDigit(clkDigits[i++], value % 10);
-        }
-        const blinkOn = now.getSeconds() % 2 === 0;
-        for (const colon of clkColons) colon.classList.toggle('is-lit', blinkOn);
-
-        clkDayLabel.textContent = CLK_DAYS[now.getDay()];
-        const day = now.getDate();
-        const month = now.getMonth() + 1;
-        const year = now.getFullYear();
-        const dateValues = [
-          Math.floor(day / 10), day % 10,
-          Math.floor(month / 10), month % 10,
-          Math.floor(year / 1000), Math.floor((year / 100) % 10),
-          Math.floor((year / 10) % 10), year % 10
-        ];
-        dateValues.forEach((value, index) => showDigit(clkDateDigits[index], value));
-        for (const dot of clkDateRow.querySelectorAll<SVGElement>('.hc-clk-dot .hc-seg')) {
-          dot.classList.add('is-lit');
-        }
-      };
-
-      clkRender();
-      window.setInterval(() => {
-        /* The slot is mobile-only; on wider viewports (and in hidden tabs)
-           the clock is invisible, so don't burn frames redrawing it. */
-        if (clkStopped || document.hidden || !hcMobileQuery.matches) return;
-        clkRender();
-      }, 250);
-
-      const clkShake = (strength: number) =>
-        new Promise<void>((resolve) => {
-          if (hcReducedMotion) { resolve(); return; }
-          const anim = hcClockDisplay.animate(
-            [
-              { transform: 'translate(0, 0)' },
-              { transform: `translate(${strength}px, ${-strength * 0.4}px) rotate(${strength * 0.7}deg)` },
-              { transform: `translate(${-strength * 0.8}px, ${strength * 0.35}px) rotate(${-strength * 0.5}deg)` },
-              { transform: `translate(${strength * 0.5}px, 0)` },
-              { transform: 'translate(0, 0)' }
-            ],
-            { duration: 280 + strength * 40, easing: 'ease-in-out' }
-          );
-          anim.finished.then(() => resolve(), () => resolve());
-        });
-
-      const clkWait = (ms: number) =>
-        new Promise<void>((r) => window.setTimeout(r, hcReducedMotion ? Math.min(ms, 400) : ms));
-
-      const clkFinalShake = () =>
-        new Promise<void>((resolve) => {
-          if (hcReducedMotion) { resolve(); return; }
-          const anim = hcClockDisplay.animate(
-            [
-              { transform: 'translate(0, 0) rotate(0deg)' },
-              { transform: 'translate(5px, -3px) rotate(3deg)' },
-              { transform: 'translate(-6px, 3px) rotate(-3.4deg)' },
-              { transform: 'translate(6px, -2px) rotate(3.4deg)' },
-              { transform: 'translate(-5px, 3px) rotate(-3deg)' },
-              { transform: 'translate(3.5px, -1.5px) rotate(2deg)' },
-              { transform: 'translate(-1.8px, 0.8px) rotate(-1deg)' },
-              { transform: 'translate(0.8px, 0) rotate(0.4deg)' },
-              { transform: 'translate(0, 0) rotate(0deg)' }
-            ],
-            { duration: 700, easing: 'cubic-bezier(0.36, 0.07, 0.19, 0.97)' }
-          );
-          anim.finished.then(() => resolve(), () => resolve());
-        });
-
-      hcClock.addEventListener('click', async () => {
-        if (clkBusy) return;
-        clkBusy = true;
-        clkStopped = true;
-        hcClock.dataset.state = 'stopped';
-
-        await clkWait(900);
-        await clkShake(1.2);
-        await clkWait(430);
-        await clkShake(2.4);
-        await clkWait(320);
-        await clkFinalShake();
-
-        clkStopped = false;
-        clkRender();
-        delete hcClock.dataset.state;
-        clkBusy = false;
-      });
-      }
     }
   }
 </script>
