@@ -1,0 +1,5 @@
+---
+interface Props { text: string }
+const { text } = Astro.props;
+---
+{text.split(/\b(love)\b/).map(part => part === 'love' ? <span data-rabbit-love>{part}</span> : part)}

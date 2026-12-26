@@ -11,7 +11,7 @@ const source = ts.transpileModule(readFileSync(new URL('../src/scripts/inspirati
 const kinds = ['location', 'love', 'inspiration'];
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 
-function setup({ reduced = false, unsupported = [], loves, random = Math.random } = {}) {
+function setup({ reduced = false, unsupported = [], loves, locations, random = Math.random } = {}) {
   let now = 0, id = 0;
   const timers = new Map(), writes = [], starts = [], active = new Set();
   let maxActive = 0, observer;
@@ -21,7 +21,8 @@ function setup({ reduced = false, unsupported = [], loves, random = Math.random 
   const media = new Map(['(prefers-reduced-motion: reduce)', 'print'].map(query => [query, Object.assign(new EventTarget(), { matches: false })]));
   media.get('(prefers-reduced-motion: reduce)').matches = reduced;
   const roots = kinds.map(kind => {
-    const names = kind === 'love' && loves ? loves : Array.from({ length: 7 }, (_, index) => `${kind}-${index}`);
+    const names = ({ love: loves, location: locations })[kind] ??
+      Array.from({ length: 7 }, (_, index) => `${kind}-${index}`);
     const slots = names.slice(0, kind === 'location' ? 1 : 3).map((initial, index) => {
       let value = initial;
       return {
@@ -129,6 +130,25 @@ test('sections without animation support stay static while supported sections ke
   const state = setup({ unsupported: ['location', 'love'] }); state.visible(); await state.advance(8000);
   assert.deepEqual(state.writes.map(item => item.kind), ['inspiration', 'inspiration', 'inspiration']);
   assert.equal(state.maxActive(), 1);
+});
+
+test('both country pairs stay together in either order without starving the other locations', async () => {
+  const locations = ['the Middle East.', 'Serbia.', 'Russia.', 'the U.S.', 'Bosnia.', 'Uzbekistan.', 'Italy.'];
+  for (const roll of [0, 0.999]) {
+    const state = setup({ locations, random: () => roll });
+    state.visible({ location: true });
+    await state.advance(2600 * locations.length * 5);
+    const words = [locations[0], ...state.writes.map(w => w.value)];
+    assert.equal(words.length, locations.length * 5);
+    for (let i = 0; i < words.length; i += locations.length) {
+      const cycle = words.slice(i, i + locations.length);
+      assert.deepEqual(new Set(cycle), new Set(locations));
+      assert.notEqual(cycle[0], words[i - 1]);
+      for (const [a, b] of [['Serbia.', 'Bosnia.'], ['Russia.', 'Uzbekistan.']]) {
+        assert.equal(cycle.indexOf(b) - cycle.indexOf(a), roll ? 1 : -1);
+      }
+    }
+  }
 });
 
 test('the three love words rotate independently of sprite loading', async () => {

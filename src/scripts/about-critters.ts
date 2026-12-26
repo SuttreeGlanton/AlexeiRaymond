@@ -15,12 +15,26 @@ function enhance(copy: HTMLElement, layer: HTMLElement, photo: HTMLElement) {
     }
   }
 
-  async function activate(word: HTMLElement) {
-    // Capture the word before the lazy import. A beat can change it in flight.
-    const value = word.textContent;
+  const loveWords = copy.querySelectorAll<HTMLElement>('[data-rabbit-love]');
+  function enable(word: HTMLElement, active: boolean) {
+    word.classList.toggle('bio-sprite-word', active);
+    if (active) {
+      word.setAttribute('role', 'button');
+      word.tabIndex = 0;
+    } else {
+      word.removeAttribute('role');
+      word.removeAttribute('tabindex');
+    }
+  }
+
+  function rabbitChanged(active: boolean) {
+    for (const word of loveWords) enable(word, active);
+  }
+
+  async function activate(value: string | null) {
     if (!value) return;
     try {
-      pending ??= import('./portrait-critters').then(({ mount }) => mount(layer, photo));
+      pending ??= import('./portrait-critters').then(({ mount }) => mount(layer, photo, rabbitChanged));
       portrait = await pending;
     } catch {
       pending = undefined;
@@ -29,15 +43,27 @@ function enhance(copy: HTMLElement, layer: HTMLElement, photo: HTMLElement) {
     portrait.add(value);
   }
 
-  for (const word of copy.querySelectorAll<HTMLElement>('[data-heartbeat-location], [data-heartbeat-love], [data-inspiration-name]')) {
-    word.classList.add('bio-sprite-word');
-    word.setAttribute('role', 'button');
-    word.tabIndex = 0;
-    word.addEventListener('click', () => void activate(word));
+  function bind(word: HTMLElement, action: () => void) {
+    word.addEventListener('click', () => {
+      if (word.hasAttribute('role')) action();
+    });
     word.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (!word.hasAttribute('role') || (event.key !== 'Enter' && event.key !== ' ')) return;
       event.preventDefault();
-      if (!event.repeat) void activate(word);
+      if (!event.repeat) action();
+    });
+  }
+
+  // Each visit gets one introduction. An earlier manual rabbit counts.
+  const intro = window.setTimeout(() => void activate('rabbits'), 1500);
+  for (const word of loveWords) bind(word, () => portrait?.multiplyRabbits());
+  for (const word of copy.querySelectorAll<HTMLElement>('[data-heartbeat-location], [data-heartbeat-love], [data-inspiration-name]')) {
+    enable(word, true);
+    bind(word, () => {
+      // Capture before the lazy import. A beat can change the word in flight.
+      const value = word.textContent;
+      if (value === 'rabbits') window.clearTimeout(intro);
+      void activate(value);
     });
   }
 

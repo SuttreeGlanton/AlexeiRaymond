@@ -16,7 +16,7 @@ const print = window.matchMedia('print');
 const pause = 1700;
 const openingDelay = 2600;
 
-function shuffled(names: string[]): string[] {
+function shuffled<T>(names: T[]): T[] {
   const result = [...names];
   for (let index = result.length - 1; index > 0; index--) {
     const other = Math.floor(Math.random() * (index + 1));
@@ -25,10 +25,39 @@ function shuffled(names: string[]): string[] {
   return result;
 }
 
+// Shuffle whole pairs so neither country is stranded at a queue boundary.
+// The second country completes its pair and the next block gets a turn.
+function locations(names: string[], current: string | null, opening = false) {
+  const remaining = new Set(names);
+  const blocks: string[][] = [];
+  for (const pair of [['Serbia.', 'Bosnia.'], ['Russia.', 'Uzbekistan.']]) {
+    if (!pair.every(name => remaining.has(name))) continue;
+    for (const name of pair) remaining.delete(name);
+    blocks.push(shuffled(pair));
+  }
+  for (const name of remaining) blocks.push([name]);
+  const queue = shuffled(blocks);
+  if (current) {
+    const index = queue.findIndex(block => block.includes(current));
+    if (opening && index >= 0) {
+      const [first] = queue.splice(index, 1);
+      return [...first!.filter(name => name !== current), ...queue.flat()];
+    }
+    if (index === 0 && queue.length > 1) queue.push(queue.shift()!);
+  }
+  return queue.flat();
+}
+
 const isDrink = (name: string | null) => name === 'sake' || name === 'soju';
 
 function rotateWord(ticker: Ticker) {
   const { credit, slots, nextSlot, queue, venues } = ticker;
+  if (credit.hasAttribute('data-location-heartbeat')) {
+    const slot = slots[nextSlot]!;
+    if (!queue.length) queue.push(...locations(venues, slot.textContent));
+    slot.textContent = queue.shift()!;
+    return;
+  }
   // The outgoing word is already faded out. Only the other two stay on screen.
   const keepDrink = credit.hasAttribute('data-love-heartbeat') &&
     slots.some((slot, i) => i !== nextSlot && isDrink(slot.textContent));
@@ -50,7 +79,9 @@ for (const credit of selectors.flatMap((selector) => [...document.querySelectorA
 
   // Keep the authored opening biography; inspiration names start shuffled.
   let queue: string[];
-  if (!credit.hasAttribute('data-inspiration-heartbeat')) {
+  if (credit.hasAttribute('data-location-heartbeat')) {
+    queue = locations(venues, slots[0]?.textContent ?? null, true);
+  } else if (!credit.hasAttribute('data-inspiration-heartbeat')) {
     queue = shuffled(venues.filter((name) => !slots.some((slot) => slot.textContent === name)));
   } else {
     queue = shuffled(venues);

@@ -11,6 +11,7 @@ import SocialIcon from '../components/SocialIcon.astro';
 import { site, socialLinks, authorProfileUrls } from '../lib/data';
 import { absoluteSiteUrl, withBase } from '../lib/paths';
 import { wideImageSize } from '../lib/image-assets';
+import BioLove from '../components/BioLove.astro';
 import '../styles/browse-typography.css';
 
 const publicationsPhrase = 'a variety of publications';
@@ -82,7 +83,7 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
       <div class="prose biography">
         {typeof bioTail === 'string' && (
           <p class="bio-opening">
-            <span>{bioLead}<LocationHeartbeat locations={locations} /></span>
+            <span><BioLove text={bioLead ?? ''} /><LocationHeartbeat locations={locations} /></span>
             {locations.map((place) => <span class="bio-reserve" aria-hidden="true">{bioLead}<span class="bio-location-phrase">in&nbsp;{place.replace(/\.$/, '')}.</span></span>)}
           </p>
         )}

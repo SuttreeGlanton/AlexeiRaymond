@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { inRoster, rabbitPlan, reactionPairs } from '../src/lib/bio-sprites.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
 
 const animals = JSON.parse(readFileSync(new URL('../src/data/critters.json', import.meta.url), 'utf8'));
@@ -8,7 +9,7 @@ const animals = JSON.parse(readFileSync(new URL('../src/data/critters.json', imp
 const additions = JSON.parse(readFileSync(new URL('../src/data/bio-sprites.json', import.meta.url), 'utf8'));
 const { site } = JSON.parse(readFileSync(new URL('../site-data.json', import.meta.url), 'utf8'));
 const sprites = [...animals, ...additions];
-const active = sprites.filter(s => s.id !== 'gecko' && s.id !== 'greyhound');
+const active = sprites.filter(inRoster);
 const portraits = active.filter(s => site.inspirations.includes(s.group));
 
 test('the sprite sheet covers all rotating words and preserves the original animal grid', () => {
@@ -19,7 +20,9 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(active.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(active.length, 62);
+  assert.equal(active.length, 61);
+  assert.ok(active.some(s => s.id === 'bumblebee'));
+  assert.ok(!active.some(s => s.id === 'honey-bee'));
   assert.deepEqual(active.filter(s => !s.group).map(s => s.id), ['yugoslavia-flag', 'ussr-flag']);
   for (const drink of ['sake', 'soju']) {
     assert.ok(site.bioLoves.includes(drink));
@@ -30,6 +33,43 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   assert.equal(additions.find(s => s.group === 'Disco Elysium').name, 'Harry Du Bois');
   assert.equal(additions.find(s => s.group === 'the Middle East.').name, 'Dove with an olive branch');
   assert.ok(site.bio.includes('giandujotti') && site.bioLoves.includes('giandujotti'));
+});
+
+test('love doubles rabbits to capacity, replacing only other sprites and respecting a live drag', () => {
+  for (const limit of [6, 8]) {
+    const bodies = [];
+    const multiply = held => {
+      const { count, evict } = rabbitPlan(bodies, limit, held);
+      for (const b of evict) bodies.splice(bodies.indexOf(b), 1);
+      for (let i = 0; i < count; i++) bodies.push({ id: 'rabbit' });
+      assert.ok(bodies.length <= limit);
+      return bodies.filter(b => b.id === 'rabbit').length;
+    };
+    assert.equal(multiply(), 0);
+    bodies.push({ id: 'rabbit' });
+    assert.equal(multiply(), 2);
+    const held = { id: 'yugoslavia-flag' };
+    bodies.push(held);
+    while (bodies.length < limit) bodies.push({ id: 'other' });
+    assert.equal(multiply(held), 4);
+    assert.equal(multiply(held), limit - 1);
+    assert.ok(bodies.includes(held));
+    assert.equal(multiply(), limit);
+    assert.equal(multiply(), limit);
+  }
+});
+
+test('only the three matching pairs react, independent of spawn order', () => {
+  const ids = ['russia-flag', 'us-flag', 'uzbekistan-flag', 'serbia-flag', 'bosnia-and-herzegovina-flag', 'italy-flag'];
+  const bodies = ids.map(id => additions.find(sprite => sprite.id === id));
+  for (const order of [bodies, [...bodies].reverse()]) {
+    assert.deepEqual(reactionPairs(order).map(({ a, b, result }) => [a.id, b.id, result]), [
+      ['serbia-flag', 'bosnia-and-herzegovina-flag', 'yugoslavia-flag'],
+      ['russia-flag', 'uzbekistan-flag', 'ussr-flag'],
+      ['russia-flag', 'us-flag', 'dove-with-an-olive-branch'],
+    ]);
+  }
+  assert.deepEqual(reactionPairs(bodies.slice(1, 4)), []);
 });
 
 function portrait() {

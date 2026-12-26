@@ -1,18 +1,16 @@
 import animals from '../data/critters.json';
 import additions from '../data/bio-sprites.json';
 import atlas from '../assets/page-visuals/critters.png?url';
+import { bosnia, inRoster, rabbit, rabbitPlan, reactionPairs, russia, serbia, ussr, yugoslavia } from '../lib/bio-sprites.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, SPEED_MAX, textWalls } from '../lib/critter-physics.mjs';
 import { clamp } from '../lib/motion';
 
 const size = 60;
 const compact = matchMedia('(max-width: 640px)');
 const capacity = () => compact.matches ? 6 : 8;
-// Tile order includes the two parked animals so their positions never shift.
 const sheet = [...animals, ...additions];
 // A null group is an interaction-only tile with no word of its own.
-const rotation = sheet.filter(({ id, group }) => group && id !== 'gecko' && id !== 'greyhound');
-const serbia = 'serbia-flag', bosnia = 'bosnia-and-herzegovina-flag';
-const yugoslavia = 'yugoslavia-flag', russia = 'russia-flag', ussr = 'ussr-flag';
+const rotation = sheet.filter(item => item.group && inRoster(item));
 type Sprite = typeof sheet[number];
 type Row = { top: number; bottom: number; right: number };
 type Slot = { node: HTMLButtonElement; index: number };
@@ -45,8 +43,8 @@ function measureWords(copy: HTMLElement, frame: DOMRect) {
   return rows;
 }
 
-export async function mount(layer: HTMLElement, photo: HTMLElement) {
-  // Decode once, on the first word activation.
+export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChange: (active: boolean) => void) {
+  // Decode once for the introduction or an earlier manual activation.
   const art = new Image();
   art.src = atlas;
   await art.decode();
@@ -56,14 +54,28 @@ export async function mount(layer: HTMLElement, photo: HTMLElement) {
   let frame = 0, last = 0, owed = 0;
   let visible = true;
   let geometry = '';
+  let pairs = reactionPairs(world.bodies);
+  let hasRabbit = false;
 
+  function rosterChanged() {
+    pairs = reactionPairs(world.bodies);
+    const active = world.bodies.some(b => b.id === rabbit);
+    if (active !== hasRabbit) {
+      hasRabbit = active;
+      onRabbitChange(active);
+    }
+  }
 
   function setTile(slot: Slot, sprite: Sprite) {
-    // Flag variants share their hull and pivot, so keep the live body and pointer capture.
     const body = world.bodies[slot.index]!;
     body.id = sprite.id;
     body.name = sprite.name;
     body.group = sprite.group;
+    slot.node.style.transformOrigin = `${body.cx}px ${body.cy}px`;
+    paintTile(slot, sprite);
+  }
+
+  function paintTile(slot: Slot, sprite: Sprite) {
     const cell = sheet.indexOf(sprite);
     slot.node.style.backgroundPosition = `${-(cell % 5) * size}px ${-Math.floor(cell / 5) * size}px`;
     slot.node.setAttribute('aria-label', 'Toss ' + sprite.name);
@@ -78,11 +90,15 @@ export async function mount(layer: HTMLElement, photo: HTMLElement) {
 
   function step(dt?: number) {
     const moving = world.step(dt);
-    const a = world.bodies.find(b => b.id === serbia);
-    if (!a) return moving;
-    const b = world.bodies.find(b => b.id === bosnia);
-    if (!b || !world.touching(a, b)) return moving;
+    for (const pair of pairs) {
+      if (!world.touching(pair.a, pair.b)) continue;
+      merge(pair);
+      return true;
+    }
+    return moving;
+  }
 
+  function merge({ a, b, result }: typeof pairs[number]) {
     // Merge only after the solver finishes. Preserve a live drag or keyboard focus.
     const keepB = world.grab ? world.grab.body === b : document.activeElement === slots[b.index]!.node;
     const keep = keepB ? b : a, other = keepB ? a : b;
@@ -92,12 +108,15 @@ export async function mount(layer: HTMLElement, photo: HTMLElement) {
       keep.vx = (a.vx + b.vx) / 2;
       keep.vy = (a.vy + b.vy) / 2;
       keep.spin = (a.spin + b.spin) / 2;
-      fitBody(world, keep);
     }
-    keep.dropLeft = 0;
-    setTile(slots[keep.index]!, sheet.find(item => item.id === yugoslavia)!);
+    const sprite = sheet.find(item => item.id === result)!;
+    // The dove has its own pivot, mass and outline. Rebuild in place so the
+    // captured pointer, its handlers and the solver still share one body.
+    const { x, y, vx, vy, angle, spin } = keep;
+    Object.assign(keep, makeBody(sprite, keep.index), { x, y, vx, vy, angle, spin });
+    fitBody(world, keep);
+    setTile(slots[keep.index]!, sprite);
     remove(other.index);
-    return true;
   }
 
   function tick(now: number) {
@@ -187,10 +206,18 @@ export async function mount(layer: HTMLElement, photo: HTMLElement) {
   function bind(slot: Slot) {
     const button = slot.node;
     const b = world.bodies[slot.index]!;
+    let flipped = false;
     function toggleFlag() {
-      if (b.id !== russia && b.id !== ussr) return;
-      const nextId = b.id === russia ? ussr : russia;
-      setTile(slot, sheet.find(item => item.id === nextId)!);
+      if (b.id === ussr) {
+        // A merged USSR is a result in its own right until flipped back.
+        flipped = false;
+        setTile(slot, sheet.find(item => item.id === russia)!);
+        rosterChanged();
+      } else if (b.id === russia) {
+        // Grabbing Russia flips the art, but a fling still counts as Russia.
+        flipped = !flipped;
+        paintTile(slot, sheet.find(item => item.id === (flipped ? ussr : russia))!);
+      }
     }
     const point = (e: PointerEvent) => {
       const box = layer.getBoundingClientRect();
@@ -276,9 +303,10 @@ export async function mount(layer: HTMLElement, photo: HTMLElement) {
       world.bodies[index]!.index = index;
     });
     world.resetContacts();
+    rosterChanged();
   }
 
-  // Resizing and non-flag spawns must leave the merged flag in play.
+  // Resizing and ordinary non-flag spawns leave the merged flag in play.
   function oldest(allowMerged = false) {
     return world.bodies.findIndex(b => b !== world.grab?.body && (allowMerged || b.id !== yugoslavia));
   }
@@ -304,14 +332,28 @@ export async function mount(layer: HTMLElement, photo: HTMLElement) {
     next.set(group, (options.indexOf(sprite) + 1) % options.length);
 
     if (outgoing >= 0) remove(outgoing);
+    drop(sprite);
+    draw();
+    settleOrWake();
+  }
+
+  function multiplyRabbits() {
+    const { count, evict } = rabbitPlan(world.bodies, capacity(), world.grab?.body);
+    if (!count) return;
+    const sprite = rotation.find(item => item.id === rabbit)!;
+    for (const body of evict) remove(body.index);
+    for (let i = 0; i < count; i++) drop(sprite);
+    draw();
+    settleOrWake();
+  }
+
+  function drop(sprite: Sprite) {
     const b = createSprite(sprite);
     const x = world.width * [0.55, 0.27, 0.8][b.index % 3]!;
     placeOpen(world, b, x, b.radius + 3);
     beginDrop(b, world.height);
     b.vx = (Math.random() - 0.5) * 145;
     b.spin = (Math.random() - 0.5) * 5;
-    draw();
-    settleOrWake();
   }
 
   function createSprite(sprite: Sprite) {
@@ -323,11 +365,11 @@ export async function mount(layer: HTMLElement, photo: HTMLElement) {
     node.type = 'button';
     setTile(slot, sprite);
     bind(slot);
-    node.style.transformOrigin = `${b.cx}px ${b.cy}px`;
     node.className = 'bio-sprite';
     node.style.backgroundImage = `url("${atlas}")`;
     layer.append(node);
     slots.push(slot);
+    rosterChanged();
     return b;
   }
 
@@ -351,5 +393,5 @@ export async function mount(layer: HTMLElement, photo: HTMLElement) {
   window.addEventListener('resize', layout);
   window.addEventListener('pageshow', layout);
   layout();
-  return { add, layout };
+  return { add, layout, multiplyRabbits };
 }

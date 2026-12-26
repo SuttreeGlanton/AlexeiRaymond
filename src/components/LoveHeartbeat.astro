@@ -1,5 +1,6 @@
 ---
 import critters from '../data/critters.json';
+import BioLove from './BioLove.astro';
 const animals = [...new Set(critters.map(({ group }) => group))];
 interface Props { items: string[]; opening: string[]; lead: string }
 const { items, opening, lead } = Astro.props;
@@ -17,9 +18,9 @@ const accessibleList = `${pool.slice(0, -1).join(', ')}, and ${pool.at(-1)}.`;
 
 <span class="love-heartbeat" data-love-heartbeat data-names={JSON.stringify(pool)}>
   <span class="sr-only">{lead}{accessibleList}</span>
-  <span aria-hidden="true">{leadStart}<span class="love-desktop-prefix">{leadEnd}</span></span><span class="love-lines">
+  <span aria-hidden="true">{leadStart}<span class="love-desktop-prefix"><BioLove text={leadEnd} /></span></span><span class="love-lines">
   <span class="love-line" aria-hidden="true">
-    {visibleOpening.map((item, index) => <>{index > 0 ? ' ' : ''}<span class="love-unit">{index === 0 && <span class="love-mobile-prefix">{leadEnd.replaceAll(' ', '\u00a0')}</span>}{index === visibleOpening.length - 1 ? 'and\u00a0' : ''}<span data-heartbeat-love>{item}</span>{index === visibleOpening.length - 1 ? '.' : ','}</span></>)}
+    {visibleOpening.map((item, index) => <>{index > 0 ? ' ' : ''}<span class="love-unit">{index === 0 && <span class="love-mobile-prefix"><BioLove text={leadEnd.replaceAll(' ', '\u00a0')} /></span>}{index === visibleOpening.length - 1 ? 'and\u00a0' : ''}<span data-heartbeat-love>{item}</span>{index === visibleOpening.length - 1 ? '.' : ','}</span></>)}
   </span>
   {/* Reserve the height of the whole line, never the width of individual items.
       Repeating each candidate covers the widest possible three-item line in
