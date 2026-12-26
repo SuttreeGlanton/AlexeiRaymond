@@ -15,10 +15,10 @@
   .home-cycle-grid {
     /* Leave room for the tilted outer corners. Keep the full-size fan's
        proportions as the viewport narrows, without scaling the artwork. */
-    --fan-reach: min(390px, 50vw - clamp(186px, 18vw, 216px));
+    --fan-reach: min(390px + 99 * var(--wide-unit), 50vw - clamp(186px, 18vw, 216px));
     position: relative;
     display: block;
-    height: clamp(500px, 45vw, 540px);
+    height: clamp(500px, 45vw, 540px + 70 * var(--wide-unit));
     margin-bottom: clamp(40px, 5vw, 64px);
     padding-bottom: 0;
     isolation: isolate;
@@ -62,7 +62,7 @@
     top: clamp(18px, 2.5vw, 30px);
     left: 50%;
     z-index: var(--fan-z);
-    width: clamp(215px, 21vw, 258px);
+    width: clamp(215px, 21vw, 258px + 46 * var(--wide-unit));
     box-shadow: 4px 9px 11px -4px rgba(0, 0, 0, 0.42);
     transform: var(--fan-rest-transform);
     /* Keep the pivot near the original card base above the new caption space. */

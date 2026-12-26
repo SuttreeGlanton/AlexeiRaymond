@@ -73,7 +73,7 @@ const curlFrames = [
   .commonplace-heading h2 { margin: 0; }
   .commonplace-reader {
     display: grid;
-    grid-template-columns: minmax(0, 680px) max-content;
+    grid-template-columns: minmax(0, calc(680px + 85 * var(--wide-unit))) max-content;
     column-gap: 15px;
     align-items: start;
   }

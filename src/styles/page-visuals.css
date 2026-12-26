@@ -23,7 +23,7 @@
 }
 
 .chronology-with-visual .page-copy {
-  max-width: 780px;
+  max-width: calc(780px + 160 * var(--wide-unit));
 }
 
 .page-visual {
@@ -223,8 +223,8 @@
 .chronology-visual {
   top: clamp(62px, 7vw, 110px);
   right: clamp(8px, 1.5vw, 28px);
-  width: min(64vw, 1080px);
-  height: min(74vh, 780px);
+  width: min(64vw, 1080px + 240 * var(--wide-unit));
+  height: min(74vh, 780px + 173 * var(--wide-unit));
   border-radius: 24px;
   overflow: hidden;
   -webkit-mask-image: none;
@@ -242,7 +242,7 @@
 .about-visual {
   top: clamp(78px, 8vw, 126px);
   right: clamp(8px, 1.5vw, 28px);
-  width: min(40vw, 640px);
+  width: min(40vw, 640px + 128 * var(--wide-unit));
   height: min(70vh, 700px);
   border-radius: 24px;
   overflow: hidden;

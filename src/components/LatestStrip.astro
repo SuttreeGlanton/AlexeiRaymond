@@ -11,7 +11,7 @@ import {
 } from '../lib/data';
 import { selectLatestPublished, selectUpcoming } from '../lib/data-rules.mjs';
 import { withBase } from '../lib/paths';
-import { imageAsset } from '../lib/image-assets';
+import { imageAsset, wideImageSize } from '../lib/image-assets';
 import { selectPublicationCredits } from '../lib/publication-credits';
 import PublicationHeartbeat from './PublicationHeartbeat.astro';
 import InitialText from './InitialText.astro';
@@ -59,7 +59,7 @@ const latestDateLabel = latest && parseDate(latest.date)?.toLocaleDateString('en
                 path={latest.cover}
                 image={latestCover}
                 alt=""
-                sizes="(max-width: 640px) calc(100vw - 42px), 212px"
+                sizes={`(max-width: 640px) calc(100vw - 42px), ${wideImageSize(212, 248)}, 212px`}
                 mobileAvifQuality={45}
               />
               {latest.excerpt && (
@@ -449,8 +449,8 @@ const latestDateLabel = latest && parseDate(latest.date)?.toLocaleDateString('en
 
   @media (min-width: 641px) {
     .latest-release-card.has-cover {
-      grid-template-columns: clamp(186px, 26%, 212px) minmax(0, 1fr);
-      min-height: 17.8rem;
+      grid-template-columns: clamp(186px, 26%, 212px + 36 * var(--wide-unit)) minmax(0, 1fr);
+      min-height: calc(17.8rem + 9 * var(--wide-unit));
     }
 
     .latest-release-cover {

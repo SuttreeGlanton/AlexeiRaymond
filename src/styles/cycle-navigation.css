@@ -111,10 +111,10 @@
 
 .cycle-switcher {
   display: grid;
-  grid-template-columns: 66px minmax(0, 1fr);
+  grid-template-columns: calc(66px + 9 * var(--wide-unit)) minmax(0, 1fr);
   align-items: start;
   column-gap: 18px;
-  max-width: 920px;
+  max-width: calc(920px + 200 * var(--wide-unit));
   background: var(--banner-divider);
   padding-top: 16px;
 }

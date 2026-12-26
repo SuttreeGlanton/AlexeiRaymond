@@ -8,12 +8,13 @@ import InitialText from '../components/InitialText.astro';
 import chronologyVisual from '../assets/page-visuals/chronology-records.jpg';
 import { canLinkToPiece, cycleByName, cycleNamesForPiece, formatIsoDate, formatMonthYear, parseDate, pieces, publishedNewestFirst, site, upcomingPieces, publicationLabel } from '../lib/data';
 import { withBase } from '../lib/paths';
+import { wideImageSize } from '../lib/image-assets';
 import '../styles/browse-typography.css';
 
 const upcoming = upcomingPieces();
 const published = publishedNewestFirst();
 const chronologyWidths = [640, 768, 960, 1080, 1200, 1400];
-const chronologySizes = '(max-width: 1687px) 64vw, 1080px';
+const chronologySizes = `(max-width: 1687px) 64vw, ${wideImageSize(1080, 1320)}, 1080px`;
 // Share the transforms between both layouts and both flashlight layers.
 const chronologySources = await Promise.all(
   (['avif', 'webp'] as const).map((format) => getImage({

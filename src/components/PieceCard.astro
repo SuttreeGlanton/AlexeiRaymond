@@ -10,7 +10,7 @@ import ReadingAudio from './ReadingAudio.astro';
 import type { Piece } from '../lib/data';
 import { canLinkToPiece, cycleByName, cycleNamesForPiece, formatShortDate, isDefunct, isUpcoming, parseDate, publicationLabel } from '../lib/data';
 import { assetPath, withBase } from '../lib/paths';
-import { CARD_IMAGE_WIDTHS, imageAsset } from '../lib/image-assets';
+import { CARD_IMAGE_WIDTHS, imageAsset, wideImageSize } from '../lib/image-assets';
 
 interface Props {
   piece: Piece;
@@ -30,7 +30,8 @@ const {
   storyOrder,
   sourceOrder,
   priority = false,
-  imageSizes = '(max-width: 640px) 69vw, (max-width: 860px) 45vw, 360px',
+  // Three equal columns share the shell minus two 18px gaps.
+  imageSizes = `(max-width: 640px) ${variant === 'selected' ? '82vw' : '69vw'}, (max-width: 860px) 45vw, ${wideImageSize(382, 468)}, 360px`,
   imageWidths = CARD_IMAGE_WIDTHS,
   titleLines,
   titleInitials = false

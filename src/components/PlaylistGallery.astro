@@ -1,7 +1,7 @@
 ---
 import InitialText from './InitialText.astro';
 import OptimizedImage from './OptimizedImage.astro';
-import { imageAsset } from '../lib/image-assets';
+import { imageAsset, wideImageSize } from '../lib/image-assets';
 interface Props { playlists: { title: string; url: string; cover: string }[] }
 const { playlists } = Astro.props;
 ---
@@ -13,7 +13,7 @@ const { playlists } = Astro.props;
       <a class="playlist-card has-card-rim" data-playlist-id={playlist.url} href={playlist.url} target="_blank" rel="noopener noreferrer">
         <span class="playlist-cover date-cover">
           <span class="playlist-art">
-            <OptimizedImage image={imageAsset(playlist.cover)} alt="" widths={[275, 400, 550, 640, 768]} sizes="(max-width: 640px) calc(100vw - 48px), (max-width: 1080px) 328px, 275px" />
+            <OptimizedImage image={imageAsset(playlist.cover)} alt="" widths={[275, 400, 550, 640, 768]} sizes={`(max-width: 640px) calc(100vw - 48px), (max-width: 1080px) 328px, ${wideImageSize(275, 340)}, 275px`} />
           </span>
           <span class="date-mark">Volume {playlist.title.match(/Vol\. (\d+)$/)?.[1]}</span>
         </span>
@@ -49,7 +49,7 @@ const { playlists } = Astro.props;
 
   .playlist-gallery {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 275px));
+    grid-template-columns: repeat(4, minmax(0, calc(275px + 65 * var(--wide-unit))));
     gap: 24px;
     justify-content: space-between;
   }

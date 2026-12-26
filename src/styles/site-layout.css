@@ -1,5 +1,25 @@
+/* One unit grows from 0px at 1920 to 1px at 2560. Only browsing pages
+   opt in, so neither the reading measure nor story interactions scale. */
+:root {
+  --shell-width: 1180px;
+  --wide-unit: 0px;
+}
+
+@media screen and (width > 1920px) {
+  :root:has(> body:is(.home-page, .selected-page, .cycle-page, .chronology-page, .about-page)) {
+    --wide-unit: calc((min(100vw, 2560px) - 1920px) / 640);
+    --shell-width: calc(1180px + 260 * var(--wide-unit));
+    font-size: calc(100% + 2 * var(--wide-unit));
+  }
+
+  :is(.selected-page, .cycle-page) {
+    --page-heading-offset: calc(64px + 30 * var(--wide-unit));
+    --page-hero-tail: calc(52px + 30 * var(--wide-unit));
+  }
+}
+
 .page-shell {
-  width: min(1180px, calc(100% - 32px));
+  width: min(var(--shell-width), calc(100% - 32px));
   margin: 0 auto;
 }
 
@@ -30,7 +50,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 20px 0;
+  padding: calc(20px + 2 * var(--wide-unit)) 0;
 }
 
 .brand {
@@ -128,7 +148,7 @@
 .main-nav {
   display: flex;
   align-items: center;
-  gap: clamp(12px, 2.2vw, 28px);
+  gap: clamp(12px, 2.2vw, 28px + 4 * var(--wide-unit));
   color: var(--text-soft);
   font-family: var(--serif);
   font-size: 1.125rem;

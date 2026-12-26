@@ -6,6 +6,12 @@ import type { ImageMetadata } from 'astro';
 export const CARD_IMAGE_WIDTHS = [240, 400, 480, 560, 640, 760];
 export const CARD_IMAGE_QUALITY = 72;
 
+// HTML sizes cannot read CSS variables. Match the 1920–2560 interpolation
+// in site-layout.css, leaving smaller viewport hints to each component.
+export function wideImageSize(start: number, end: number): string {
+  return `(width > 1920px) calc(${start}px + (min(100vw, 2560px) - 1920px) * ${end - start} / 640)`;
+}
+
 const imageModules = import.meta.glob<{ default: ImageMetadata }>(
   '../assets/**/*.{jpg,jpeg,png,webp,avif}',
   { eager: true }

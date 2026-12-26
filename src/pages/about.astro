@@ -10,6 +10,7 @@ import aboutVisual from '../assets/page-visuals/about-portrait.jpg';
 import SocialIcon from '../components/SocialIcon.astro';
 import { site, socialLinks, authorProfileUrls } from '../lib/data';
 import { absoluteSiteUrl, withBase } from '../lib/paths';
+import { wideImageSize } from '../lib/image-assets';
 import '../styles/browse-typography.css';
 
 const publicationsPhrase = 'a variety of publications';
@@ -71,7 +72,7 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
           src={aboutVisual}
           alt={`Portrait of ${site.author}`}
           widths={[320, 480, 640, 768, 914]}
-          sizes="(max-width: 728px) calc(100vw - 48px), (max-width: 1080px) 680px, (max-width: 1600px) 40vw, 640px"
+          sizes={`(max-width: 728px) calc(100vw - 48px), (max-width: 1080px) 680px, (max-width: 1600px) 40vw, ${wideImageSize(640, 768)}, 640px`}
           format="webp"
           quality={82}
           loading="eager"
@@ -203,7 +204,7 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
 
   .about-copy.page-hero {
     padding-bottom: 0;
-    max-width: 680px;
+    max-width: calc(680px + 85 * var(--wide-unit));
   }
 
   .about-visual {
