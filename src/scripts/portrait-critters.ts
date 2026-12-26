@@ -1,6 +1,6 @@
 import animals from '../data/critters.json';
 import additions from '../data/bio-sprites.json';
-import atlas from '../assets/page-visuals/critters.png?url';
+import atlas from '../assets/page-visuals/Objects of Love.png?url';
 import { bosnia, inRoster, rabbit, rabbitPlan, reactionPairs, russia, serbia, ussr, yugoslavia } from '../lib/bio-sprites.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, SPEED_MAX, textWalls } from '../lib/critter-physics.mjs';
 import { clamp } from '../lib/motion';
@@ -48,6 +48,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   const art = new Image();
   art.src = atlas;
   await art.decode();
+  layer.style.setProperty('--bio-sprite-sheet', `url("${atlas}")`);
   const world = createWorld();
   const slots: Slot[] = [];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -226,6 +227,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     let trail: ReturnType<typeof point>[] = [];
     let tapStart: ReturnType<typeof point> | undefined;
     let lastTap = -Infinity;
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
     button.addEventListener('dblclick', (e) => {
       if (e.button === 0) split(slot);
     });
@@ -366,7 +368,6 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     setTile(slot, sprite);
     bind(slot);
     node.className = 'bio-sprite';
-    node.style.backgroundImage = `url("${atlas}")`;
     layer.append(node);
     slots.push(slot);
     rosterChanged();

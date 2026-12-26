@@ -249,7 +249,18 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     height: 60px;
     padding: 0;
     border: 0;
-    background: transparent no-repeat;
+    background: transparent;
+  }
+
+  /* Keep the full sheet off the button that receives pointer events. */
+  .portrait-critters :global(.bio-sprite)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: var(--bio-sprite-sheet);
+    background-position: inherit;
+    background-repeat: no-repeat;
     background-size: 300px auto;
     image-rendering: pixelated;
   }

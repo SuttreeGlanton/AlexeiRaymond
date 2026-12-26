@@ -13,7 +13,7 @@ const active = sprites.filter(inRoster);
 const portraits = active.filter(s => site.inspirations.includes(s.group));
 
 test('the sprite sheet covers all rotating words and preserves the original animal grid', () => {
-  const png = readFileSync(new URL('../src/assets/page-visuals/critters.png', import.meta.url));
+  const png = readFileSync(new URL('../src/assets/page-visuals/Objects of Love.png', import.meta.url));
   assert.equal(png.readUInt32BE(16), 5 * 30);
   assert.equal(png.readUInt32BE(20), Math.ceil(sprites.length / 5) * 30);
   const places = site.bioLocations.map(place => place.endsWith('.') ? place : place + '.');
