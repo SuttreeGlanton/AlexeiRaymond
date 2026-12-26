@@ -26,6 +26,7 @@ export function makeBody(info, index) {
     id: info.id, name: info.name, group: info.group, index, local, radius,
     cx: info.center[0], cy: info.center[1],
     x: 0, y: 0, angle: 0, vx: 0, vy: 0, spin: 0, dropLeft: 0,
+    placedX: NaN, placedY: NaN, placedAngle: NaN, normalsDirty: true,
     mass: area, im: 1 / area, ii: 1 / inertia,
     pts: local.map(p => p.slice()), nor: local.map(() => [0, 0])
   };
@@ -34,29 +35,54 @@ export function makeBody(info, index) {
 }
 
 function place(b) {
+  // A single moving sprite can keep the solver running for a whole frame.
+  // The other hulls stay valid until their own position or rotation changes.
+  if (b.x === b.placedX && b.y === b.placedY && b.angle === b.placedAngle) return;
+  b.placedX = b.x;
+  b.placedY = b.y;
+  b.placedAngle = b.angle;
+  b.normalsDirty = true;
   const c = Math.cos(b.angle), s = Math.sin(b.angle), n = b.local.length;
   for (let i = 0; i < n; i++) {
     const p = b.local[i];
     b.pts[i][0] = b.x + c * p[0] - s * p[1];
     b.pts[i][1] = b.y + s * p[0] + c * p[1];
   }
+}
+
+// Most moving bodies never need edge normals during a particular step.
+// Compute them only when a nearby shape needs a separating-axis test.
+function updateNormals(b) {
+  const n = b.pts.length;
   for (let i = 0; i < n; i++) {
     const p = b.pts[i], q = b.pts[(i + 1) % n];
     const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy);
     b.nor[i][0] = dy / l; b.nor[i][1] = -dx / l;
   }
+  b.normalsDirty = false;
 }
 
-// Largest gap from any face of a to the nearest corner of b.
-function gap(a, b) {
+// Largest gap from a face of a to the nearest corner of b. A single
+// separating axis beyond the caller's limit is enough to rule out contact.
+function gap(a, b, limit = Infinity) {
+  if (a.normalsDirty) updateNormals(a);
   let best = -Infinity, face = 0;
   for (let i = 0; i < a.pts.length; i++) {
     const n = a.nor[i], p = a.pts[i];
     let low = Infinity;
-    for (const q of b.pts) low = Math.min(low, n[0] * (q[0] - p[0]) + n[1] * (q[1] - p[1]));
+    for (const q of b.pts) {
+      low = Math.min(low, n[0] * (q[0] - p[0]) + n[1] * (q[1] - p[1]));
+      if (low <= best) break;
+    }
     if (low > best) { best = low; face = i; }
+    if (best > limit) break;
   }
   return { sep: best, face };
+}
+
+function nearWall(b, wall, margin = 0) {
+  const reach = b.radius + margin;
+  return b.x <= wall.right + reach && b.y >= wall.top - reach && b.y <= wall.bottom + reach;
 }
 
 function clip(seg, nx, ny, off) {
@@ -73,8 +99,8 @@ function clip(seg, nx, ny, off) {
 function collide(a, b, out) {
   const r = a.radius + b.radius + MARGIN, dx = b.x - a.x, dy = b.y - a.y;
   if (dx * dx + dy * dy > r * r) return;
-  const ga = gap(a, b); if (ga.sep > MARGIN) return;
-  const gb = gap(b, a); if (gb.sep > MARGIN) return;
+  const ga = gap(a, b, MARGIN); if (ga.sep > MARGIN) return;
+  const gb = gap(b, a, MARGIN); if (gb.sep > MARGIN) return;
   const flip = gb.sep > ga.sep + 0.3;
   const ref = flip ? b : a, inc = flip ? a : b, face = flip ? gb.face : ga.face;
   const n = ref.nor[face], p = ref.pts[face], q = ref.pts[(face + 1) % ref.pts.length];
@@ -151,7 +177,7 @@ export function createWorld() {
     },
     step
   };
-  let memory = new Map();
+  const memory = new Map();
 
   function coasting(b) {
     return !b.dropLeft && !b.spin && Math.hypot(b.vx, b.vy) <= DRIFT_SPEED + 0.001;
@@ -182,7 +208,9 @@ export function createWorld() {
       for (let j = i + 1; j < bodies.length; j++) {
         collide(b, bodies[j], list);
       }
-      for (const wall of w.walls) collide(wall, b, list);
+      for (const wall of w.walls) if (nearWall(b, wall, MARGIN)) collide(wall, b, list);
+      // A bounding circle fully inside the frame cannot have an edge contact.
+      if (Math.min(b.x, b.y, w.width - b.x, w.height - b.y) > b.radius + w.rounding + MARGIN) continue;
       b.pts.forEach((p, k) => {
         const key = -(b.index * 256 + k * 5 + 1);
         // Keep the hull inside the same rounded corners as the portrait.
@@ -227,7 +255,7 @@ export function createWorld() {
 
     const g = w.grab;
     if (g) prepareGrab(g, h);
-    for (let it = 0; it < ITER; it++) {
+    for (let it = 0; it < ITER && (g || list.length); it++) {
       if (g) solveGrab(g);
       for (const c of list) {
         relative(c);
@@ -246,7 +274,8 @@ export function createWorld() {
       c.pn = pn;
       push(c, c.nx * dn, c.ny * dn);
     }
-    memory = new Map(list.map(c => [c.key, c]));
+    memory.clear();
+    for (const c of list) memory.set(c.key, c);
 
     let calm = !g;
     for (const b of bodies) {
@@ -261,6 +290,9 @@ export function createWorld() {
       constrain(w, b);
     }
     w.quiet = calm ? w.quiet + h : 0;
+    // Reduced motion runs to rest synchronously. Avoid another 0.45s of
+    // identical steps once drag has brought every body to an exact stop.
+    if (!w.drift && calm && bodies.every(b => !b.vx && !b.vy && !b.spin)) return false;
     return w.quiet < REST_TIME;   // false once everything is at rest
   }
 
@@ -328,10 +360,10 @@ function constrain(world, b) {
   const nearFrame = Math.min(b.x, b.y, world.width - b.x, world.height - b.y) < edge;
   place(b);
   for (const wall of world.walls) {
-    if (b.x > wall.right + b.radius || b.y < wall.top - b.radius || b.y > wall.bottom + b.radius) continue;
-    const a = gap(wall, b);
+    if (!nearWall(b, wall)) continue;
+    const a = gap(wall, b, -SLOP);
     if (a.sep >= -SLOP) continue;
-    const c = gap(b, wall);
+    const c = gap(b, wall, -SLOP);
     if (c.sep >= -SLOP) continue;
     const n = a.sep >= c.sep ? wall.nor[a.face] : b.nor[c.face];
     const distance = a.sep >= c.sep ? -a.sep : c.sep;
@@ -358,13 +390,16 @@ function constrain(world, b) {
 // Reflow or a new outline can put a body inside a wall between steps.
 // Project deep overlaps back into open space before resuming the solver.
 export function fitBody(world, b) {
-  place(b);
-  const xs = b.pts.map(p => p[0]), ys = b.pts.map(p => p[1]);
-  b.x += Math.max(0, -Math.min(...xs)) - Math.max(0, Math.max(...xs) - world.width);
-  b.y += Math.max(0, -Math.min(...ys)) - Math.max(0, Math.max(...ys) - world.height);
-  for (const wall of world.walls) {
+  if (Math.min(b.x, b.y, world.width - b.x, world.height - b.y) < b.radius) {
     place(b);
-    if (gap(b, wall).sep < -1 && gap(wall, b).sep < -1) {
+    const xs = b.pts.map(p => p[0]), ys = b.pts.map(p => p[1]);
+    b.x += Math.max(0, -Math.min(...xs)) - Math.max(0, Math.max(...xs) - world.width);
+    b.y += Math.max(0, -Math.min(...ys)) - Math.max(0, Math.max(...ys) - world.height);
+  }
+  for (const wall of world.walls) {
+    if (!nearWall(b, wall)) continue;
+    place(b);
+    if (gap(wall, b, -1).sep < -1 && gap(b, wall, -1).sep < -1) {
       b.x += wall.right - Math.min(...b.pts.map(p => p[0])) + 1;
     }
   }
@@ -382,9 +417,13 @@ export function placeOpen(world, b, x, y) {
     let clearance = Infinity;
     for (const other of world.bodies) {
       if (other === b) continue;
-      const d = Math.hypot(b.x - other.x, b.y - other.y) - b.radius - other.radius;
-      if (d >= MARGIN) continue;
-      clearance = Math.min(clearance, Math.max(gap(b, other).sep, gap(other, b).sep));
+      const reach = b.radius + other.radius + MARGIN, dx = b.x - other.x, dy = b.y - other.y;
+      if (dx * dx + dy * dy >= reach * reach) continue;
+      const sep = gap(b, other, MARGIN).sep;
+      if (sep >= MARGIN) continue;
+      clearance = Math.min(clearance, Math.max(sep, gap(other, b, MARGIN).sep));
+      // More obstacles can only reduce clearance.
+      if (clearance <= best) return false;
     }
     if (clearance > best) { best = clearance; bx = b.x; by = b.y; }
     return clearance >= MARGIN;

@@ -75,6 +75,40 @@ test('the flag pair reports an impact in either order, never just proximity', ()
   assert.equal(world.touching(a, b), false);
 });
 
+test('separating the flags clears the previous collision without a manual reset', () => {
+  const world = portrait();
+  const a = spawn(world, additions.find(s => s.id === 'serbia-flag'), 210, 170);
+  const b = spawn(world, additions.find(s => s.id === 'bosnia-and-herzegovina-flag'), 269, 170);
+  world.step();
+  assert.ok(world.touching(a, b));
+  b.x = 450;
+  b.angle = Math.PI / 2;
+  fitBody(world, b);
+  world.step();
+  assert.equal(world.touching(a, b), false);
+  b.vx = -1700;
+  for (let i = 0; i < 50 && !world.touching(a, b); i++) world.step();
+  assert.ok(world.touching(a, b));
+});
+
+test('reduced motion stops on exact rest and wakes for a drop, spin or grab', () => {
+  const world = portrait();
+  const b = spawn(world, animals[0], 310, 55);
+  assert.equal(world.step(), false);
+  beginDrop(b, world.height);
+  assert.equal(world.step(), true);
+  let steps = 0;
+  while (world.step() && steps++ < 1200) {}
+  assert.ok(steps < 1200);
+  assert.equal(Math.hypot(b.vx, b.vy, b.spin), 0);
+  assert.equal(world.step(), false);
+  b.spin = 2;
+  assert.equal(world.step(), true);
+  b.spin = 0;
+  world.grab = { body: b, pointer: 1, x: b.x, y: b.y, lx: 0, ly: 0 };
+  assert.equal(world.step(), true);
+});
+
 test('a split clears both flags at the edge of a full portrait and permits a later collision', () => {
   for (const count of [6, 8]) {
     const world = portrait();
