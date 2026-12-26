@@ -65,17 +65,30 @@
   color: #fff;
 }
 
-/* Preserve each publication year's color when the site's accent changes. */
-.date-cover[data-publication-year='2025'] {
-  --date-accent: #408bff;
+/* Repeat the 2025–2029 palette every five years, independent of the site accent. */
+.date-cover[data-publication-year$='5'],
+.date-cover[data-publication-year$='0'] {
+  --date-accent: #39b7ff;
 }
 
-.date-cover[data-publication-year='2026'] {
+.date-cover[data-publication-year$='6'],
+.date-cover[data-publication-year$='1'] {
   --date-accent: #ff4057;
 }
 
-.date-cover[data-publication-year='2027'] {
-  --date-accent: #40ff8b;
+.date-cover[data-publication-year$='7'],
+.date-cover[data-publication-year$='2'] {
+  --date-accent: #efac76;
+}
+
+.date-cover[data-publication-year$='8'],
+.date-cover[data-publication-year$='3'] {
+  --date-accent: #8d83cc;
+}
+
+.date-cover[data-publication-year$='9'],
+.date-cover[data-publication-year$='4'] {
+  --date-accent: #40ce92;
 }
 
 :is(.piece-card:not(.is-upcoming), .archive-cover-card, .interview-card):is(:focus-within, .is-mobile-focus) .date-cover {
