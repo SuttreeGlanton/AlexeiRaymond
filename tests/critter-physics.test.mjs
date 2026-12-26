@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { beginDrop, createWorld, fitBody, makeBody, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
+import { beginDrop, createWorld, fitBody, makeBody, placeCopy, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
 
 const animals = JSON.parse(readFileSync(new URL('../src/data/critters.json', import.meta.url), 'utf8'));
 
@@ -132,5 +132,50 @@ test('a drifting critter turns gently at both text and portrait edges', () => {
     }
     assert.ok(Math.abs(b.vx + 2.8 * direction) < 0.01);
     assert.equal(b.y, 146);
+  }
+});
+
+test('six arrivals have valid drops and distinct wall and body contact IDs', () => {
+  const world = portrait();
+  for (let i = 0; i < 6; i++) {
+    const b = spawn(world, animals[i], 185 + (i % 4) * 85, 48 + 90 * Math.floor(i / 4));
+    beginDrop(b, world.height);
+    assert.ok(Number.isFinite(b.dropLeft) && b.dropLeft > 0);
+  }
+  const ids = [...world.bodies, ...world.walls].map(b => b.index);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('each sprite can spawn a copy by the text without moving the original', () => {
+  for (const animal of animals) {
+    const world = portrait();
+    const source = spawn(world, animal, 145, 146);
+    const copy = makeBody(animal, 1);
+    const { x, y } = source;
+    placeCopy(world, copy, source);
+    assert.deepEqual([source.x, source.y], [x, y], animal.id);
+    assert.ok(Math.hypot(copy.x - x, copy.y - y) >= source.radius + copy.radius, animal.id);
+    assert.ok(copy.pts.every(([px, py]) => world.walls.every(wall =>
+      px >= wall.right || py <= wall.top || py >= wall.bottom)), animal.id);
+  }
+});
+
+test('repeated copies clear their source and stay in the phone portrait during a fling', () => {
+  const world = portrait();
+  Object.assign(world, { width: 272, height: 240, rounding: 10, walls: [], drift: true });
+  const source = spawn(world, animals[18], 40, 40);
+  for (let i = 1; i < 6; i++) {
+    const b = makeBody(animals[18], i);
+    placeCopy(world, b, source);
+    assert.ok(Math.hypot(b.x - source.x, b.y - source.y) >= 60);
+    world.bodies.push(b);
+  }
+  source.vx = SPEED_MAX;
+  source.vy = SPEED_MAX / 2;
+  for (let i = 0; i < 500; i++) {
+    world.step(world.stepSize);
+    for (const b of world.bodies) {
+      assert.ok(b.pts.every(([x, y]) => x >= -0.5 && x <= 272.5 && y >= -0.5 && y <= 240.5));
+    }
   }
 });

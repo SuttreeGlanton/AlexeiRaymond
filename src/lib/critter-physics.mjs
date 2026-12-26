@@ -123,8 +123,34 @@ function relative(c) {
 // Each arrival gets a short fall of its own. Leave room for the rest
 // of the slide, including in the shorter phone portrait.
 export function beginDrop(b, height) {
-  const distance = Math.max(0, height - 2 * b.radius) * [0.17, 0.11, 0.24][b.index];
+  const distance = Math.max(0, height - 2 * b.radius) * [0.17, 0.11, 0.24][b.index % 3];
   b.dropLeft = Math.sqrt(2 * distance / GRAVITY);
+}
+
+// Try nearby open space first so a run of taps can stay on the same animal.
+// Project candidates out of text and corners before measuring clearance.
+export function placeCopy(world, b, source) {
+  let best = -Infinity, x = source.x, y = source.y;
+  for (let i = 0; i < 24; i++) {
+    const angle = (i + b.index * 3) * Math.PI / 4;
+    const distance = (1 + Math.floor(i / 8)) * (source.radius + b.radius + 5);
+    b.x = source.x + Math.cos(angle) * distance;
+    b.y = source.y + Math.sin(angle) * distance;
+    fitBody(world, b);
+    let gap = Infinity;
+    for (const other of world.bodies) {
+      gap = Math.min(gap, Math.hypot(b.x - other.x, b.y - other.y) - b.radius - other.radius);
+    }
+    if (gap > best) { best = gap; x = b.x; y = b.y; }
+    if (best >= 3) break;
+  }
+  b.x = x;
+  b.y = y;
+  const direction = Math.atan2(y - source.y, x - source.x);
+  b.vx = 100 * Math.cos(direction);
+  b.vy = 100 * Math.sin(direction);
+  b.spin = b.index % 2 ? 2 : -2;
+  place(b);
 }
 
 export function createWorld() {
@@ -302,7 +328,8 @@ export function textWalls(rows, height) {
     other.top <= box.top && other.bottom >= box.bottom && other.right >= box.right &&
     (j < i || other.top < box.top || other.bottom > box.bottom || other.right > box.right)
   )).map(({ top, bottom, right }, i) => ({
-    index: 4 + i, x: right / 2, y: (top + bottom) / 2, right, top, bottom,
+    // Wall contacts always put the wall first. Reserve 0–63 for bodies.
+    index: 64 + i, x: right / 2, y: (top + bottom) / 2, right, top, bottom,
     radius: Math.hypot(right, bottom - top) / 2,
     vx: 0, vy: 0, spin: 0, im: 0, ii: 0,
     pts: [[0, top], [right, top], [right, bottom], [0, bottom]],
