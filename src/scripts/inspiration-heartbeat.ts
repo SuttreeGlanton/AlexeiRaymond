@@ -25,13 +25,30 @@ function shuffled(names: string[]): string[] {
   return result;
 }
 
+const isDrink = (name: string | null) => name === 'sake' || name === 'soju';
+
+function rotateWord(ticker: Ticker) {
+  const { credit, slots, nextSlot, queue, venues } = ticker;
+  // The outgoing word is already faded out. Only the other two stay on screen.
+  const keepDrink = credit.hasAttribute('data-love-heartbeat') &&
+    slots.some((slot, i) => i !== nextSlot && isDrink(slot.textContent));
+  const fits = (name: string) => !keepDrink || !isDrink(name);
+
+  // If only a blocked drink remains, keep it first in line across the refill.
+  if (!queue.some(fits)) {
+    const excluded = new Set([...slots.map(slot => slot.textContent), ...queue]);
+    queue.push(...shuffled(venues.filter(name => !excluded.has(name))));
+  }
+  const pick = queue.findIndex(fits);
+  if (pick >= 0) slots[nextSlot]!.textContent = queue.splice(pick, 1)[0]!;
+}
+
 // Rotation follows the biography's reading order on one shared clock.
 for (const credit of selectors.flatMap((selector) => [...document.querySelectorAll<HTMLElement>(selector)])) {
   const slots = [...credit.querySelectorAll<HTMLElement>('[data-inspiration-name], [data-heartbeat-location], [data-heartbeat-love]')];
   const venues: string[] = JSON.parse(credit.dataset.names ?? '[]');
 
   // Keep the authored opening biography; inspiration names start shuffled.
-  // Refill only after the queue is exhausted, excluding visible values.
   let queue: string[];
   if (!credit.hasAttribute('data-inspiration-heartbeat')) {
     queue = shuffled(venues.filter((name) => !slots.some((slot) => slot.textContent === name)));
@@ -74,14 +91,6 @@ async function beat() {
   while (!tickers[index]!.visible) index = (index + 1) % tickers.length;
   const ticker = tickers[index]!;
   const slot = ticker.slots[ticker.nextSlot]!;
-  // The first rabbit can still be loading on a slow connection. Skip its
-  // turn without fading the word or consuming the next queued value.
-  if (slot.dataset?.rabbitPending) {
-    ticker.nextSlot = (ticker.nextSlot + 1) % ticker.slots.length;
-    nextTicker = (index + 1) % tickers.length;
-    timer = window.setTimeout(beat, openingDelay);
-    return;
-  }
   const currentGeneration = generation;
   activeTicker = ticker;
   try {
@@ -91,11 +100,7 @@ async function beat() {
     await activeAnimation.finished;
     if (generation !== currentGeneration || !running() || !ticker.visible) return;
 
-    if (!ticker.queue.length) {
-      const visibleNames = ticker.slots.map((item) => item.textContent);
-      ticker.queue = shuffled(ticker.venues.filter((name) => !visibleNames.includes(name)));
-    }
-    slot.textContent = ticker.queue.shift()!;
+    rotateWord(ticker);
     ticker.nextSlot = (ticker.nextSlot + 1) % ticker.slots.length;
     nextTicker = (index + 1) % tickers.length;
     activeAnimation.cancel();

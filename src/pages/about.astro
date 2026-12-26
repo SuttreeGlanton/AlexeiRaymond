@@ -107,6 +107,8 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     <div class="portrait-critters"></div>
   </div>
 
+  <script src="../scripts/about-critters.ts"></script>
+
   <Commonplace />
 
   {site.playlists?.length && <PlaylistGallery playlists={site.playlists} />}
@@ -202,6 +204,22 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     -webkit-tap-highlight-color: transparent;
   }
 
+  .about-copy :global(.bio-sprite-word) {
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    text-shadow: 0 0 5px rgb(240 210 166 / 25%), 0 0 10px rgb(240 210 166 / 12%);
+  }
+  .about-copy :global(.bio-sprite-word:is(:hover, :focus-visible, :active)) {
+    color: var(--text);
+    text-shadow: 0 0 7px rgb(240 210 166 / 38%);
+  }
+  @media print {
+    .about-copy :global(.bio-sprite-word) { text-shadow: none; }
+  }
+
   .about-copy.page-hero {
     padding-bottom: 0;
     max-width: calc(680px + 85 * var(--wide-unit));
@@ -214,7 +232,7 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
   }
 
   /* Keep the critters above the desktop text blocks, outside the photo mask.
-     Only the moving buttons take pointer events. */
+     Only sprite buttons take pointer events. */
   .portrait-critters {
     position: absolute;
     z-index: 3;
@@ -222,7 +240,7 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     pointer-events: none;
   }
 
-  .portrait-critters :global(button) {
+  .portrait-critters :global(.bio-sprite) {
     position: absolute;
     top: 0;
     left: 0;
@@ -231,8 +249,11 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     padding: 0;
     border: 0;
     background: transparent no-repeat;
-    background-size: 300px 240px;
+    background-size: 300px auto;
     image-rendering: pixelated;
+  }
+
+  .portrait-critters :global(button) {
     pointer-events: auto;
     touch-action: none;
     cursor: grab;

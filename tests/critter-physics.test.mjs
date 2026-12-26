@@ -1,9 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { beginDrop, createWorld, fitBody, makeBody, placeCopy, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
+import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
 
 const animals = JSON.parse(readFileSync(new URL('../src/data/critters.json', import.meta.url), 'utf8'));
+
+const additions = JSON.parse(readFileSync(new URL('../src/data/bio-sprites.json', import.meta.url), 'utf8'));
+const { site } = JSON.parse(readFileSync(new URL('../site-data.json', import.meta.url), 'utf8'));
+const sprites = [...animals, ...additions];
+const active = sprites.filter(s => s.id !== 'gecko' && s.id !== 'greyhound');
+const portraits = active.filter(s => site.inspirations.includes(s.group));
+
+test('the sprite sheet covers all rotating words and preserves the original animal grid', () => {
+  const png = readFileSync(new URL('../src/assets/page-visuals/critters.png', import.meta.url));
+  assert.equal(png.readUInt32BE(16), 5 * 30);
+  assert.equal(png.readUInt32BE(20), Math.ceil(sprites.length / 5) * 30);
+  const places = site.bioLocations.map(place => place.endsWith('.') ? place : place + '.');
+  const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
+  assert.deepEqual(new Set(active.map(s => s.group).filter(Boolean)), words);
+  assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
+  assert.equal(active.length, 62);
+  assert.deepEqual(active.filter(s => !s.group).map(s => s.id), ['yugoslavia-flag', 'ussr-flag']);
+  for (const drink of ['sake', 'soju']) {
+    assert.ok(site.bioLoves.includes(drink));
+    assert.equal(active.find(s => s.group === drink)?.id, drink);
+  }
+  assert.equal(portraits.length, 20);
+  assert.deepEqual(new Set(portraits.map(s => s.group)), new Set(site.inspirations));
+  assert.equal(additions.find(s => s.group === 'Disco Elysium').name, 'Harry Du Bois');
+  assert.equal(additions.find(s => s.group === 'the Middle East.').name, 'Dove with an olive branch');
+  assert.ok(site.bio.includes('giandujotti') && site.bioLoves.includes('giandujotti'));
+});
 
 function portrait() {
   const world = createWorld();
@@ -25,8 +52,55 @@ function spawn(world, animal, x, y) {
   return body;
 }
 
+test('both flag interactions can change tiles without moving the pivot or collision hull', () => {
+  const base = additions.find(s => s.id === 'serbia-flag');
+  for (const id of ['bosnia-and-herzegovina-flag', 'yugoslavia-flag', 'russia-flag', 'ussr-flag']) {
+    const sprite = additions.find(s => s.id === id);
+    assert.deepEqual(sprite.center, base.center);
+    assert.deepEqual(sprite.shape, base.shape);
+  }
+});
+
+test('the flag pair reports an impact in either order, never just proximity', () => {
+  const world = portrait();
+  const a = spawn(world, additions.find(s => s.id === 'serbia-flag'), 240, 200);
+  const width = Math.max(...a.local.map(p => p[0])) - Math.min(...a.local.map(p => p[0]));
+  const b = spawn(world, additions.find(s => s.id === 'bosnia-and-herzegovina-flag'), a.x + width + 1, 200);
+  world.step();
+  assert.equal(world.touching(a, b), false);
+  b.vx = -700;
+  world.step();
+  assert.ok(world.touching(a, b) && world.touching(b, a));
+  world.resetContacts();
+  assert.equal(world.touching(a, b), false);
+});
+
+test('a split clears both flags at the edge of a full portrait and permits a later collision', () => {
+  for (const count of [6, 8]) {
+    const world = portrait();
+    if (count === 6) Object.assign(world, { width: 272, height: 240, walls: [], rounding: 10 });
+    world.drift = true;
+    const a = spawn(world, additions.find(s => s.id === 'serbia-flag'), world.width - 32, 42);
+    for (let i = 0; i < count - 2; i++) spawn(world, animals[i], 36 + 66 * (i % 4), 155 + 66 * Math.floor(i / 4));
+    const b = spawn(world, additions.find(s => s.id === 'bosnia-and-herzegovina-flag'), 0, 0);
+    separatePair(world, a, b);
+    assert.equal(world.bodies.length, count);
+    assert.ok(a.vx < 0 && b.vx > 0);
+    for (let i = 0; i < 240; i++) {
+      world.step();
+      assert.ok(!world.touching(a, b));
+      for (const flag of [a, b]) {
+        assert.ok(flag.pts.every(([x, y]) => x >= -0.5 && x <= world.width + 0.5 && y >= -0.5 && y <= world.height + 0.5));
+      }
+    }
+    b.vx = -900;
+    for (let i = 0; i < 60 && !world.touching(a, b); i++) world.step();
+    assert.ok(world.touching(a, b));
+  }
+});
+
 test('every shape rebounds from overlapping copy and cannot enter a narrow gap', () => {
-  for (const animal of animals) {
+  for (const animal of sprites) {
     const world = portrait();
     const b = spawn(world, animal, 240, 178);
     b.vx = -SPEED_MAX;
@@ -135,9 +209,9 @@ test('a drifting critter turns gently at both text and portrait edges', () => {
   }
 });
 
-test('six arrivals have valid drops and distinct wall and body contact IDs', () => {
+test('eight arrivals have valid drops and distinct wall and body contact IDs', () => {
   const world = portrait();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const b = spawn(world, animals[i], 185 + (i % 4) * 85, 48 + 90 * Math.floor(i / 4));
     beginDrop(b, world.height);
     assert.ok(Number.isFinite(b.dropLeft) && b.dropLeft > 0);
@@ -146,30 +220,25 @@ test('six arrivals have valid drops and distinct wall and body contact IDs', () 
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test('each sprite can spawn a copy by the text without moving the original', () => {
-  for (const animal of animals) {
+test('every active sprite transfers momentum to a portrait on impact', () => {
+  for (const [i, sprite] of active.entries()) {
     const world = portrait();
-    const source = spawn(world, animal, 145, 146);
-    const copy = makeBody(animal, 1);
-    const { x, y } = source;
-    placeCopy(world, copy, source);
-    assert.deepEqual([source.x, source.y], [x, y], animal.id);
-    assert.ok(Math.hypot(copy.x - x, copy.y - y) >= source.radius + copy.radius, animal.id);
-    assert.ok(copy.pts.every(([px, py]) => world.walls.every(wall =>
-      px >= wall.right || py <= wall.top || py >= wall.bottom)), animal.id);
+    const target = spawn(world, portraits[i % portraits.length], 420, 145);
+    const moving = spawn(world, sprite, 270, 145);
+    moving.vx = 1600;
+    for (let j = 0; j < 28; j++) world.step();
+    assert.ok(target.x > 420 && target.vx > 0, sprite.id);
+    assert.ok(moving.vx < target.vx, sprite.id);
+    assert.ok(Number.isFinite(moving.angle) && Number.isFinite(target.angle));
   }
 });
 
-test('repeated copies clear their source and stay in the phone portrait during a fling', () => {
+test('eight mixed sprites fit in a mobile portrait during a fling', () => {
   const world = portrait();
   Object.assign(world, { width: 272, height: 240, rounding: 10, walls: [], drift: true });
   const source = spawn(world, animals[18], 40, 40);
-  for (let i = 1; i < 6; i++) {
-    const b = makeBody(animals[18], i);
-    placeCopy(world, b, source);
-    assert.ok(Math.hypot(b.x - source.x, b.y - source.y) >= 60);
-    world.bodies.push(b);
-  }
+  const others = ['giandujotti', 'japan-flag', 'churchkhelas', 'harry-du-bois', 'brian-limond', 'tteokbokki', 'blinchiki'];
+  others.forEach((id, i) => spawn(world, additions.find(s => s.id === id), 36 + 66 * ((i + 1) % 4), 44 + 100 * Math.floor((i + 1) / 4)));
   source.vx = SPEED_MAX;
   source.vy = SPEED_MAX / 2;
   for (let i = 0; i < 500; i++) {
@@ -177,5 +246,41 @@ test('repeated copies clear their source and stay in the phone portrait during a
     for (const b of world.bodies) {
       assert.ok(b.pts.every(([x, y]) => x >= -0.5 && x <= 272.5 && y >= -0.5 && y <= 240.5));
     }
+  }
+});
+
+test('all active sprites drop, spin, drift and carry release velocity from a grab', () => {
+  for (const sprite of active) {
+    const world = portrait();
+    world.drift = true;
+    const b = spawn(world, sprite, 320, 55);
+    assert.ok(b.im > 0 && b.ii > 0, sprite.id);
+    beginDrop(b, world.height);
+    b.vx = 90;
+    b.spin = 2;
+    world.step();
+    assert.ok(b.vy > 0 && b.y > 55 && b.angle > 0, sprite.id);
+    for (let i = 0; i < 300; i++) world.step();
+    assert.equal(b.dropLeft, 0);
+    const y = b.y;
+    world.step(world.stepSize);
+    assert.ok(b.y > y && b.x > 320, sprite.id);
+    world.grab = { body: b, pointer: 1, x: b.x - 70, y: b.y, lx: 0, ly: 0 };
+    for (let i = 0; i < 12; i++) world.step();
+    world.grab = null;
+    const x = b.x;
+    for (let i = 0; i < 6; i++) world.step();
+    assert.ok(b.x < x - 5 && b.vx < 0, sprite.id);
+  }
+});
+
+test('eight portrait arrivals at one target have distinct, reachable positions on a phone', () => {
+  const world = portrait();
+  Object.assign(world, { width: 272, height: 240, rounding: 10, walls: [] });
+  for (const sprite of portraits.slice(0, 8)) {
+    const b = spawn(world, sprite, 130, 118);
+    placeOpen(world, b, 130, 118);
+    assert.ok(world.bodies.every(other => other === b || Math.hypot(other.x - b.x, other.y - b.y) > 38));
+    assert.ok(b.pts.every(([x, y]) => x >= 0 && x <= 272 && y >= 0 && y <= 240));
   }
 });

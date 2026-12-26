@@ -6,7 +6,7 @@ const GRAVITY = 1500, FRICTION = 0.5, BOUNCE = 0.28, BOUNCE_MIN = 70;
 const SLOP = 0.4, PUSH = 0.12, PUSH_MAX = 160, MARGIN = 2;
 export const SPEED_MAX = 2600;
 const SPIN_MAX = 22;
-const TABLE_DRAG = 520, TABLE_SPIN_DRAG = 9;
+const TABLE_DRAG = 520, TABLE_SPIN_DRAG = 9, DAMPING = 0.8;
 const DRIFT_SPEED = 2.8; // One 60px sprite width in about 21 seconds.
 const REST_SPEED = 7, REST_SPIN = 0.12, REST_TIME = 0.45;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -127,32 +127,6 @@ export function beginDrop(b, height) {
   b.dropLeft = Math.sqrt(2 * distance / GRAVITY);
 }
 
-// Try nearby open space first so a run of taps can stay on the same animal.
-// Project candidates out of text and corners before measuring clearance.
-export function placeCopy(world, b, source) {
-  let best = -Infinity, x = source.x, y = source.y;
-  for (let i = 0; i < 24; i++) {
-    const angle = (i + b.index * 3) * Math.PI / 4;
-    const distance = (1 + Math.floor(i / 8)) * (source.radius + b.radius + 5);
-    b.x = source.x + Math.cos(angle) * distance;
-    b.y = source.y + Math.sin(angle) * distance;
-    fitBody(world, b);
-    let gap = Infinity;
-    for (const other of world.bodies) {
-      gap = Math.min(gap, Math.hypot(b.x - other.x, b.y - other.y) - b.radius - other.radius);
-    }
-    if (gap > best) { best = gap; x = b.x; y = b.y; }
-    if (best >= 3) break;
-  }
-  b.x = x;
-  b.y = y;
-  const direction = Math.atan2(y - source.y, x - source.x);
-  b.vx = 100 * Math.cos(direction);
-  b.vy = 100 * Math.sin(direction);
-  b.spin = b.index % 2 ? 2 : -2;
-  place(b);
-}
-
 export function createWorld() {
   /** @type {ReturnType<typeof makeBody>[]} */
   const bodies = [];
@@ -167,6 +141,14 @@ export function createWorld() {
     },
     grab: /** @type {Grab | null} */ (null),
     resetContacts() { memory.clear(); w.quiet = 0; },
+    // The solver also caches nearby pairs. A gap alone is not a collision.
+    touching(a, b) {
+      for (const c of memory.values()) {
+        if (c.sep > 0 && c.pn <= 0) continue;
+        if ((c.a === a && c.b === b) || (c.a === b && c.b === a)) return true;
+      }
+      return false;
+    },
     step
   };
   let memory = new Map();
@@ -187,7 +169,7 @@ export function createWorld() {
         const v = Math.hypot(b.vx, b.vy);
         // Keep the last direction without adding motion to a stationary body.
         const coast = w.drift && w.grab?.body !== b && v > 0.1 ? Math.min(v, DRIFT_SPEED) : 0;
-        const keep = v > 0 ? Math.max(coast, v - (TABLE_DRAG + v * 0.8) * h) / v : 0;
+        const keep = v > 0 ? Math.max(coast, v - (TABLE_DRAG + v * DAMPING) * h) / v : 0;
         b.vx *= keep;
         b.vy *= keep;
         b.spin = Math.sign(b.spin) * Math.max(0, Math.abs(b.spin) - TABLE_SPIN_DRAG * h);
@@ -197,7 +179,9 @@ export function createWorld() {
     const list = [];
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];
-      for (let j = i + 1; j < bodies.length; j++) collide(b, bodies[j], list);
+      for (let j = i + 1; j < bodies.length; j++) {
+        collide(b, bodies[j], list);
+      }
       for (const wall of w.walls) collide(wall, b, list);
       b.pts.forEach((p, k) => {
         const key = -(b.index * 256 + k * 5 + 1);
@@ -385,4 +369,56 @@ export function fitBody(world, b) {
     }
   }
   constrain(world, b);
+}
+
+// Find open space for a new arrival. Ring candidates are tested in
+// distance order so a crowded spot need not displace a sprite across the photo.
+export function placeOpen(world, b, x, y) {
+  let best = -Infinity, bx = x, by = y;
+  function accept(px, py) {
+    b.x = px;
+    b.y = py;
+    fitBody(world, b);
+    let clearance = Infinity;
+    for (const other of world.bodies) {
+      if (other === b) continue;
+      const d = Math.hypot(b.x - other.x, b.y - other.y) - b.radius - other.radius;
+      if (d >= MARGIN) continue;
+      clearance = Math.min(clearance, Math.max(gap(b, other).sep, gap(other, b).sep));
+    }
+    if (clearance > best) { best = clearance; bx = b.x; by = b.y; }
+    return clearance >= MARGIN;
+  }
+  if (accept(x, y)) return;
+  for (let radius = 16; radius < Math.hypot(world.width, world.height); radius += 16) {
+    const steps = Math.ceil(2 * Math.PI * radius / 20);
+    for (let i = 0; i < steps; i++) {
+      const angle = 2 * Math.PI * i / steps;
+      const px = x + radius * Math.cos(angle), py = y + radius * Math.sin(angle);
+      if (px < 0 || py < 0 || px > world.width || py > world.height) continue;
+      if (accept(px, py)) return;
+    }
+  }
+  b.x = bx;
+  b.y = by;
+  place(b);
+}
+
+// Start a split clear of walls and other sprites. In a crowd the nearest
+// openings may be diagonal, so push along the actual line between the two.
+export function separatePair(world, a, b) {
+  const half = (a.radius + b.radius + MARGIN) / 2;
+  const x = clamp(a.x, a.radius + half, world.width - b.radius - half);
+  const y = a.y;
+  b.angle = a.angle;
+  placeOpen(world, a, x - half, y);
+  placeOpen(world, b, x + half, y);
+  const direction = Math.atan2(b.y - a.y, b.x - a.x);
+  a.dropLeft = b.dropLeft = 0;
+  b.vx = 145 * Math.cos(direction);
+  b.vy = 145 * Math.sin(direction);
+  a.vx = -b.vx;
+  a.vy = -b.vy;
+  a.spin = -1.6;
+  b.spin = 1.6;
 }

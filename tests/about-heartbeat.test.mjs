@@ -11,7 +11,7 @@ const source = ts.transpileModule(readFileSync(new URL('../src/scripts/inspirati
 const kinds = ['location', 'love', 'inspiration'];
 const flush = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
 
-function setup({ reduced = false, unsupported = [] } = {}) {
+function setup({ reduced = false, unsupported = [], loves, random = Math.random } = {}) {
   let now = 0, id = 0;
   const timers = new Map(), writes = [], starts = [], active = new Set();
   let maxActive = 0, observer;
@@ -21,7 +21,7 @@ function setup({ reduced = false, unsupported = [] } = {}) {
   const media = new Map(['(prefers-reduced-motion: reduce)', 'print'].map(query => [query, Object.assign(new EventTarget(), { matches: false })]));
   media.get('(prefers-reduced-motion: reduce)').matches = reduced;
   const roots = kinds.map(kind => {
-    const names = Array.from({ length: 7 }, (_, index) => `${kind}-${index}`);
+    const names = kind === 'love' && loves ? loves : Array.from({ length: 7 }, (_, index) => `${kind}-${index}`);
     const slots = names.slice(0, kind === 'location' ? 1 : 3).map((initial, index) => {
       let value = initial;
       return {
@@ -50,7 +50,7 @@ function setup({ reduced = false, unsupported = [] } = {}) {
     constructor(callback) { observer = callback; }
     observe() {}
   }
-  vm.runInNewContext(source, { exports: {}, document, window, IntersectionObserver });
+  vm.runInNewContext(source, { exports: {}, document, window, IntersectionObserver, Math: Object.assign(Object.create(Math), { random }) });
   writes.length = 0;
   const visible = (values = Object.fromEntries(kinds.map(kind => [kind, true]))) => {
     observer(Object.entries(values).map(([kind, isIntersecting]) => ({ target: roots.find(root => root.kind === kind), isIntersecting })));
@@ -131,17 +131,32 @@ test('sections without animation support stay static while supported sections ke
   assert.equal(state.maxActive(), 1);
 });
 
-test('the opening rabbit stays visible through a delayed load, then rejoins the rotation', async () => {
+test('the three love words rotate independently of sprite loading', async () => {
   const state = setup();
-  const rabbit = state.roots[1].slots[1];
-  rabbit.dataset.rabbitPending = 'true';
   state.visible();
   await state.advance(2600 * 9);
-  assert.deepEqual(state.writes.filter(item => item.kind === 'love').map(item => item.index), [0, 2]);
-  assert.equal(state.starts.some(item => item.kind === 'love' && item.index === 1), false);
-  assert.equal(state.writes.filter(item => item.kind === 'inspiration').length, 2);
-  delete rabbit.dataset.rabbitPending;
-  await state.advance(2600 * 6);
-  assert.equal(state.writes.filter(item => item.kind === 'love' && item.index === 1).length, 1);
+  assert.deepEqual(state.writes.filter(item => item.kind === 'love').map(item => item.index), [0, 1, 2]);
   assert.equal(state.timers.size, 1);
+});
+
+test('sake and soju never share a trio, including across refills in either order', async () => {
+  const opening = ['cuberdons', 'rabbits', 'giandujotti'];
+  for (const drinks of [['sake', 'soju'], ['soju', 'sake']]) {
+    // Keep the shuffle in input order so the two drinks always end the first queue.
+    const loves = [...opening, 'cats', 'dogs', ...drinks];
+    const state = setup({ loves, random: () => 0.999 });
+    state.visible({ love: true });
+    await state.advance(2600 * 81);
+    const trio = [...opening];
+    assert.equal(state.writes.length, 80);
+    for (const { index, value } of state.writes) {
+      assert.ok(!trio.includes(value));
+      trio[index] = value;
+      assert.ok(trio.filter(word => drinks.includes(word)).length <= 1);
+    }
+    // The deferred drink takes the outgoing drink's slot on its first valid turn.
+    assert.equal(state.writes[2].value, drinks[0]);
+    assert.equal(state.writes[5].value, drinks[1]);
+    assert.deepEqual(new Set(state.writes.map(change => change.value)), new Set(loves));
+  }
 });
