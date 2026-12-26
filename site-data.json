@@ -175,6 +175,7 @@
       "storyOrder": [
         "Genesis",
         "His Green Delight",
+        "The Blonde and the Blue",
         "Heart's Surge",
         "How the Night Glows",
         "LothariOnline",
@@ -999,6 +1000,20 @@
       "genre": "Short fiction",
       "issue": "Issue 10",
       "excerptAudio": "audio/excerpts/paradigm-of-the-tyrant-v1.mp3"
+    },
+    {
+      "title": "The Blonde and the Blue",
+      "cycle": "Half-Life",
+      "publication": "Expat Press",
+      "date": "26/12/2026",
+      "tags": [
+        "Online"
+      ],
+      "link": "https://expatpress.com/the-blonde-and-the-blue-alexei-raymond/",
+      "cover": "covers/pieces/the-blonde-and-the-blue.webp",
+      "excerpt": "Blue comforts Blonde and is untouched by the broad suncrime",
+      "excerptAudio": "audio/excerpts/the-blonde-and-the-blue-v1.mp3",
+      "genre": "Flash fiction"
     },
     {
       "title": "Triad Blues",
