@@ -463,19 +463,21 @@ export function placeOpen(world, b, x, y) {
 
 // Start a split clear of walls and other sprites. In a crowd the nearest
 // openings may be diagonal, so push along the actual line between the two.
-export function separatePair(world, a, b) {
+export function separatePair(world, a, b, mirror = false) {
   const half = (a.radius + b.radius + MARGIN) / 2;
   const x = clamp(a.x, a.radius + half, world.width - b.radius - half);
   const y = a.y;
-  b.angle = a.angle;
-  placeOpen(world, a, x - half, y);
-  placeOpen(world, b, x + half, y);
+  // A reflected portrait faces its original, including any tilt at the split.
+  const side = mirror && !a.mirrored ? -1 : 1;
+  b.angle = mirror ? -a.angle : a.angle;
+  placeOpen(world, a, x - side * half, y);
+  placeOpen(world, b, x + side * half, y);
   const direction = Math.atan2(b.y - a.y, b.x - a.x);
   a.dropLeft = b.dropLeft = 0;
   b.vx = 145 * Math.cos(direction);
   b.vy = 145 * Math.sin(direction);
   a.vx = -b.vx;
   a.vy = -b.vy;
-  a.spin = -1.6;
-  b.spin = 1.6;
+  a.spin = -1.6 * side;
+  b.spin = 1.6 * side;
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rabbitPlan, reactionPairs } from '../src/lib/bio-sprites.mjs';
+import { canSplit, pessoa, rabbitPlan, reactionPairs } from '../src/lib/bio-sprites.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
 
 const animals = JSON.parse(readFileSync(new URL('../src/data/critters.json', import.meta.url), 'utf8'));
@@ -61,7 +61,7 @@ test('love doubles rabbits to capacity, replacing only other sprites and respect
   }
 });
 
-test('only the three matching pairs react, independent of spawn order', () => {
+test('only the three matching flag pairs react, independent of spawn order', () => {
   const ids = ['russia-flag', 'us-flag', 'uzbekistan-flag', 'serbia-flag', 'bosnia-and-herzegovina-flag', 'italy-flag'];
   const bodies = ids.map(id => additions.find(sprite => sprite.id === id));
   for (const order of [bodies, [...bodies].reverse()]) {
@@ -72,6 +72,24 @@ test('only the three matching pairs react, independent of spawn order', () => {
     ]);
   }
   assert.deepEqual(reactionPairs(bodies.slice(1, 4)), []);
+});
+
+test('either lone Pessoa can split again and only two distinct Pessoas can merge', () => {
+  const other = { id: 'john-updike' };
+  const a = { id: pessoa }, b = { id: pessoa };
+  for (const [first, second] of [[a, b], [b, a]]) {
+    const alone = reactionPairs([first, other]);
+    assert.deepEqual(alone, []);
+    assert.ok(canSplit(first, alone));
+    assert.ok(!canSplit(other, alone));
+    const together = reactionPairs([first, other, second]);
+    assert.equal(together.length, 1);
+    assert.equal(together[0].a, first);
+    assert.equal(together[0].b, second);
+    assert.equal(together[0].result, pessoa);
+    assert.ok(!canSplit(first, together) && !canSplit(second, together));
+    assert.ok(canSplit(second, reactionPairs([other, second])));
+  }
 });
 
 function portrait() {
@@ -149,6 +167,54 @@ test('reduced motion stops on exact rest and wakes for a drop, spin or grab', ()
   b.spin = 0;
   world.grab = { body: b, pointer: 1, x: b.x, y: b.y, lx: 0, ly: 0 };
   assert.equal(world.step(), true);
+});
+
+test('Pessoa and his reflection separate with opposite tilts, hulls and impulses from either facing', () => {
+  const info = portraits.find(s => s.id === 'fernando-pessoa');
+  for (const mirrored of [false, true]) {
+    const world = portrait();
+    const a = makeBody(info, 0, mirrored);
+    const b = makeBody(info, 1, !mirrored);
+    world.bodies.push(a, b);
+    Object.assign(a, { x: 320, y: 180, angle: 0.37, dropLeft: 40 });
+    separatePair(world, a, b, true);
+    assert.equal(a.x < b.x, mirrored);
+    assert.equal(a.x + b.x, 640);
+    assert.equal(a.y, b.y);
+    assert.equal(b.angle, -a.angle);
+    assert.equal(b.spin, -a.spin);
+    assert.equal(b.vx, -a.vx);
+    assert.ok((b.x - a.x) * b.vx > 0);
+    assert.equal(a.dropLeft, 0);
+    a.pts.forEach(([x, y], i) => {
+      const [rx, ry] = b.pts.at(-1 - i);
+      assert.ok(Math.abs(x + rx - 640) < 1e-8 && Math.abs(y - ry) < 1e-8);
+    });
+    world.step();
+    assert.ok(!world.touching(a, b));
+  }
+});
+
+test('splitting keeps Pessoa apart until a new collision, including after a merge', () => {
+  const world = portrait();
+  const info = portraits.find(s => s.id === pessoa);
+  const a = spawn(world, info, 320, 180);
+  for (let i = 0; i < 3; i++) {
+    assert.ok(canSplit(a, reactionPairs(world.bodies)));
+    const b = makeBody(info, 1, true);
+    world.bodies.push(b);
+    separatePair(world, a, b, true);
+    world.resetContacts();
+    for (let step = 0; step < 100; step++) {
+      world.step();
+      assert.ok(!world.touching(a, b));
+    }
+    b.vx = 850;
+    for (let step = 0; step < 60 && !world.touching(a, b); step++) world.step();
+    assert.ok(world.touching(a, b));
+    world.bodies.pop();
+    world.resetContacts();
+  }
 });
 
 test('a split clears both flags at the edge of a full portrait and permits a later collision', () => {

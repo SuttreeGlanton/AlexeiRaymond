@@ -1,11 +1,13 @@
 export const serbia = 'serbia-flag', bosnia = 'bosnia-and-herzegovina-flag';
 export const yugoslavia = 'yugoslavia-flag', russia = 'russia-flag', ussr = 'ussr-flag';
 export const rabbit = 'rabbit';
+export const pessoa = 'fernando-pessoa';
 
 const reactions = [
   [serbia, bosnia, yugoslavia],
   [russia, 'uzbekistan-flag', ussr],
   [russia, 'us-flag', 'dove-with-an-olive-branch'],
+  [pessoa, pessoa, pessoa],
 ];
 
 // Rebuild only when the roster changes, outside the physics loop.
@@ -14,10 +16,14 @@ export function reactionPairs(bodies) {
   for (const [first, second, result] of reactions) {
     const a = bodies.find(b => b.id === first);
     if (!a) continue;
-    const b = bodies.find(b => b.id === second);
+    const b = bodies.find(b => b !== a && b.id === second);
     if (b) pairs.push({ a, b, result });
   }
   return pairs;
+}
+
+export function canSplit(body, pairs) {
+  return body.id === yugoslavia || (body.id === pessoa && !pairs.some(pair => pair.result === pessoa));
 }
 
 export function rabbitPlan(bodies, limit, held) {

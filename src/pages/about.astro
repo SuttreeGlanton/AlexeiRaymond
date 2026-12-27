@@ -105,7 +105,20 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
       )}
 
     </section>
-    <div class="portrait-critters"></div>
+    <div class="portrait-critters">
+      <!-- Cool the heteronym's coat and hat while keeping the skin tones warm. -->
+      <svg width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id="pessoa-ink" color-interpolation-filters="sRGB">
+            <feComponentTransfer>
+              <feFuncR type="table" tableValues="0 .18 .52 .77 .97" />
+              <feFuncG type="table" tableValues=".06 .31 .53 .75 1" />
+              <feFuncB type="table" tableValues=".10 .38 .61 .83 1" />
+            </feComponentTransfer>
+          </filter>
+        </defs>
+      </svg>
+    </div>
   </div>
 
   <script src="../scripts/about-critters.ts"></script>
@@ -267,6 +280,10 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
 
   .portrait-critters :global(.bio-sprite.mirrored)::before {
     transform: scaleX(-1);
+  }
+
+  .portrait-critters :global(.bio-sprite.heteronym)::before {
+    filter: url(#pessoa-ink);
   }
 
   .portrait-critters :global(button) {

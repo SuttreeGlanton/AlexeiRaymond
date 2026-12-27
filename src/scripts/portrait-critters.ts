@@ -1,7 +1,7 @@
 import animals from '../data/critters.json';
 import additions from '../data/bio-sprites.json';
 import atlas from '../assets/page-visuals/Objects of Love.png?url';
-import { bosnia, rabbit, rabbitPlan, reactionPairs, russia, serbia, ussr, yugoslavia } from '../lib/bio-sprites.mjs';
+import { bosnia, canSplit, pessoa, rabbit, rabbitPlan, reactionPairs, russia, serbia, ussr, yugoslavia } from '../lib/bio-sprites.mjs';
 import { createBioMotion } from '../lib/bio-motion.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, SPEED_MAX, textWalls } from '../lib/critter-physics.mjs';
 import { clamp } from '../lib/motion';
@@ -74,6 +74,8 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     body.id = sprite.id;
     body.name = sprite.name;
     body.group = sprite.group;
+    // A merge may retain the blue portrait's button during a drag.
+    slot.node.classList.remove('heteronym');
     slot.node.classList.toggle('mirrored', body.mirrored);
     slot.node.style.transformOrigin = `${body.cx}px ${body.cy}px`;
     paintTile(slot, sprite);
@@ -192,14 +194,25 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   function split(slot: Slot) {
     const a = world.bodies[slot.index]!;
-    if (a.id !== yugoslavia || world.grab?.body === a) return;
+    if (!canSplit(a, pairs) || world.grab?.body === a) return;
+    if (slots.length >= capacity()) {
+      const outgoing = oldest(false, slot.index);
+      if (outgoing < 0) return;
+      remove(outgoing);
+    }
     motion.cancel(a);
-    // Evict before changing the tile so oldest() skips the merged flag.
-    if (slots.length >= capacity()) remove(oldest());
     const { x, y } = a;
-    setTile(slot, sheet.find(item => item.id === serbia)!);
-    const b = createSprite(sheet.find(item => item.id === bosnia)!);
-    separatePair(world, a, b);
+    const mirror = a.id === pessoa;
+    if (!mirror) setTile(slot, sheet.find(item => item.id === serbia)!);
+    const second = sheet.find(item => item.id === (mirror ? pessoa : bosnia))!;
+    const b = createSprite(second, mirror ? !a.mirrored : undefined);
+    // If the heteronym survived eviction, the new portrait already has the original palette.
+    if (mirror && !slot.node.classList.contains('heteronym')) {
+      const twin = slots[b.index]!;
+      twin.node.classList.add('heteronym');
+      twin.node.setAttribute('aria-label', 'Toss Fernando Pessoa’s heteronym');
+    }
+    separatePair(world, a, b, mirror);
     draw();
     if (!reduced.matches) {
       for (const body of [a, b]) {
@@ -244,9 +257,8 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
       button.setPointerCapture(e.pointerId);
       toggleFlag();
       const p = point(e);
-      // Touch browsers do not all synthesize dblclick. Never count a drag
-      // that made the two flags collide as the first tap on Yugoslavia.
-      tapStart = e.pointerType === 'touch' && b.id === yugoslavia ? p : undefined;
+      // A drag that caused a merge must not count as the first tap on its result.
+      tapStart = e.pointerType === 'touch' && canSplit(b, pairs) ? p : undefined;
       const dx = p.x - b.x, dy = p.y - b.y;
       trail = [p];
       const c = Math.cos(b.angle), s = Math.sin(b.angle);
@@ -318,8 +330,8 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   }
 
   // Resizing and ordinary non-flag spawns leave the merged flag in play.
-  function oldest(allowMerged = false) {
-    return world.bodies.findIndex(b => b !== world.grab?.body && (allowMerged || b.id !== yugoslavia));
+  function oldest(allowMerged = false, exceptIndex = -1) {
+    return world.bodies.findIndex(b => b.index !== exceptIndex && b !== world.grab?.body && (allowMerged || b.id !== yugoslavia));
   }
 
   compact.addEventListener('change', () => {
@@ -367,9 +379,9 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     b.spin = (Math.random() - 0.5) * 5;
   }
 
-  function createSprite(sprite: Sprite) {
+  function createSprite(sprite: Sprite, mirrored = Math.random() < 0.5) {
     const index = slots.length;
-    const b = makeBody(sprite, index, Math.random() < 0.5);
+    const b = makeBody(sprite, index, mirrored);
     world.bodies[index] = b;
     const node = document.createElement('button');
     const slot: Slot = { node, index };
