@@ -265,6 +265,10 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     image-rendering: pixelated;
   }
 
+  .portrait-critters :global(.bio-sprite.mirrored)::before {
+    transform: scaleX(-1);
+  }
+
   .portrait-critters :global(button) {
     pointer-events: auto;
     touch-action: none;

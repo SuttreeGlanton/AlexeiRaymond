@@ -2,11 +2,6 @@ export const serbia = 'serbia-flag', bosnia = 'bosnia-and-herzegovina-flag';
 export const yugoslavia = 'yugoslavia-flag', russia = 'russia-flag', ussr = 'ussr-flag';
 export const rabbit = 'rabbit';
 
-// Keep parked cells in the atlas so every other tile stays in place.
-export function inRoster(sprite) {
-  return !['gecko', 'greyhound', 'honey-bee'].includes(sprite.id);
-}
-
 const reactions = [
   [serbia, bosnia, yugoslavia],
   [russia, 'uzbekistan-flag', ussr],

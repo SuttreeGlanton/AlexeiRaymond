@@ -1,7 +1,8 @@
 import animals from '../data/critters.json';
 import additions from '../data/bio-sprites.json';
 import atlas from '../assets/page-visuals/Objects of Love.png?url';
-import { bosnia, inRoster, rabbit, rabbitPlan, reactionPairs, russia, serbia, ussr, yugoslavia } from '../lib/bio-sprites.mjs';
+import { bosnia, rabbit, rabbitPlan, reactionPairs, russia, serbia, ussr, yugoslavia } from '../lib/bio-sprites.mjs';
+import { createBioMotion } from '../lib/bio-motion.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, SPEED_MAX, textWalls } from '../lib/critter-physics.mjs';
 import { clamp } from '../lib/motion';
 
@@ -10,7 +11,7 @@ const compact = matchMedia('(max-width: 640px)');
 const capacity = () => compact.matches ? 6 : 8;
 const sheet = [...animals, ...additions];
 // A null group is an interaction-only tile with no word of its own.
-const rotation = sheet.filter(item => item.group && inRoster(item));
+const rotation = sheet.filter(item => item.group);
 type Sprite = typeof sheet[number];
 type Row = { top: number; bottom: number; right: number };
 type Slot = { node: HTMLButtonElement; index: number };
@@ -50,6 +51,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   await art.decode();
   layer.style.setProperty('--bio-sprite-sheet', `url("${atlas}")`);
   const world = createWorld();
+  const motion = createBioMotion(world, wake);
   const slots: Slot[] = [];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0, last = 0, owed = 0;
@@ -72,6 +74,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     body.id = sprite.id;
     body.name = sprite.name;
     body.group = sprite.group;
+    slot.node.classList.toggle('mirrored', body.mirrored);
     slot.node.style.transformOrigin = `${body.cx}px ${body.cy}px`;
     paintTile(slot, sprite);
   }
@@ -90,7 +93,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   }
 
   function step(dt?: number) {
-    const moving = world.step(dt);
+    const moving = motion.step(dt);
     for (const pair of pairs) {
       if (!world.touching(pair.a, pair.b)) continue;
       merge(pair);
@@ -114,7 +117,8 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     // The dove has its own pivot, mass and outline. Rebuild in place so the
     // captured pointer, its handlers and the solver still share one body.
     const { x, y, vx, vy, angle, spin } = keep;
-    Object.assign(keep, makeBody(sprite, keep.index), { x, y, vx, vy, angle, spin });
+    motion.cancel(keep);
+    Object.assign(keep, makeBody(sprite, keep.index, keep.mirrored), { x, y, vx, vy, angle, spin });
     fitBody(world, keep);
     setTile(slots[keep.index]!, sprite);
     remove(other.index);
@@ -127,7 +131,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     let moving = true;
     let dirty = false;
     while (moving) {
-      const dt = world.stepSize;
+      const dt = motion.stepSize;
       if (owed < dt) break;
       moving = step(dt);
       owed -= dt;
@@ -139,6 +143,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   function wake() {
     world.quiet = 0;
+    motion.sync(visible && !document.hidden);
     if (frame || !visible || document.hidden || !world.bodies.length) return;
     last = performance.now();
     owed = 0;
@@ -149,6 +154,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     world.drift = !reduced.matches;
     world.resetContacts();
     if (reduced.matches && !world.grab) {
+      motion.sync(false);
       cancelAnimationFrame(frame);
       frame = 0;
       for (let i = 0; i < 1200 && step(); i++) { /* skip to rest */ }
@@ -187,6 +193,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   function split(slot: Slot) {
     const a = world.bodies[slot.index]!;
     if (a.id !== yugoslavia || world.grab?.body === a) return;
+    motion.cancel(a);
     // Evict before changing the tile so oldest() skips the merged flag.
     if (slots.length >= capacity()) remove(oldest());
     const { x, y } = a;
@@ -287,6 +294,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     // Keyboard and assistive clicks toss the same object.
     button.addEventListener('click', (e) => {
       if (e.detail !== 0 || world.grab) return;
+      motion.cancel(b);
       toggleFlag();
       b.dropLeft = 0;
       b.vx = b.x < world.width / 2 ? 340 : -340;
@@ -297,6 +305,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   }
 
   function remove(i: number) {
+    motion.cancel(world.bodies[i]!);
     const [old] = slots.splice(i, 1);
     old!.node.remove();
     world.bodies.splice(old!.index, 1);
@@ -360,14 +369,14 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   function createSprite(sprite: Sprite) {
     const index = slots.length;
-    const b = makeBody(sprite, index);
+    const b = makeBody(sprite, index, Math.random() < 0.5);
     world.bodies[index] = b;
     const node = document.createElement('button');
     const slot: Slot = { node, index };
     node.type = 'button';
+    node.className = 'bio-sprite';
     setTile(slot, sprite);
     bind(slot);
-    node.className = 'bio-sprite';
     layer.append(node);
     slots.push(slot);
     rosterChanged();
@@ -379,6 +388,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
       if (!reduced.matches) wake();
     } else {
       world.grab = null;
+      motion.sync(false);
       cancelAnimationFrame(frame);
       frame = 0;
     }

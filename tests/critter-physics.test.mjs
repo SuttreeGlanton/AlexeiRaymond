@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { inRoster, rabbitPlan, reactionPairs } from '../src/lib/bio-sprites.mjs';
+import { rabbitPlan, reactionPairs } from '../src/lib/bio-sprites.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
 
 const animals = JSON.parse(readFileSync(new URL('../src/data/critters.json', import.meta.url), 'utf8'));
@@ -9,8 +9,7 @@ const animals = JSON.parse(readFileSync(new URL('../src/data/critters.json', imp
 const additions = JSON.parse(readFileSync(new URL('../src/data/bio-sprites.json', import.meta.url), 'utf8'));
 const { site } = JSON.parse(readFileSync(new URL('../site-data.json', import.meta.url), 'utf8'));
 const sprites = [...animals, ...additions];
-const active = sprites.filter(inRoster);
-const portraits = active.filter(s => site.inspirations.includes(s.group));
+const portraits = sprites.filter(s => site.inspirations.includes(s.group));
 
 test('the sprite sheet covers all rotating words and preserves the original animal grid', () => {
   const png = readFileSync(new URL('../src/assets/page-visuals/Objects of Love.png', import.meta.url));
@@ -18,15 +17,18 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   assert.equal(png.readUInt32BE(20), Math.ceil(sprites.length / 5) * 30);
   const places = site.bioLocations.map(place => place.endsWith('.') ? place : place + '.');
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
-  assert.deepEqual(new Set(active.map(s => s.group).filter(Boolean)), words);
+  assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(active.length, 61);
-  assert.ok(active.some(s => s.id === 'bumblebee'));
-  assert.ok(!active.some(s => s.id === 'honey-bee'));
-  assert.deepEqual(active.filter(s => !s.group).map(s => s.id), ['yugoslavia-flag', 'ussr-flag']);
+  assert.equal(sprites.length, 65);
+  for (const id of ['ladybug', 'honey-bee', 'bumblebee']) {
+    assert.equal(sprites.find(s => s.id === id)?.group, 'insects');
+  }
+  assert.equal(sprites.find(s => s.id === 'greyhound')?.group, 'dogs');
+  assert.equal(sprites.find(s => s.id === 'gecko')?.group, 'lizards');
+  assert.deepEqual(sprites.filter(s => !s.group).map(s => s.id), ['yugoslavia-flag', 'ussr-flag']);
   for (const drink of ['sake', 'soju']) {
     assert.ok(site.bioLoves.includes(drink));
-    assert.equal(active.find(s => s.group === drink)?.id, drink);
+    assert.equal(sprites.find(s => s.group === drink)?.id, drink);
   }
   assert.equal(portraits.length, 20);
   assert.deepEqual(new Set(portraits.map(s => s.group)), new Set(site.inspirations));
@@ -295,7 +297,7 @@ test('eight arrivals have valid drops and distinct wall and body contact IDs', (
 });
 
 test('every active sprite transfers momentum to a portrait on impact', () => {
-  for (const [i, sprite] of active.entries()) {
+  for (const [i, sprite] of sprites.entries()) {
     const world = portrait();
     const target = spawn(world, portraits[i % portraits.length], 420, 145);
     const moving = spawn(world, sprite, 270, 145);
@@ -324,7 +326,7 @@ test('eight mixed sprites fit in a mobile portrait during a fling', () => {
 });
 
 test('all active sprites drop, spin, drift and carry release velocity from a grab', () => {
-  for (const sprite of active) {
+  for (const sprite of sprites) {
     const world = portrait();
     world.drift = true;
     const b = spawn(world, sprite, 320, 55);

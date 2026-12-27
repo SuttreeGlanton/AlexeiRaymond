@@ -12,8 +12,10 @@ const REST_SPEED = 7, REST_SPIN = 0.12, REST_TIME = 0.45;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // index must be unique in the box and below 64: contact keys are built from it.
-export function makeBody(info, index) {
-  const local = info.shape.map(p => [p[0] - info.center[0], p[1] - info.center[1]]);
+export function makeBody(info, index, mirrored = false) {
+  const local = info.shape.map(p => [(mirrored ? -1 : 1) * (p[0] - info.center[0]), p[1] - info.center[1]]);
+  // A reflection reverses winding. Keep the normals pointing outwards.
+  if (mirrored) local.reverse();
   let area = 0, inertia = 0, radius = 0;
   local.forEach((p, i) => {
     const q = local[(i + 1) % local.length];
@@ -24,7 +26,7 @@ export function makeBody(info, index) {
   });
   const body = {
     id: info.id, name: info.name, group: info.group, index, local, radius,
-    cx: info.center[0], cy: info.center[1],
+    mirrored, cx: mirrored ? 60 - info.center[0] : info.center[0], cy: info.center[1],
     x: 0, y: 0, angle: 0, vx: 0, vy: 0, spin: 0, dropLeft: 0,
     placedX: NaN, placedY: NaN, placedAngle: NaN, normalsDirty: true,
     mass: area, im: 1 / area, ii: 1 / inertia,
@@ -183,7 +185,8 @@ export function createWorld() {
     return !b.dropLeft && !b.spin && Math.hypot(b.vx, b.vy) <= DRIFT_SPEED + 0.001;
   }
 
-  function step(h = STEP) {
+  /** @param {{body: ReturnType<typeof makeBody>, vx: number, vy: number, spin: number, hit: boolean}} [drive] */
+  function step(h = STEP, drive) {
     for (const b of bodies) {
       if (w.grab?.body === b) b.dropLeft = 0;
       if (b.dropLeft > 0) {
@@ -202,6 +205,13 @@ export function createWorld() {
       }
     }
 
+    // A brief voluntary movement joins the real velocity for contact solving.
+    // Keep it separate from the underlying drift unless an impact takes over.
+    if (drive) {
+      drive.body.vx += drive.vx;
+      drive.body.vy += drive.vy;
+      drive.body.spin += drive.spin;
+    }
     const list = [];
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];
@@ -275,7 +285,10 @@ export function createWorld() {
       push(c, c.nx * dn, c.ny * dn);
     }
     memory.clear();
-    for (const c of list) memory.set(c.key, c);
+    for (const c of list) {
+      memory.set(c.key, c);
+      if (drive && c.pn > 0 && (c.a === drive.body || c.b === drive.body)) drive.hit = true;
+    }
 
     let calm = !g;
     for (const b of bodies) {
@@ -288,6 +301,11 @@ export function createWorld() {
       b.y = clamp(b.y + b.vy * h, 0, w.height);
       b.angle += b.spin * h;
       constrain(w, b);
+    }
+    if (drive && !drive.hit) {
+      drive.body.vx -= drive.vx;
+      drive.body.vy -= drive.vy;
+      drive.body.spin -= drive.spin;
     }
     w.quiet = calm ? w.quiet + h : 0;
     // Reduced motion runs to rest synchronously. Avoid another 0.45s of
