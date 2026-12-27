@@ -21,7 +21,7 @@
   {"id":"russia-flag","name":"Russia flag","group":"Russia.","center":[28.02,27.91],"shape":[[0,2],[2,0],[8,0],[58,6],[60,8],[60,42],[54,46],[48,48],[8,60],[2,60],[0,8]]},
   {"id":"uzbekistan-flag","name":"Uzbekistan flag","group":"Uzbekistan.","center":[28.02,27.91],"shape":[[0,2],[2,0],[8,0],[58,6],[60,8],[60,42],[54,46],[48,48],[8,60],[2,60],[0,8]]},
   {"id":"john-updike","name":"John Updike","group":"John Updike","center":[30.59,31.76],"shape":[[8,20],[12,12],[22,2],[28,0],[40,0],[50,10],[52,14],[54,54],[42,60],[20,60],[6,52]]},
-  {"id":"fernando-pessoa","name":"Fernando Pessoa","group":"Fernando Pessoa","center":[30.28,30.86],"shape":[[0,20],[10,6],[16,2],[24,0],[44,0],[50,2],[60,20],[60,22],[54,60],[6,60],[0,22]]},
+  {"id":"fernando-pessoa","name":"Fernando Pessoa","group":"Fernando Pessoa","center":[30.55,30.71],"shape":[[4,12],[20,0],[44,0],[50,4],[56,14],[56,54],[52,58],[38,60],[22,60],[8,58],[6,56]]},
   {"id":"james-salter","name":"James Salter","group":"James Salter","center":[31.19,32.92],"shape":[[6,48],[14,14],[22,4],[36,0],[44,4],[50,12],[54,48],[52,56],[40,60],[20,60],[10,56]]},
   {"id":"philip-roth","name":"Philip Roth","group":"Philip Roth","center":[29.52,31.38],"shape":[[6,16],[12,6],[26,0],[36,0],[50,10],[52,18],[54,54],[40,60],[24,60],[14,58],[6,52]]},
   {"id":"john-donne","name":"John Donne","group":"John Donne","center":[30.54,29.91],"shape":[[2,26],[12,8],[18,2],[50,0],[58,6],[58,16],[50,56],[38,60],[20,60],[8,56],[2,34]]},
