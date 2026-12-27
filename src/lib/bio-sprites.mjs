@@ -2,6 +2,28 @@ export const serbia = 'serbia-flag', bosnia = 'bosnia-and-herzegovina-flag';
 export const yugoslavia = 'yugoslavia-flag', russia = 'russia-flag', ussr = 'ussr-flag';
 export const rabbit = 'rabbit';
 export const pessoa = 'fernando-pessoa';
+export const dove = 'dove-with-an-olive-branch';
+export const rushdie = 'salman-rushdie';
+const horns = 'rushdie-horns', halo = 'rushdie-halo';
+// Both sides use the same slot and reserve the original author's word.
+const alternates = new Map([
+  ['william-carlos-williams', 'plum'],
+  ['lev-tolstoy', 'napoleon'],
+  ['bret-easton-ellis', 'patrick-bateman']
+]);
+const authors = new Map([...alternates].map(([author, alternate]) => [alternate, author]));
+export const dostoevsky = 'fyodor-dostoevsky';
+const raskolnikov = 'rodion-raskolnikov';
+const brothers = new Set(['dmitri-karamazov', 'pavel-smerdyakov', 'ivan-karamazov', 'alyosha-karamazov']);
+export const isBrother = id => brothers.has(id);
+
+// A transformed portrait still occupies its author's place in the word rotation.
+export function wordIdentity(id) {
+  if (id === horns || id === halo) return rushdie;
+  if (id === raskolnikov || isBrother(id)) return dostoevsky;
+  if (id === ussr) return russia;
+  return authors.get(id) ?? id;
+}
 
 export function wordGroup(word, random = Math.random) {
   if (word !== 'rabbits' && word !== 'John Updike') return word;
@@ -12,8 +34,9 @@ export function wordGroup(word, random = Math.random) {
 const reactions = [
   [serbia, bosnia, yugoslavia],
   [russia, 'uzbekistan-flag', ussr],
-  [russia, 'us-flag', 'dove-with-an-olive-branch'],
+  [russia, 'us-flag', dove],
   [pessoa, pessoa, pessoa],
+  [horns, halo, rushdie],
 ];
 
 // Rebuild only when the roster changes, outside the physics loop.
@@ -29,7 +52,87 @@ export function reactionPairs(bodies) {
 }
 
 export function canSplit(body, pairs) {
-  return body.id === yugoslavia || (body.id === pessoa && !pairs.some(pair => pair.result === pessoa));
+  const id = wordIdentity(body.id);
+  if (id === pessoa || id === rushdie) return !pairs.some(pair => pair.result === id);
+  return id === yugoslavia || alternates.has(id) || id === dostoevsky;
+}
+
+// Roll only once the gesture is complete. A shift reuses the existing slot.
+export function splitResult(id, random = Math.random) {
+  const swap = alternates.get(id) ?? authors.get(id);
+  if (swap) return [swap];
+  switch (id) {
+    case yugoslavia: return [serbia, bosnia];
+    case pessoa: return [pessoa, pessoa];
+    case halo: return [halo, horns];
+    case horns:
+    case rushdie: return [horns, halo];
+    case raskolnikov: return [dostoevsky];
+    case dostoevsky:
+      if (random() < 0.25) return [raskolnikov];
+      return [random() < 0.1 ? 'pavel-smerdyakov' : 'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov'];
+    default: return [];
+  }
+}
+
+// Remember each distinct sibling touched in this drag. A tap, a passive
+// collision or a second grab cannot complete a previous sweep.
+export function beginScoop(world, body) {
+  const grab = world.grab;
+  if (!isBrother(body.id) || grab?.body !== body) return;
+  const siblings = world.bodies.filter(b => b !== body && isBrother(b.id));
+  if (siblings.length !== 2) return;
+  const { x, y } = grab;
+  let moved = false, first = false, second = false;
+  return () => {
+    if (world.grab !== grab || !isBrother(body.id)) return false;
+    moved ||= Math.hypot(grab.x - x, grab.y - y) > 3;
+    if (!moved) return false;
+    first ||= world.touching(body, siblings[0]);
+    second ||= world.touching(body, siblings[1]);
+    return first && second && siblings.every(b => world.bodies.includes(b));
+  };
+}
+
+// Match the visible fur, shell, food or flag field, ignoring outlines and trim.
+// The order also determines the columns of the build-time rabbit strip.
+export const coats = [
+  { name: 'grey', sources: ['russian-blue', 'greyhound'] },
+  { name: 'black', sources: ['tuxedo-cat', 'chimp'] },
+  { name: 'blue', sources: ['scotland-flag', 'sweden-flag', bosnia, 'gecko'] },
+  { name: 'green', sources: ['rose-chafer', 'soju', 'praying-mantis', 'chameleon'] },
+  { name: 'red', sources: ['ladybug', 'red-ant', 'churchkhelas', 'tteokbokki'] },
+  { name: 'yellow', sources: ['honey-bee', 'bumblebee', 'blinchiki'] },
+  { name: 'purple', sources: ['cuberdons', 'plum'] },
+  { name: 'orange', sources: ['orangutan', 'horned-lizard', 'cocker-spaniel'] },
+  { name: 'brown', sources: ['giandujotti', 'hedgehog'] },
+  { name: 'tan', sources: ['snow-monkey', 'pilmeni'] },
+  { name: 'white', sources: ['bull-terrier', dove, 'sake', 'japan-flag', 'south-korea-flag'] }
+];
+const coatIndex = new Map(coats.flatMap(({ sources }, column) => sources.map(id => [id, column])));
+
+// Only user-directed movement carries colour. Check the solver's actual contacts
+// while a throw is in progress, including its last step before coming to rest.
+export function createRabbitHits(world, paint) {
+  const throws = new Map();
+  return {
+    arm(body) {
+      if (throws.has(body)) return;
+      const coat = coatIndex.get(body.id);
+      if (coat !== undefined) throws.set(body, coat);
+    },
+    forget(body) { throws.delete(body); },
+    clear() { throws.clear(); },
+    step() {
+      if (!throws.size) return;
+      for (const [source, coat] of throws) {
+        for (const target of world.bodies) {
+          if (target.id === rabbit && world.touching(source, target)) paint(target, coat);
+        }
+        if (Math.hypot(source.vx, source.vy) <= 3) throws.delete(source);
+      }
+    }
+  };
 }
 
 export function rabbitPlan(bodies, limit, held) {

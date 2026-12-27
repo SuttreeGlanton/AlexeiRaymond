@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { canSplit, pessoa, rabbitPlan, reactionPairs, wordGroup } from '../src/lib/bio-sprites.mjs';
-import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
+import { beginScoop, canSplit, isBrother, pessoa, rabbitPlan, reactionPairs, rushdie, splitResult, wordGroup, wordIdentity } from '../src/lib/bio-sprites.mjs';
+import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, separateTrio, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
 
 const animals = JSON.parse(readFileSync(new URL('../src/data/critters.json', import.meta.url), 'utf8'));
 
@@ -19,13 +19,17 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 65);
+  assert.equal(sprites.length, 75);
   for (const id of ['ladybug', 'honey-bee', 'bumblebee']) {
     assert.equal(sprites.find(s => s.id === id)?.group, 'insects');
   }
   assert.equal(sprites.find(s => s.id === 'greyhound')?.group, 'dogs');
   assert.equal(sprites.find(s => s.id === 'gecko')?.group, 'lizards');
-  assert.deepEqual(sprites.filter(s => !s.group).map(s => s.id), ['yugoslavia-flag', 'ussr-flag']);
+  assert.deepEqual(sprites.filter(s => !s.group).map(s => s.id), [
+    'yugoslavia-flag', 'ussr-flag', 'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov',
+    'pavel-smerdyakov', 'rodion-raskolnikov', 'plum', 'rushdie-horns', 'rushdie-halo',
+    'napoleon', 'patrick-bateman'
+  ]);
   for (const drink of ['sake', 'soju']) {
     assert.ok(site.bioLoves.includes(drink));
     assert.equal(sprites.find(s => s.group === drink)?.id, drink);
@@ -127,6 +131,104 @@ function spawn(world, animal, x, y) {
   world.bodies.push(body);
   return body;
 }
+
+test('a shift preserves one slot and returning from Raskolnikov never consumes the next roll', () => {
+  const id = 'fyodor-dostoevsky';
+  const roll = (...values) => splitResult(id, () => values.shift() ?? assert.fail('extra roll'));
+  assert.deepEqual(roll(0.2499), ['rodion-raskolnikov']);
+  assert.deepEqual(splitResult('rodion-raskolnikov', () => assert.fail()), [id]);
+  assert.equal(wordIdentity('rodion-raskolnikov'), id);
+  assert.deepEqual(roll(0.1), ['rodion-raskolnikov']);
+  assert.deepEqual(roll(0.25, 0.09999), ['pavel-smerdyakov', 'ivan-karamazov', 'alyosha-karamazov']);
+  assert.deepEqual(roll(0.25, 0.1), ['dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov']);
+});
+
+test('author transformations return to the same word without consuming another slot or roll', () => {
+  for (const [author, alternate] of [
+    ['william-carlos-williams', 'plum'],
+    ['lev-tolstoy', 'napoleon'],
+    ['bret-easton-ellis', 'patrick-bateman']
+  ]) {
+    assert.ok(portraits.some(s => s.id === author));
+    assert.equal(sprites.find(s => s.id === alternate).group, null);
+    for (const [id, next] of [[author, alternate], [alternate, author]]) {
+      assert.equal(wordIdentity(id), author);
+      assert.ok(canSplit({ id }, []));
+      assert.deepEqual(splitResult(id, () => assert.fail('unexpected roll')), [next]);
+    }
+  }
+});
+
+test('both trios belong to one author and any brother can scoop the other two in either order', () => {
+  for (const alternate of [0.05, 0.9]) {
+    const rolls = [0.75, alternate];
+    const trio = splitResult('fyodor-dostoevsky', () => rolls.shift()).map(id => ({ id }));
+    const stranger = { id: 'rabbit' };
+    for (const held of trio) {
+      assert.ok(isBrother(held.id) && canSplit(held, []));
+      assert.equal(wordIdentity(held.id), 'fyodor-dostoevsky');
+      const others = trio.filter(b => b !== held);
+      for (const [a, b] of [others, [...others].reverse()]) {
+        let contact = a;
+        const world = {
+          bodies: [...trio, stranger], grab: { body: held, x: 40, y: 20 },
+          touching: (source, target) => source === held && target === contact
+        };
+        const sweep = beginScoop(world, held);
+        assert.ok(!sweep(), 'a stationary tap does not start collecting');
+        world.grab.x += 20;
+        contact = b;
+        assert.ok(!sweep() && !sweep(), 'repeated contact with one sibling is insufficient');
+        contact = stranger;
+        assert.ok(!sweep());
+        contact = a;
+        assert.ok(sweep());
+        world.grab = { ...world.grab };
+        assert.ok(!sweep(), 'a new grip does not inherit previous contacts');
+        const next = beginScoop(world, held);
+        world.grab.y += 16;
+        assert.ok(!next());
+        world.bodies.splice(world.bodies.indexOf(a), 1);
+        contact = b;
+        assert.ok(!next(), 'a cycled-out sibling is no longer available');
+        assert.equal(beginScoop(world, held), undefined);
+      }
+    }
+  }
+});
+
+test('the brothers separate at the edge of a full portrait without merging', () => {
+  for (const count of [6, 8]) {
+    const world = portrait();
+    for (let i = 0; i < count - 3; i++) spawn(world, animals[i], 175 + i * 75, 160);
+    const ids = splitResult('fyodor-dostoevsky', () => 0.6);
+    const trio = ids.map(id => spawn(world, sprites.find(s => s.id === id), 17, 12));
+    separateTrio(world, trio);
+    assert.equal(world.bodies.length, count);
+    assert.deepEqual(reactionPairs(trio), []);
+    for (const b of trio) {
+      assert.ok(Math.hypot(b.vx, b.vy) > 140);
+      assert.ok(b.pts.every(([x, y]) => x >= 0 && y >= 0 && x <= world.width && y <= world.height));
+    }
+    world.step();
+    for (const a of trio) for (const b of trio) if (a !== b) assert.ok(!world.touching(a, b));
+  }
+});
+
+test('horns and halo merge back into Rushdie and either survivor can restore the pair', () => {
+  const ids = splitResult(rushdie);
+  assert.deepEqual(ids, ['rushdie-horns', 'rushdie-halo']);
+  for (const [first, second] of [ids, [...ids].reverse()]) {
+    const a = { id: first }, b = { id: second };
+    assert.equal(wordIdentity(first), rushdie);
+    assert.deepEqual(splitResult(first), [first, second]);
+    assert.ok(canSplit(a, []));
+    const pairs = reactionPairs([a, b]);
+    assert.equal(pairs.length, 1);
+    assert.equal(pairs[0].result, rushdie);
+    assert.ok(!canSplit(a, pairs) && !canSplit(b, pairs));
+  }
+});
 
 test('both flag interactions can change tiles without moving the pivot or collision hull', () => {
   const base = additions.find(s => s.id === 'serbia-flag');

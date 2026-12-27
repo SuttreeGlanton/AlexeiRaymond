@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createWorld, fitBody, makeBody } from '../src/lib/critter-physics.mjs';
 import { advanceMotion, chooseMotion, createBioMotion } from '../src/lib/bio-motion.mjs';
+import { coats, createRabbitHits, dove, pessoa, rabbit, rabbitPlan } from '../src/lib/bio-sprites.mjs';
 
 const sprites = ['critters', 'bio-sprites'].flatMap(file =>
   JSON.parse(readFileSync(new URL(`../src/data/${file}.json`, import.meta.url), 'utf8')));
@@ -32,12 +33,12 @@ test('the reflected artwork, pivot and hull agree and mass properties stay uncha
   }
 });
 
-test('only open-winged bees fly, and no action steers a new drop, throw or grab', () => {
+test('only the bees and dove fly, and no action steers a new drop, throw or grab', () => {
   for (const { id } of sprites) {
     const world = portrait(id);
     const b = world.bodies[0];
     const select = () => chooseMotion(world, () => 0);
-    assert.equal(select().kind === 'flight', ['bumblebee', 'honey-bee'].includes(id), id);
+    assert.equal(select().kind === 'flight', ['bumblebee', 'honey-bee', dove].includes(id), id);
     b.dropLeft = 0.2;
     assert.equal(select(), undefined);
     b.dropLeft = 0;
@@ -54,7 +55,7 @@ test('only open-winged bees fly, and no action steers a new drop, throw or grab'
 
 test('one brief motion rides on top of drift, leaving other sprites and release velocity alone', () => {
   for (const [id, roll, kind] of [
-    ['rabbit', 0, 'spin'], ['ladybug', 0.5, 'twitch'], ['fernando-pessoa', 0.9, 'bob'], ['honey-bee', 0.1, 'flight']
+    ['rabbit', 0, 'spin'], ['ladybug', 0.5, 'twitch'], [pessoa, 0.9, 'bob'], ['honey-bee', 0.1, 'flight'], [dove, 0.1, 'flight']
   ]) {
     const world = portrait(id, 'greyhound');
     const motion = chooseMotion(world, () => roll);
@@ -94,7 +95,7 @@ test('the shared timer sleeps offscreen and stops on a grab, removal or reduced 
     clearTimeout() { task = undefined; }
   };
   const start = () => { const fn = task; task = undefined; fn(); };
-  const motion = createBioMotion(world, () => wakes++, clock, () => 0);
+  const motion = createBioMotion(world, { wake: () => wakes++ }, clock, () => 0);
   motion.sync(true);
   motion.sync(true);
   start();
@@ -120,6 +121,128 @@ test('the shared timer sleeps offscreen and stops on a grab, removal or reduced 
   world.drift = false;
   motion.sync(true);
   assert.equal(task, undefined);
+});
+
+test('a lone Pessoa can split spontaneously, even after losing a moving twin', () => {
+  const world = portrait(pessoa, pessoa);
+  const [original, twin] = world.bodies;
+  twin.vx = 300;
+  assert.notEqual(chooseMotion(world, () => 0).kind, 'split');
+  world.bodies.pop();
+  assert.notEqual(chooseMotion(world, () => 0.75).kind, 'split');
+  let task;
+  const clock = { setTimeout(fn) { task = fn; return 1; } };
+  const motion = createBioMotion(world, {
+    split(body) {
+      assert.equal(body, original);
+      world.bodies.push(twin);
+    }
+  }, clock, () => 0);
+  motion.sync(true);
+  task();
+  assert.equal(world.bodies.length, 2);
+  assert.notEqual(chooseMotion(world, () => 0).kind, 'split');
+});
+
+test('Updike and Pessoa share first choice without crowd dilution or splitting a pair', () => {
+  const world = portrait('netherlands-flag', 'john-updike', pessoa, dove);
+  const roll = (...values) => chooseMotion(world, () => values.shift() ?? 0.9);
+  assert.equal(roll(0.749, 0).kind, 'flicker');
+  assert.equal(roll(0.749, 0.5).kind, 'split');
+  assert.equal(roll(0.75, 0).kind, 'flight');
+  assert.equal(roll(0.75).kind, 'bob');
+  world.bodies[1].dropLeft = 0.1;
+  assert.equal(roll(0.74).kind, 'split');
+  world.bodies.push({ id: pessoa, vx: 45, vy: 0 });
+  assert.equal(roll(0).kind, 'flight');
+  world.bodies[1].dropLeft = 0;
+  assert.equal(roll(0.74).kind, 'flicker');
+});
+
+test('an idle Rushdie can split only when no counterpart is present', () => {
+  for (const id of ['salman-rushdie', 'rushdie-horns', 'rushdie-halo']) {
+    assert.equal(chooseMotion(portrait(id), () => 0).kind, 'split');
+  }
+  const both = portrait('rushdie-horns', 'rushdie-halo');
+  both.bodies[0].spin = 1;
+  assert.notEqual(chooseMotion(both, () => 0).kind, 'split');
+});
+
+test('Updike flickers without becoming a live rabbit or blocking cancellation', () => {
+  const world = portrait('john-updike');
+  const [author] = world.bodies;
+  let task, animation;
+  const clock = {
+    setTimeout(fn) { assert.equal(task, undefined); task = fn; return 1; },
+    clearTimeout() { task = undefined; }
+  };
+  const motion = createBioMotion(world, {
+    flicker(body) {
+      assert.equal(body, author);
+      return animation = { cancel() { this.stopped = true; } };
+    }
+  }, clock, () => 0);
+  for (const end of ['finish', 'remove', 'hide']) {
+    motion.sync(true);
+    const fn = task;
+    task = undefined;
+    fn();
+    motion.step(motion.stepSize);
+    assert.equal(task, undefined);
+    assert.equal(author.id, 'john-updike');
+    assert.equal(rabbitPlan(world.bodies, 8).count, 0);
+    if (end === 'finish') animation.onfinish();
+    if (end === 'remove') motion.cancel(author);
+    if (end === 'hide') motion.sync(false);
+    assert.ok(animation.stopped);
+    assert.equal(!!task, end !== 'hide');
+  }
+});
+
+test('each colour source exists once and all single-colour animals, food and drinks are mapped', () => {
+  const ids = coats.flatMap(coat => coat.sources);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(new Set(coats.map(coat => coat.name)).size, coats.length);
+  for (const id of ids) assert.ok(sprites.some(s => s.id === id), id);
+  const animals = JSON.parse(readFileSync(new URL('../src/data/critters.json', import.meta.url)));
+  const foods = ['cuberdons', 'giandujotti', 'blinchiki', 'pilmeni', 'churchkhelas', 'tteokbokki', 'sake', 'soju', 'plum'];
+  for (const id of [...animals.map(a => a.id), 'ladybug', dove, ...foods]) {
+    assert.equal(ids.includes(id), ![rabbit, 'calico-cat'].includes(id), id);
+  }
+});
+
+test('only a thrown colour source paints the rabbit it hits, preserving both bodies', () => {
+  for (const [id, expected] of [
+    ['russian-blue', 'grey'], ['tuxedo-cat', 'black'], ['scotland-flag', 'blue'],
+    ['greyhound', 'grey'], ['rose-chafer', 'green'], ['praying-mantis', 'green'],
+    ['chameleon', 'green'], ['soju', 'green'], ['ladybug', 'red'], ['red-ant', 'red'],
+    ['churchkhelas', 'red'], ['tteokbokki', 'red'], ['honey-bee', 'yellow'], ['bumblebee', 'yellow'],
+    ['cuberdons', 'purple'], ['plum', 'purple'], ['gecko', 'blue'], ['horned-lizard', 'orange'],
+    ['orangutan', 'orange'], ['cocker-spaniel', 'orange'], ['chimp', 'black'], ['bull-terrier', 'white'],
+    ['snow-monkey', 'tan'], ['pilmeni', 'tan'], ['hedgehog', 'brown'], ['giandujotti', 'brown'],
+    ['blinchiki', 'yellow'], [dove, 'white'], ['sake', 'white'], ['japan-flag', 'white'],
+    ['south-korea-flag', 'white'], ['sweden-flag', 'blue'], ['bosnia-and-herzegovina-flag', 'blue'],
+    ['ussr-flag', undefined], ['russia-flag', undefined], ['calico-cat', undefined],
+    ['john-updike', undefined], ['william-carlos-williams', undefined]
+  ]) {
+    for (const thrown of [true, false]) {
+      const world = portrait(id, rabbit, rabbit);
+      const [source, target, other] = world.bodies;
+      const painted = new Map();
+      const hits = createRabbitHits(world, (body, i) => painted.set(body, coats[i].name));
+      source.vx = 610;
+      if (thrown) hits.arm(source);
+      for (let i = 0; i < 90; i++) {
+        world.step();
+        hits.step();
+      }
+      assert.ok(target.x > 340, 'collision transferred momentum');
+      assert.equal(painted.get(target), thrown ? expected : undefined, id);
+      assert.equal(painted.has(other), false);
+      assert.deepEqual(world.bodies, [source, target, other]);
+      assert.equal(rabbitPlan(world.bodies, 6).count, 2);
+    }
+  }
 });
 
 test('a moving bee yields to an impact instead of pushing through the other sprite', () => {

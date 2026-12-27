@@ -481,3 +481,25 @@ export function separatePair(world, a, b, mirror = false) {
   a.spin = -1.6 * side;
   b.spin = 1.6 * side;
 }
+
+// Aim for three corners of a small triangle, then launch outwards from the
+// actual openings. This also works beside the text and in a crowded corner.
+export function separateTrio(world, trio) {
+  const reach = Math.max(...trio.map(b => b.radius));
+  const space = 2 * reach + MARGIN;
+  const x = clamp(trio[0].x, reach + space / 2, world.width - reach - space / 2);
+  const y = clamp(trio[0].y, reach + 0.6 * space, world.height - reach - 0.3 * space);
+  trio.forEach((body, i) => {
+    body.dropLeft = 0;
+    body.angle = 0;
+    placeOpen(world, body, x + (i - 1) * space / 2, y + (i === 1 ? -0.6 : 0.3) * space);
+  });
+  const cx = trio.reduce((sum, b) => sum + b.x, 0) / 3;
+  const cy = trio.reduce((sum, b) => sum + b.y, 0) / 3;
+  for (const body of trio) {
+    const direction = Math.atan2(body.y - cy, body.x - cx);
+    body.vx = 145 * Math.cos(direction);
+    body.vy = 145 * Math.sin(direction);
+    body.spin = 1.6 * Math.cos(direction);
+  }
+}

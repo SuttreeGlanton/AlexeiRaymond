@@ -1,14 +1,28 @@
-// One clock for the whole portrait. Only the two bees have open wings.
-const flies = b => b.id === 'honey-bee' || b.id === 'bumblebee';
+import { dove, pessoa, rushdie, wordIdentity } from './bio-sprites.mjs';
+
+// One clock for the whole portrait, including the authors' occasional tricks.
+const flies = b => b.id === 'honey-bee' || b.id === 'bumblebee' || b.id === dove;
 const turn = 2 * Math.PI;
 
 export function chooseMotion(world, random = Math.random) {
   if (!world.drift || world.grab) return;
   const idle = world.bodies.filter(b => !b.dropLeft && !b.spin && Math.hypot(b.vx, b.vy) <= 3);
   if (!idle.length) return;
-  const bees = idle.filter(flies);
-  const flight = bees.length > 0 && random() < 0.3;
-  const pool = flight ? bees : idle;
+  // Give the authors one shared chance, independent of how many other tiles
+  // are on screen. A moving or falling twin still rules out another split.
+  const alone = b => !world.bodies.some(other => other !== b && wordIdentity(other.id) === wordIdentity(b.id));
+  const authors = idle.filter(b => b.id === 'john-updike' || (b.id === pessoa && alone(b)));
+  if (authors.length && random() < 0.75) {
+    const body = authors[Math.floor(random() * authors.length)];
+    return { body, kind: body.id === pessoa ? 'split' : 'flicker' };
+  }
+  const flyers = idle.filter(flies);
+  const flight = flyers.length > 0 && random() < 0.3;
+  if (!flight && !authors.length && random() < 0.3) {
+    const body = idle.find(b => wordIdentity(b.id) === rushdie && alone(b));
+    if (body) return { body, kind: 'split' };
+  }
+  const pool = flight ? flyers : idle;
   const body = pool[Math.floor(random() * pool.length)];
   const kind = flight ? 'flight' : ['spin', 'twitch', 'bob'][Math.floor(random() * 3)];
   const duration = flight ? 3.4 + random() : { spin: 3.2, twitch: 1, bob: 2.2 }[kind];
@@ -46,7 +60,7 @@ export function advanceMotion(m, dt) {
   }
 }
 
-export function createBioMotion(world, wake, clock = globalThis, random = Math.random) {
+export function createBioMotion(world, { wake, split, flicker }, clock = globalThis, random = Math.random) {
   let enabled = false;
   let timer, current;
 
@@ -55,8 +69,17 @@ export function createBioMotion(world, wake, clock = globalThis, random = Math.r
     timer = clock.setTimeout(() => {
       timer = undefined;
       current = chooseMotion(world, random);
-      if (current) wake();
-      else schedule();
+      if (!current) return schedule();
+      const { body, kind } = current;
+      if (kind === 'split') {
+        current = undefined;
+        split(body);
+        schedule();
+      } else if (kind === 'flicker') {
+        // Keep the clock occupied, but let the browser handle the tile changes.
+        const animation = current.animation = flicker(body);
+        animation.onfinish = () => cancel(body);
+      } else wake();
     }, 5000 + random() * 7000);
   }
 
@@ -65,19 +88,21 @@ export function createBioMotion(world, wake, clock = globalThis, random = Math.r
     if (enabled) schedule();
     else {
       if (timer !== undefined) clock.clearTimeout(timer);
+      current?.animation?.cancel();
       timer = current = undefined;
     }
   }
 
   function cancel(body) {
     if (current && current.body === body) {
+      current.animation?.cancel();
       current = undefined;
       schedule();
     }
   }
 
   function step(dt) {
-    if (!current) return world.step(dt);
+    if (!current || current.animation) return world.step(dt);
     advanceMotion(current, dt);
     const moving = world.step(dt, current);
     if (current.hit || current.elapsed >= current.duration) cancel(current.body);
@@ -87,7 +112,7 @@ export function createBioMotion(world, wake, clock = globalThis, random = Math.r
   return {
     sync, cancel, step,
     get stepSize() {
-      return current ? Math.min(world.stepSize, 1 / 60) : world.stepSize;
+      return current && !current.animation ? Math.min(world.stepSize, 1 / 60) : world.stepSize;
     }
   };
 }

@@ -11,6 +11,8 @@ import SocialIcon from '../components/SocialIcon.astro';
 import { site, socialLinks, authorProfileUrls } from '../lib/data';
 import { absoluteSiteUrl, withBase } from '../lib/paths';
 import { wideImageSize } from '../lib/image-assets';
+import { rabbitStrip } from '../lib/rabbit-coats.mjs';
+import { coats } from '../lib/bio-sprites.mjs';
 import BioLove from '../components/BioLove.astro';
 import '../styles/browse-typography.css';
 
@@ -105,7 +107,7 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
       )}
 
     </section>
-    <div class="portrait-critters">
+    <div class="portrait-critters" style={{ '--rabbit-strip': await rabbitStrip(), '--coat-count': coats.length }}>
       <!-- Cool the heteronym's coat and hat while keeping the skin tones warm. -->
       <svg width="0" height="0" aria-hidden="true" focusable="false">
         <defs>
@@ -265,8 +267,15 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     background: transparent;
   }
 
+  .portrait-critters :global(.bio-echo) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
   /* Keep the full sheet off the button that receives pointer events. */
-  .portrait-critters :global(.bio-sprite)::before {
+  .portrait-critters :global(.bio-sprite)::before,
+  .portrait-critters :global(.bio-echo)::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -278,8 +287,33 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     image-rendering: pixelated;
   }
 
-  .portrait-critters :global(.bio-sprite.mirrored)::before {
+  .portrait-critters :global(.mirrored)::before,
+  .portrait-critters :global(.mirrored.tinted)::after {
     transform: scaleX(-1);
+  }
+
+  /* Tint the right lens in the portrait's own pixel grid. The horns and halo
+     tiles leave three extra source pixels above the same face. */
+  .portrait-critters :global(.bio-sprite.tinted)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(#a77c77 0 0) 22px 24px / 4px 2px,
+      linear-gradient(#48212b 0 0) 22px 24px / 10px 2px,
+      linear-gradient(#260f1b 0 0) 20px 26px / 14px 4px,
+      linear-gradient(#391521 0 0) 22px 30px / 10px 2px;
+    background-repeat: no-repeat;
+  }
+
+  .portrait-critters :global(.tinted.adorned)::after {
+    translate: 0 6px;
+  }
+
+  .portrait-critters :global(.bio-sprite[data-coat])::before {
+    background-image: var(--rabbit-strip);
+    background-size: calc(100% * var(--coat-count)) auto;
   }
 
   .portrait-critters :global(.bio-sprite.heteronym)::before {
