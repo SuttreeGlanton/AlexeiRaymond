@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { canSplit, pessoa, rabbitPlan, reactionPairs } from '../src/lib/bio-sprites.mjs';
+import { canSplit, pessoa, rabbitPlan, reactionPairs, wordGroup } from '../src/lib/bio-sprites.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
 
 const animals = JSON.parse(readFileSync(new URL('../src/data/critters.json', import.meta.url), 'utf8'));
@@ -35,6 +35,22 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   assert.equal(additions.find(s => s.group === 'Disco Elysium').name, 'Harry Du Bois');
   assert.equal(additions.find(s => s.group === 'the Middle East.').name, 'Dove with an olive branch');
   assert.ok(site.bio.includes('giandujotti') && site.bioLoves.includes('giandujotti'));
+});
+
+test('rabbits and John Updike swap on the lowest tenth of word rolls in either direction', () => {
+  const updike = sprites.find(s => s.id === 'john-updike').group;
+  const rabbits = sprites.find(s => s.id === 'rabbit').group;
+  for (const [word, surprise] of [[rabbits, updike], [updike, rabbits]]) {
+    assert.equal(wordGroup(word, () => 0), surprise);
+    assert.equal(wordGroup(word, () => 0.099999), surprise);
+    assert.equal(wordGroup(word, () => 0.1), word);
+    assert.equal(wordGroup(word, () => 0.999999), word);
+  }
+  for (const { group } of sprites) {
+    if (group && group !== updike && group !== rabbits) {
+      assert.equal(wordGroup(group, () => assert.fail('unexpected roll for ' + group)), group);
+    }
+  }
 });
 
 test('love doubles rabbits to capacity, replacing only other sprites and respecting a live drag', () => {

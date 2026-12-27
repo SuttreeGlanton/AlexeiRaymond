@@ -31,7 +31,7 @@ function enhance(copy: HTMLElement, layer: HTMLElement, photo: HTMLElement) {
     for (const word of loveWords) enable(word, active);
   }
 
-  async function activate(value: string | null) {
+  async function activate(value: string | null, source: 'word' | 'intro') {
     if (!value) return;
     try {
       pending ??= import('./portrait-critters').then(({ mount }) => mount(layer, photo, rabbitChanged));
@@ -40,7 +40,7 @@ function enhance(copy: HTMLElement, layer: HTMLElement, photo: HTMLElement) {
       pending = undefined;
       return;
     }
-    portrait.add(value);
+    portrait.add(value, source);
   }
 
   function bind(word: HTMLElement, action: () => void) {
@@ -55,7 +55,7 @@ function enhance(copy: HTMLElement, layer: HTMLElement, photo: HTMLElement) {
   }
 
   // Each visit gets one introduction. An earlier manual rabbit counts.
-  const intro = window.setTimeout(() => void activate('rabbits'), 1500);
+  const intro = window.setTimeout(() => void activate('rabbits', 'intro'), 1500);
   for (const word of loveWords) bind(word, () => portrait?.multiplyRabbits());
   for (const word of copy.querySelectorAll<HTMLElement>('[data-heartbeat-location], [data-heartbeat-love], [data-inspiration-name]')) {
     enable(word, true);
@@ -63,7 +63,7 @@ function enhance(copy: HTMLElement, layer: HTMLElement, photo: HTMLElement) {
       // Capture before the lazy import. A beat can change the word in flight.
       const value = word.textContent;
       if (value === 'rabbits') window.clearTimeout(intro);
-      void activate(value);
+      void activate(value, 'word');
     });
   }
 

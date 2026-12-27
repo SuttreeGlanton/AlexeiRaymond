@@ -3,6 +3,12 @@ export const yugoslavia = 'yugoslavia-flag', russia = 'russia-flag', ussr = 'uss
 export const rabbit = 'rabbit';
 export const pessoa = 'fernando-pessoa';
 
+export function wordGroup(word, random = Math.random) {
+  if (word !== 'rabbits' && word !== 'John Updike') return word;
+  if (random() >= 0.1) return word;
+  return word === 'rabbits' ? 'John Updike' : 'rabbits';
+}
+
 const reactions = [
   [serbia, bosnia, yugoslavia],
   [russia, 'uzbekistan-flag', ussr],

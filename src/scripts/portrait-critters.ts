@@ -1,7 +1,7 @@
 import animals from '../data/critters.json';
 import additions from '../data/bio-sprites.json';
 import atlas from '../assets/page-visuals/Objects of Love.png?url';
-import { bosnia, canSplit, pessoa, rabbit, rabbitPlan, reactionPairs, russia, serbia, ussr, yugoslavia } from '../lib/bio-sprites.mjs';
+import { bosnia, canSplit, pessoa, rabbit, rabbitPlan, reactionPairs, russia, serbia, ussr, wordGroup, yugoslavia } from '../lib/bio-sprites.mjs';
 import { createBioMotion } from '../lib/bio-motion.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, SPEED_MAX, textWalls } from '../lib/critter-physics.mjs';
 import { clamp } from '../lib/motion';
@@ -341,14 +341,19 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   const next = new Map<string, number>();
 
-  function add(group: string) {
+  function add(value: string, source: 'word' | 'intro') {
+    const group = source === 'word' ? wordGroup(value) : value;
+    const swapped = group !== value;
     const options = rotation.filter((item) => item.group === group);
     if (!options.length) return;
     const start = next.get(group) ?? Math.floor(Math.random() * options.length);
     const sprite = [...options.slice(start), ...options.slice(0, start)]
-      .find((item) => !world.bodies.some((body) => body.id === item.id || (item.id === russia && body.id === ussr)));
+      .find((item) => swapped || !world.bodies.some((body) => body.id === item.id || (item.id === russia && body.id === ussr)));
     if (!sprite) return;
-    const outgoing = slots.length >= capacity() ? oldest(sprite.id.endsWith('-flag')) : -1;
+    // A surprise rabbit can join the opening rabbit. Re-drop Updike instead of cloning him.
+    const existing = swapped && sprite.id !== rabbit ? world.bodies.find(b => b.id === sprite.id) : undefined;
+    if (existing && existing === world.grab?.body) return;
+    const outgoing = existing?.index ?? (slots.length >= capacity() ? oldest(sprite.id.endsWith('-flag')) : -1);
     // The merged tile represents both countries until it splits or cycles out.
     if ((sprite.id === serbia || sprite.id === bosnia) &&
       world.bodies.some(b => b.id === yugoslavia && b.index !== outgoing)) return;
