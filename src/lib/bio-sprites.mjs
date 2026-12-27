@@ -31,6 +31,41 @@ export function wordGroup(word, random = Math.random) {
   return word === 'rabbits' ? 'John Updike' : 'rabbits';
 }
 
+// Shrinking the portrait, splitting a tile and adding an ordinary word all
+// protect a live drag and the merged flag. A new flag may replace the latter.
+/** @param {{ preserve?: { id: string }, allowMerged?: boolean }} [options] */
+export function oldestRemovable(bodies, held, options = {}) {
+  const { preserve, allowMerged } = options;
+  return bodies.findIndex(b => b !== preserve && b !== held && (allowMerged || b.id !== yugoslavia));
+}
+
+// Keep the rotation cursor per portrait. Only a successful drop consumes a turn.
+export function createWordRotation(sheet) {
+  const rotation = sheet.filter(item => item.group);
+  const next = new Map();
+
+  return function choose(value, source, bodies, limit, held, random = Math.random) {
+    const group = source === 'word' ? wordGroup(value, random) : value;
+    const swapped = group !== value;
+    const options = rotation.filter((item) => item.group === group);
+    if (!options.length) return;
+    const start = next.get(group) ?? Math.floor(random() * options.length);
+    const sprite = [...options.slice(start), ...options.slice(0, start)]
+      .find((item) => swapped || !bodies.some((body) => wordIdentity(body.id) === item.id));
+    if (!sprite) return;
+    // A surprise rabbit can join the opening rabbit. Re-drop Updike instead of cloning him.
+    const existing = swapped && sprite.id !== rabbit ? bodies.find(b => b.id === sprite.id) : undefined;
+    if (existing && existing === held) return;
+    const outgoing = existing?.index ?? (bodies.length < limit ? -1 :
+      oldestRemovable(bodies, held, { allowMerged: sprite.id.endsWith('-flag') }));
+    // The merged tile represents both countries until it splits or cycles out.
+    if ((sprite.id === serbia || sprite.id === bosnia) &&
+      bodies.some(b => b.id === yugoslavia && b.index !== outgoing)) return;
+    next.set(group, (options.indexOf(sprite) + 1) % options.length);
+    return { sprite, outgoing };
+  };
+}
+
 const reactions = [
   [serbia, bosnia, yugoslavia],
   [russia, 'uzbekistan-flag', ussr],
