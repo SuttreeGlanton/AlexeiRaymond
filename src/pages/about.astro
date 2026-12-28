@@ -197,10 +197,12 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
   }
   .about-copy .biography { margin-top: var(--page-heading-gap); }
 
-  /* Repeated taps on the rotating words shouldn't select the surrounding bio. */
+  /* Keep the surrounding text and punctuation out of repeated taps. */
   #about-title,
   .about-copy .biography,
-  .about-copy .biography :global(*) {
+  .about-copy .biography :global(*),
+  .about-copy .about-inspiration,
+  .about-copy .about-inspiration :global(*) {
     -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
