@@ -7,9 +7,10 @@ import { createWordRotation, oldestRemovable, wordIdentity } from '../src/lib/bi
 const sheet = [...animals, ...additions];
 const roster = (...ids) => ids.map((id, index) => ({ id, index }));
 
-test('each word cycles through its own tiles once before repeating, without the interaction-only tiles', () => {
+test('cycling words visit their own tiles once before repeating, without the interaction-only tiles', () => {
   const choose = createWordRotation(sheet);
   for (const group of new Set(sheet.map(item => item.group).filter(Boolean))) {
+    if (group === 'Uzbekistan.') continue;
     const options = sheet.filter(item => item.group === group);
     const pick = () => choose(group, 'word', [], 8, undefined, () => 0.5).sprite;
     const round = options.map(pick);
@@ -17,6 +18,30 @@ test('each word cycles through its own tiles once before repeating, without the 
     assert.equal(pick(), round[0], group);
   }
   assert.equal(choose(null, 'word', [], 8), undefined);
+});
+
+test('Uzbekistan draws independently on every click and reuses its place unless held', () => {
+  const choose = createWordRotation(sheet);
+  const modern = 'uzbekistan-flag', historic = 'uzbek-ssr-flag';
+  const group = 'Uzbekistan.';
+  assert.deepEqual(sheet.filter(s => s.group === group).map(s => s.id), [modern, historic]);
+  for (const limit of [6, 8]) {
+    const bodies = roster('rabbit');
+    const pick = (roll, held) => choose(group, 'word', bodies, limit, held, () => roll);
+    const first = pick(0);
+    assert.equal(first.sprite.id, modern);
+    assert.equal(first.outgoing, -1);
+    bodies.push({ ...first.sprite, index: 1 });
+    for (const [roll, id] of [[0.499999, modern], [0.5, historic], [0.999999, historic], [0, modern]]) {
+      const plan = pick(roll);
+      assert.equal(plan.sprite.id, id);
+      assert.equal(plan.outgoing, 1);
+      bodies[1] = { ...plan.sprite, index: 1 };
+    }
+    while (bodies.length < limit) bodies.push({ id: 'rabbit', index: bodies.length });
+    assert.equal(pick(0.5).outgoing, 1);
+    assert.equal(pick(0.5, bodies[1]), undefined);
+  }
 });
 
 test('occupied tiles are skipped without losing the next turn or sharing it between portraits', () => {

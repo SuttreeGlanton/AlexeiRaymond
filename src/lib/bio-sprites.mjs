@@ -51,19 +51,22 @@ export function createWordRotation(sheet) {
     const swapped = group !== value;
     const options = rotation.filter((item) => item.group === group);
     if (!options.length) return;
+    // Both eras share one place. Draw afresh even when the last flag is still on screen.
+    const reroll = group === 'Uzbekistan.';
     const start = next.get(group) ?? Math.floor(random() * options.length);
-    const sprite = [...options.slice(start), ...options.slice(0, start)]
+    const sprite = reroll ? options[start] : [...options.slice(start), ...options.slice(0, start)]
       .find((item) => swapped || !bodies.some((body) => wordIdentity(body.id) === item.id));
     if (!sprite) return;
     // A surprise rabbit can join the opening rabbit. Re-drop Updike instead of cloning him.
-    const existing = swapped && sprite.id !== rabbit ? bodies.find(b => b.id === sprite.id) : undefined;
+    const existing = reroll ? bodies.find(b => b.group === group) :
+      swapped && sprite.id !== rabbit ? bodies.find(b => b.id === sprite.id) : undefined;
     if (existing && existing === held) return;
     const outgoing = existing?.index ?? (bodies.length < limit ? -1 :
       oldestRemovable(bodies, held, { allowMerged: sprite.id.endsWith('-flag') }));
     // The merged tile represents both countries until it splits or cycles out.
     if ((sprite.id === serbia || sprite.id === bosnia) &&
       bodies.some(b => b.id === yugoslavia && b.index !== outgoing)) return;
-    next.set(group, (options.indexOf(sprite) + 1) % options.length);
+    if (!reroll) next.set(group, (options.indexOf(sprite) + 1) % options.length);
     return { sprite, outgoing };
   };
 }
@@ -71,6 +74,7 @@ export function createWordRotation(sheet) {
 const reactions = [
   [serbia, bosnia, yugoslavia],
   [russia, 'uzbekistan-flag', ussr],
+  [russia, 'uzbek-ssr-flag', ussr],
   [russia, 'us-flag', dove],
   [pessoa, pessoa, pessoa],
   [horns, halo, rushdie],

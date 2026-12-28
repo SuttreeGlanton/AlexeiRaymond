@@ -19,7 +19,7 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 79);
+  assert.equal(sprites.length, 80);
   for (const id of ['ladybug', 'honey-bee', 'bumblebee']) {
     assert.equal(sprites.find(s => s.id === id)?.group, 'insects');
   }
@@ -81,13 +81,14 @@ test('love doubles rabbits to capacity, replacing only other sprites and respect
   }
 });
 
-test('only the three matching flag pairs react, independent of spawn order', () => {
-  const ids = ['russia-flag', 'us-flag', 'uzbekistan-flag', 'serbia-flag', 'bosnia-and-herzegovina-flag', 'italy-flag'];
+test('only the matching flag pairs react, independent of spawn order', () => {
+  const ids = ['russia-flag', 'us-flag', 'uzbekistan-flag', 'uzbek-ssr-flag', 'serbia-flag', 'bosnia-and-herzegovina-flag', 'italy-flag'];
   const bodies = ids.map(id => additions.find(sprite => sprite.id === id));
   for (const order of [bodies, [...bodies].reverse()]) {
     assert.deepEqual(reactionPairs(order).map(({ a, b, result }) => [a.id, b.id, result]), [
       ['serbia-flag', 'bosnia-and-herzegovina-flag', 'yugoslavia-flag'],
       ['russia-flag', 'uzbekistan-flag', 'ussr-flag'],
+      ['russia-flag', 'uzbek-ssr-flag', 'ussr-flag'],
       ['russia-flag', 'us-flag', 'dove-with-an-olive-branch'],
     ]);
   }
@@ -233,7 +234,7 @@ test('horns and halo merge back into Rushdie and either survivor can restore the
 
 test('both flag interactions can change tiles without moving the pivot or collision hull', () => {
   const base = additions.find(s => s.id === 'serbia-flag');
-  for (const id of ['bosnia-and-herzegovina-flag', 'yugoslavia-flag', 'russia-flag', 'ussr-flag']) {
+  for (const id of ['bosnia-and-herzegovina-flag', 'yugoslavia-flag', 'russia-flag', 'ussr-flag', 'uzbekistan-flag', 'uzbek-ssr-flag']) {
     const sprite = additions.find(s => s.id === id);
     assert.deepEqual(sprite.center, base.center);
     assert.deepEqual(sprite.shape, base.shape);
