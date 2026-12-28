@@ -82,25 +82,10 @@
 
 .portrait-critters .donne-rays {
   position: absolute;
-  inset: 0;
+  left: 0;
+  bottom: 0;
+  max-width: none;
+  transform-origin: 30px bottom;
+  image-rendering: pixelated;
   pointer-events: none;
-}
-
-.portrait-critters .donne-rays::before,
-.portrait-critters .donne-rays::after {
-  content: '';
-  position: absolute;
-  top: 19px;
-  left: 32px;
-  width: var(--reach);
-  height: 16px;
-  background: url('../assets/page-visuals/donne-thread.svg') repeat-x;
-  transform: rotate(-16deg);
-  transform-origin: left center;
-}
-
-/* Start at the other pupil, half a turn ahead on the same curve. */
-.portrait-critters .donne-rays::after {
-  left: 41px;
-  background-position-x: -60px;
 }
