@@ -1,37 +1,34 @@
 import type { createWorld } from '../lib/critter-physics.mjs';
+import { fireBeams } from '../lib/donne-beams.mjs';
 import { startWave } from './otto-wave';
 import { attachScarf } from './strand-scarf';
 import type { Slot } from './portrait-tiles';
 
 type Body = Slot['body'];
 
-// Draw the slope and the twist together on the portrait's 30px grid.
-// The eye pixels are (16, 13) and (20, 13), measured from the unflipped tile.
-function eyeBeams(reach: number) {
+// Like the sun, use stepped bands and a sparse outer edge. Paint by
+// distance to the nearer strand so the halo never doubles at a crossing.
+function eyeBeams({ columns, width, height }: ReturnType<typeof fireBeams>) {
   const rays = document.createElement('canvas');
-  const angle = 16 * Math.PI / 180;
-  const slope = Math.tan(angle);
-  const period = 60 * Math.cos(angle);
-  rays.width = 20 + Math.ceil(reach / 2);
-  rays.height = 30 + Math.ceil(rays.width * slope);
-  rays.style.width = rays.width * 2 + 'px';
-  rays.style.height = rays.height * 2 + 'px';
+  rays.width = width;
+  rays.height = height;
+  rays.style.width = width * 2 + 'px';
+  rays.style.height = height * 2 + 'px';
 
   const ctx = rays.getContext('2d')!;
-  const eye = rays.height - 30 + 13;
-  for (let x = 16; x < rays.width; x++) {
-    const phase = (x - 16) * 2 * Math.PI / period;
-    const mid = eye - (x - 16) * slope;
-    const offset = 2.5 * Math.sin(phase);
-    const a = Math.round(mid - offset);
-    const b = Math.round(mid + offset);
-    // Alternate the foreground strand and keep each crossing one pixel thick.
-    const front = Math.cos(phase) >= 0;
-    ctx.fillStyle = front || a === b ? '#ff3948' : '#d80d2b';
-    ctx.fillRect(x, a, 1, 1);
-    if (x < 20 || a === b) continue;
-    ctx.fillStyle = front ? '#d80d2b' : '#ff3948';
-    ctx.fillRect(x, b, 1, 1);
+  for (const { x, a, b, front } of columns) {
+    const bright = front ? a : b;
+    for (let y = Math.min(a, b) - 2; y <= Math.max(a, b) + 2; y++) {
+      const distance = Math.min(Math.abs(y - a), Math.abs(y - b));
+      if (distance === 0) {
+        ctx.fillStyle = y === bright ? '#ff3948' : '#d80d2b';
+      } else if (distance === 1) {
+        ctx.fillStyle = '#ff263933';
+      } else if (distance === 2 && (x + y) % 2 === 0) {
+        ctx.fillStyle = '#ff182c15';
+      } else continue;
+      ctx.fillRect(x, height - 30 + y, 1, 1);
+    }
   }
   return rays;
 }
@@ -81,7 +78,7 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
 
   function fire({ node, body }: Slot) {
     shot?.remove();
-    const rays = shot = eyeBeams(Math.hypot(layer.clientWidth, layer.clientHeight) / body.scale);
+    const rays = shot = eyeBeams(fireBeams(world, body));
     rays.className = 'donne-rays';
     rays.setAttribute('aria-hidden', 'true');
     node.append(rays);
