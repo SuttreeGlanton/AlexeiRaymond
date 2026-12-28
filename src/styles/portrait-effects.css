@@ -1,18 +1,30 @@
 /* Decoration only. The original button remains the sole pointer target. */
-.portrait-critters .sunlit::after {
+.portrait-critters .bio-sprite.morphing::before { visibility: hidden; }
+
+.portrait-critters .tile-warp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.portrait-critters :is(.sunlit, .afterglow)::after {
   content: '';
   pointer-events: none;
   position: absolute;
   z-index: -1;
   inset: -18px;
+  opacity: var(--sun-light, 1);
   background: var(--sun-glow) 0 0 / auto 100% no-repeat;
   image-rendering: pixelated;
 }
 
-.portrait-critters .sunlit.mirrored::after { transform: scaleX(-1); }
+.portrait-critters :is(.sunlit, .afterglow).mirrored::after { transform: scaleX(-1); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .portrait-critters .sunlit::after {
+  .portrait-critters :is(.sunlit, .afterglow)::after {
     animation: sun-embers 1.5s steps(var(--glow-frames), jump-none) infinite;
   }
 }

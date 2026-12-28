@@ -1,7 +1,8 @@
 import animals from '../data/critters.json';
 import additions from '../data/bio-sprites.json';
 import atlas from '../assets/page-visuals/Objects of Love.png?url';
-import { coats, rabbit, rushdie, wordIdentity } from '../lib/bio-sprites.mjs';
+import { coats, rushdie, wordIdentity } from '../lib/bio-sprites.mjs';
+import { splitMs } from '../lib/tile-morph.mjs';
 import type { makeBody } from '../lib/critter-physics.mjs';
 
 const size = 60;
@@ -9,7 +10,7 @@ const reunionMs = 270;
 export const sheet = [...animals, ...additions];
 export type Sprite = typeof sheet[number];
 type Body = ReturnType<typeof makeBody>;
-export type Slot = { node: HTMLButtonElement; body: Body; reunion?: Animation; flipped?: boolean };
+export type Slot = { node: HTMLButtonElement; body: Body; tile: Sprite; flipped?: boolean };
 
 export function spriteFor(id: string) {
   return sheet.find(item => item.id === id)!;
@@ -21,6 +22,7 @@ export async function loadTiles(layer: HTMLElement) {
   art.src = atlas;
   await art.decode();
   layer.style.setProperty('--bio-sprite-sheet', `url("${atlas}")`);
+  return art;
 }
 
 function tilePosition(sprite: Sprite) {
@@ -47,21 +49,18 @@ export function swoop(slot: Slot, other: Slot) {
   const angle = Math.atan2(Math.sin(difference), Math.cos(difference));
   const pose = (u: number, v: number, turn: number, scale: number) =>
     `translate(${target.cx - sibling.cx + u}px, ${target.cy - sibling.cy + v}px) rotate(${turn}rad) scale(${scale})`;
-  echo.animate([
+  const flight = echo.animate([
     { transform: pose(x, y, angle, 1) },
     { transform: pose(0.52 * x - 0.12 * y, 0.52 * y + 0.12 * x, angle / 2, 0.86), offset: 0.6, opacity: 1 },
     { transform: pose(0, 0, 0, 0.38), opacity: 0 }
   ], { duration: reunionMs, easing: 'ease-in', fill: 'forwards' });
+  flight.onfinish = () => echo.remove();
 }
 
 export function setTile(slot: Slot, sprite: Sprite) {
   const { body } = slot;
   // A quick repeat may split Dostoevsky before the previous swoop ends.
-  if (slot.reunion) {
-    slot.reunion.cancel();
-    slot.reunion = undefined;
-    slot.node.replaceChildren();
-  }
+  if (slot.node.childElementCount) slot.node.querySelectorAll('.bio-echo').forEach(echo => echo.remove());
   // A merge may retain the blue portrait's button during a drag.
   slot.node.classList.remove('heteronym');
   slot.node.classList.toggle('mirrored', body.mirrored);
@@ -74,6 +73,7 @@ export function setTile(slot: Slot, sprite: Sprite) {
 }
 
 export function paintTile(slot: Slot, sprite: Sprite) {
+  slot.tile = sprite;
   slot.node.style.backgroundPosition = tilePosition(sprite);
   slot.node.setAttribute('aria-label', 'Toss ' + sprite.name);
 }
@@ -93,29 +93,8 @@ export function paintRabbit(node: HTMLButtonElement, column: number) {
   node.setAttribute('aria-label', `Toss ${colour} rabbit`);
 }
 
-export function flicker(node: HTMLButtonElement) {
-  const portrait = node.style.backgroundPosition;
-  const bunny = tilePosition(spriteFor(rabbit));
-  // Stepped frames never scroll past other tiles. The underlying button and
-  // physical body stay Updike even while the rabbit is visible.
-  return node.animate([0, 0.08, 0.21, 0.33, 0.51, 0.71, 0.82, 1].map((offset, i) => ({
-    offset, backgroundPosition: i % 2 && offset < 1 ? bunny : portrait, easing: 'step-end'
-  })), { duration: 1500 });
-}
-
-export function finishReunion(slot: Slot, from: string) {
-  const animation = slot.reunion = slot.node.animate([
-    { backgroundPosition: from }, { backgroundPosition: slot.node.style.backgroundPosition }
-  ], { duration: reunionMs, easing: 'step-end' });
-  animation.onfinish = () => {
-    if (slot.reunion !== animation) return;
-    slot.node.replaceChildren();
-    slot.reunion = undefined;
-  };
-}
-
 export function animateSplit(node: HTMLButtonElement, dx: number, dy: number) {
   node.animate([
     { translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }
-  ], { duration: 140, easing: 'ease-out' });
+  ], { duration: node.classList.contains('morphing') ? splitMs : 140, easing: 'ease-out' });
 }

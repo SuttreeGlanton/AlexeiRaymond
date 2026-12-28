@@ -5,9 +5,10 @@ import {
 import { createBioMotion } from '../lib/bio-motion.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, separateTrio, textWalls } from '../lib/critter-physics.mjs';
 import { createPortraitEffects } from './portrait-effects';
+import { createMorphs } from './portrait-morph';
 import { createPortraitInput } from './portrait-input';
 import {
-  animateSplit, finishReunion, flicker, loadTiles, markHeteronym, paintRabbit, paintTile, setTile, sheet, spriteFor, swoop,
+  animateSplit, loadTiles, markHeteronym, paintRabbit, paintTile, setTile, sheet, spriteFor, swoop,
   type Slot, type Sprite
 } from './portrait-tiles';
 
@@ -46,14 +47,18 @@ function measureWords(copy: HTMLElement, frame: DOMRect) {
 }
 
 export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChange: (active: boolean) => void) {
-  await loadTiles(layer);
+  const art = await loadTiles(layer);
   const world = createWorld();
   const slots: Slot[] = [];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const effects = createPortraitEffects(layer, reduced, world);
+  const morphs = createMorphs(art, reduced);
   const choose = createWordRotation(sheet);
   const motion = createBioMotion(world, {
-    wake, split, flicker: (body: Body) => flicker(slots[body.index]!.node)
+    wake, split, flicker(body: Body) {
+      wake();
+      return morphs.flicker(slots[body.index]!);
+    }
   });
   const hits = createRabbitHits(world, (body: Body, column: number) => paintRabbit(slots[body.index]!.node, column));
   const input = createPortraitInput(layer, world, {
@@ -101,16 +106,13 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   function reunite(keep: Body) {
     const slot = slots[keep.index]!;
-    const from = slot.node.style.backgroundPosition;
     const others = world.bodies.filter(b => b !== keep && isBrother(b.id));
-    transformBody(keep, dostoevsky);
+    transformBody(keep, dostoevsky, others.length ? 'reunion' : 'swap');
     for (const other of others) {
       if (!reduced.matches) swoop(slot, slots[other.index]!);
       remove(other.index);
     }
     if (!others.length) rosterChanged();
-    if (reduced.matches || !others.length) return;
-    finishReunion(slot, from);
   }
 
   function merge({ a, b, result }: typeof pairs[number]) {
@@ -130,15 +132,18 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   // Swap the pivot, mass and outline in place so the pointer, handlers and
   // solver keep the same object, speed and orientation through a transformation.
-  function transformBody(body: Body, id: string) {
+  function transformBody(body: Body, id: string, kind: 'swap' | 'split' | 'reunion' = 'swap') {
     const sprite = spriteFor(id);
+    const slot = slots[body.index]!;
+    const from = slot.tile;
     const { x, y, vx, vy, angle, spin } = body;
     motion.cancel(body);
     effects.forget(body);
     hits.forget(body);
     Object.assign(body, makeBody(sprite, body.index, body.mirrored, body.scale), { x, y, vx, vy, angle, spin });
     fitBody(world, body);
-    setTile(slots[body.index]!, sprite);
+    setTile(slot, sprite);
+    morphs.change(slot, from, kind);
   }
 
   function tick(now: number) {
@@ -155,7 +160,8 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
       dirty = true;
     }
     if (dirty) draw();
-    if (effects.pulse(now) || moving) frame = requestAnimationFrame(tick);
+    const changing = morphs.pulse(now);
+    if (effects.pulse(now) || moving || changing) frame = requestAnimationFrame(tick);
   }
 
   function wake() {
@@ -244,8 +250,9 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     }
     motion.cancel(a);
     const { x, y } = a;
+    const from = slot.tile;
     const mirror = a.id === pessoa || wordIdentity(a.id) === rushdie;
-    if (a.id !== result[0]) transformBody(a, result[0]!);
+    if (a.id !== result[0]) transformBody(a, result[0]!, result.length > 1 ? 'split' : 'swap');
     if (result.length === 1) {
       rosterChanged();
       draw();
@@ -254,7 +261,9 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     }
     const members = [a];
     for (const id of result.slice(1)) {
-      members.push(createSprite(spriteFor(id), mirror ? !a.mirrored : undefined));
+      const member = createSprite(spriteFor(id), mirror ? !a.mirrored : undefined);
+      members.push(member);
+      morphs.change(slots[member.index]!, from, 'split', a.mirrored);
     }
     const b = members[1]!;
     if (a.id === pessoa) markHeteronym(slot, slots[b.index]!);
@@ -271,6 +280,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   function toggleFlag(b: Body) {
     const slot = slots[b.index]!;
+    const from = slot.tile;
     if (b.id === ussr) {
       // A merged USSR is a result in its own right until flipped back.
       slot.flipped = false;
@@ -285,10 +295,12 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
       // Grabbing Russia flips the art, but a fling still counts as Russia.
       slot.flipped = !slot.flipped;
       paintTile(slot, spriteFor(slot.flipped ? ussr : russia));
-    }
+    } else return;
+    morphs.change(slot, from);
   }
 
   function remove(i: number) {
+    morphs.forget(slots[i]!);
     effects.forget(world.bodies[i]!);
     hits.forget(world.bodies[i]!);
     motion.cancel(world.bodies[i]!);
@@ -339,7 +351,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     const b = makeBody(sprite, index, mirrored, tileScale());
     world.bodies[index] = b;
     const node = document.createElement('button');
-    const slot: Slot = { node, body: b };
+    const slot: Slot = { node, body: b, tile: sprite };
     node.type = 'button';
     node.className = 'bio-sprite';
     setTile(slot, sprite);
@@ -355,6 +367,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
       if (!reduced.matches) wake();
     } else {
       effects.reset();
+      morphs.reset();
       input.cancelGrab();
       hits.clear();
       motion.sync(false);
@@ -368,7 +381,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   new IntersectionObserver(([entry]) => { visible = entry!.isIntersecting; sync(); }).observe(photo);
   document.fonts.addEventListener('loadingdone', layout);
   document.addEventListener('visibilitychange', sync);
-  reduced.addEventListener('change', () => { effects.reset(); settleOrWake(); });
+  reduced.addEventListener('change', () => { effects.reset(); morphs.reset(); settleOrWake(); });
   // The desktop right inset still changes after the photo reaches its width cap.
   window.addEventListener('resize', layout);
   window.addEventListener('pageshow', layout);
