@@ -31,9 +31,7 @@ type Spot = Bounds & {
 };
 
 
-/* Make the exchange immediately legible without introducing jitter:
-   every motion still follows long sine curves, but the liquid clock is
-   decisively quicker than the previous 1.45 preview. */
+// Scale motion independently of the paint rate.
 const LIQUID_TIME_SCALE = 1.9;
 // Leave a display frame between liquid paints on a typical 60 Hz screen.
 const PAINT_INTERVAL = 1000 / 30 - 1;

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { parse } from 'parse5';
 
 const args = new Set(process.argv.slice(2));
 const strictExternal = args.has('--strict-external');
@@ -260,6 +261,41 @@ async function checkExternalLinks(externalLinks) {
   await Promise.all(Array.from({ length: Math.min(concurrency, entries.length) }, worker));
 }
 
+// Check rendered links too. Source-only checks miss URLs assembled in Astro.
+function checkBuiltLinks() {
+  const origin = 'https://alexeiraymond.com';
+  const files = new Set(walk('dist').map(file => '/' + file.slice('dist/'.length)));
+  if (!files.has('/index.html')) return addError('Build the site before checking local links.');
+
+  function check(file, value) {
+    if (!value || value.startsWith('#')) return;
+    let pathname;
+    try {
+      const url = new URL(value, origin + file);
+      if (url.origin !== origin) return;
+      pathname = decodeURIComponent(url.pathname);
+    } catch {
+      return addError(`${file}: malformed link or asset URL.`);
+    }
+    if (!files.has(pathname) && !files.has(pathname.replace(/\/?$/, '/') + 'index.html')) {
+      addError(`${file}: missing local destination ${pathname}`);
+    }
+  }
+
+  function visit(node, file) {
+    for (const { name, value } of node.attrs ?? []) {
+      if (name === 'href' || name === 'src') check(file, value);
+    }
+    for (const child of node.childNodes ?? []) visit(child, file);
+    if (node.content) visit(node.content, file);
+  }
+
+  for (const file of files) {
+    if (file.endsWith('.html')) visit(parse(fs.readFileSync('dist' + file, 'utf8')), file);
+  }
+}
+
+checkBuiltLinks();
 const data = readJson('site-data.json');
 const knownRoutes = buildKnownRoutes(data);
 const sourceLinks = collectSourceLinks();

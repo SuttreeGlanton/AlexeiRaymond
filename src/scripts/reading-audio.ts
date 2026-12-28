@@ -1,6 +1,7 @@
 /** Optional author recordings. One media element per control, one active recording per page. */
 export function initReadingAudio() {
   let stopActive: (() => void) | undefined;
+  const clips: HTMLAudioElement[] = [];
   document.querySelectorAll<HTMLElement>('[data-reading-audio]').forEach((root) => {
     if (root.dataset.readingReady) return;
     const audioElement = root.querySelector<HTMLAudioElement>('[data-reading-media]');
@@ -68,14 +69,15 @@ export function initReadingAudio() {
     }
 
     async function play() {
-      const retry = state === 'error';
+      // A clip that failed while warming up needs a fresh load too.
+      const retry = state === 'error' || Boolean(audio.error);
       const currentAttempt = ++attempt;
       if (stopActive && stopActive !== pause) stopActive();
       stopActive = pause;
       wantsPlay = true;
       setState('loading');
       try {
-        // Excerpts already have a preloading src; full readings attach on Play.
+        // Excerpts already have a src; full readings attach on Play.
         if (!audio.getAttribute('src')) audio.src = audio.dataset.src!;
         if (retry) audio.load();
         if (audio.ended || (duration() && audio.currentTime >= duration())) audio.currentTime = 0;
@@ -130,7 +132,8 @@ export function initReadingAudio() {
       setState('ended');
       updatePosition();
     });
-    audio.addEventListener('error', fail);
+    // A failed preload or a cancelled clip should stay quiet until the next Play.
+    audio.addEventListener('error', () => { if (wantsPlay) fail(); });
     for (const event of ['loadedmetadata', 'durationchange', 'timeupdate', 'seeked']) audio.addEventListener(event, updatePosition);
     if (seek) {
       seek.addEventListener('pointerdown', () => { scrubbing = true; });
@@ -158,7 +161,12 @@ export function initReadingAudio() {
     updatePosition();
     fallback.hidden = true;
     controls.hidden = false;
-    // A preloaded clip may have failed before the controller was attached.
-    if (audio.error) fail();
+    if (root.dataset.readingKind === 'excerpt' && audio.preload === 'none') clips.push(audio);
   });
+
+  // Leave the initial connection free for the priority cover and its teaser.
+  if (!clips.length) return;
+  const warmClips = () => { for (const audio of clips) audio.preload = 'auto'; };
+  if (document.readyState === 'complete') warmClips();
+  else window.addEventListener('load', warmClips, { once: true });
 }

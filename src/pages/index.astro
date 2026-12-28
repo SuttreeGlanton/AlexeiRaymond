@@ -165,7 +165,7 @@ const websiteSchema = {
         </svg>
       </span>
     </button>
-    <!-- 90-second crossfaded loop; keep the full recording out of playback requests. -->
+    {/* 90-second crossfaded loop; keep the full recording out of playback requests. */}
     <audio data-ambient-audio loop preload="none">
       <source src={assetPath('audio/ambient-loop.ogg')} type="audio/ogg; codecs=opus" />
       <source src={assetPath('audio/ambient-loop.mp3')} type="audio/mpeg" />

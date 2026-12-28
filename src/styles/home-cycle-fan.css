@@ -32,19 +32,6 @@
     padding: 14px;
   }
 
-  .home-cycle-grid .tile-caption {
-    display: block;
-    min-block-size: 4lh;
-    margin-top: 8px;
-    color: var(--text-soft);
-    font-size: 0.9rem;
-    text-align: center;
-  }
-
-  .home-cycle-grid .tile-overlay {
-    display: none;
-  }
-
   .home-cycle-grid > .tile {
     --radius-card: 6px;
     --radius-media: 4px;
@@ -65,7 +52,7 @@
     width: clamp(215px, 21vw, 258px + 46 * var(--wide-unit));
     box-shadow: 4px 9px 11px -4px rgba(0, 0, 0, 0.42);
     transform: var(--fan-rest-transform);
-    /* Keep the pivot near the original card base above the new caption space. */
+    /* Pivot just above the lower edge of each cover. */
     transform-origin: 50% calc(100% - 4.5rem);
     transition:
       transform 420ms cubic-bezier(0.22, 1, 0.36, 1),

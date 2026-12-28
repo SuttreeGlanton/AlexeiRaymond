@@ -1,0 +1,104 @@
+// Exercise the actual production output with the runner's existing Chrome.
+import assert from 'node:assert/strict';
+import { preview } from 'astro';
+import { chromium } from 'playwright-core';
+
+const desktop = { width: 1440, height: 900 };
+const phone = { width: 390, height: 844 };
+const started = performance.now();
+const server = await preview({ logLevel: 'error', server: { host: '127.0.0.1' } });
+const origin = 'http://127.0.0.1:' + server.port;
+let browser;
+try {
+  const executablePath = process.env.CHROME_PATH;
+  browser = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' });
+  const context = await browser.newContext({ baseURL: origin, viewport: desktop });
+  // No analytics, remote publications or CDN requests during the checks.
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin
+    ? route.continue() : route.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(6500);
+  const errors = [];
+  page.on('pageerror', error => errors.push(page.url() + ' ' + error.message));
+  const open = async (path, size = desktop) => {
+    console.log('Checking', path, size.width);
+    await page.setViewportSize(size);
+    const response = await page.goto(path);
+    assert.equal(response.status(), 200, path);
+    await page.evaluate(() => document.fonts.ready.then(() => true));
+  };
+
+  await open('/?hero=day');
+  await page.locator('[data-color-reveal]').hover();
+  await page.locator('.hero.is-color-reveal-active').waitFor();
+  const tiles = page.locator('[data-home-cycle-fan] > .tile');
+  const order = () => tiles.evaluateAll(items => items.map(tile => tile.dataset.cycleId));
+  const before = await order();
+  await page.locator('.home-cycle-shuffle').click();
+  const after = await order();
+  assert.ok(before.length > 1 && before.every((id, i) => after[i] !== id), 'fan did not shuffle');
+
+  await open('/?hero=night', phone);
+  const strip = page.locator('[data-home-cycle-focus]');
+  await strip.scrollIntoViewIfNeeded();
+  await strip.locator('.is-mobile-focus:not([aria-hidden])').waitFor();
+  assert.equal(await tiles.count(), before.length * 3);
+  assert.equal(await strip.locator('.tile[aria-hidden="true"][tabindex="-1"]').count(), before.length * 2);
+
+  await open('/about/');
+  await page.locator('[data-heartbeat-location].bio-sprite-word').first().click();
+  await page.locator('.portrait-critters .bio-sprite').first().waitFor({ state: 'attached' });
+  const passage = page.locator('.commonplace-current');
+  const previous = await passage.textContent();
+  await page.locator('.commonplace-turn').click();
+  await page.waitForFunction(text => document.querySelector('.commonplace-current').textContent !== text, previous);
+
+  await open('/selected/');
+  const clips = page.locator('[data-reading-kind="excerpt"][data-reading-ready]');
+  for (const index of [0, 1]) {
+    const clip = clips.nth(index);
+    await page.locator('[data-piece-card]').filter({ has: page.locator('[data-reading-kind="excerpt"]') }).nth(index).hover();
+    await clip.locator('[data-reading-toggle]').click();
+    await clip.locator('[aria-pressed="true"]').waitFor();
+  }
+  assert.equal(await clips.first().getAttribute('data-state'), 'paused');
+
+  await open('/chronology/', phone);
+  await page.locator('[data-sort-order="oldest"]').click();
+  await page.locator('[data-sort-order="oldest"][aria-pressed="true"]').waitFor();
+  const banner = await page.locator('.chronology-hero').boundingBox();
+  assert.ok(Math.abs(banner.x) < 1 && Math.abs(banner.width - phone.width) < 1, 'banner width');
+  assert.equal(await page.locator('.chronology-with-visual').evaluate(el => getComputedStyle(el).overflowX),
+    'visible', 'Chronology clips the banner at the text margins');
+
+  await open('/accounts/mothhead/');
+  await page.locator('button.mh-word:not(.mh-roost)').first().click();
+  await page.locator('.mh-moth-fly').first().waitFor({ state: 'attached' });
+
+  await open('/accounts/the-mourning-hounds/');
+  const words = page.locator('.hounds-word');
+  assert.equal(await words.count(), 2);
+  await words.first().hover();
+  assert.equal(await words.first().evaluate(el => getComputedStyle(el).textShadow), 'none');
+  assert.equal(await page.locator('.hounds-word-toggle[hidden]').count(), 2);
+  await words.last().scrollIntoViewIfNeeded();
+  await page.locator('.mh-return:visible:enabled').waitFor();
+
+  await open('/accounts/the-guests-are-here/', { width: 844, height: 390 });
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await page.locator('.header-coda-on').waitFor();
+  await page.setViewportSize(phone);
+  await page.locator('[data-hc-eyes][data-state="open"]').waitFor();
+
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('Blocked', 'SecurityError'); } });
+  });
+  await open('/accounts/the-trail/');
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await page.locator('[data-tt-pill].is-laid').first().waitFor();
+  assert.deepEqual(errors, []);
+  console.log('Browser checks passed in ' + ((performance.now() - started) / 1000).toFixed(1) + ' s.');
+} finally {
+  await browser?.close();
+  await server.stop();
+}

@@ -1,6 +1,6 @@
 // @ts-check
 import { z } from 'astro/zod';
-import { parseDate } from './data-rules.mjs';
+import { formatIsoDate, parseDate } from './data-rules.mjs';
 
 const text = z.string().refine((value) => Boolean(value.trim()), 'Must not be empty.');
 const slug = text.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Must be a lowercase slug.');
@@ -13,18 +13,19 @@ const socialUrl = z.union([httpUrl, z.string().regex(/^mailto:\S+$/i), z.literal
 export const tagSchema = z.enum(/** @type {const} */ (['Online', 'In print', 'Upcoming', 'Defunct']));
 export const genreSchema = z.enum(/** @type {const} */ (['Short fiction', 'Flash fiction', 'Poem', 'Non-fiction', 'Other']));
 
-// Preserve optional editorial fields, including fields added before a schema update.
-export const pieceAccountSchema = z.looseObject({
+// Each publication field must be declared so a typo cannot silently drop a recording or expose a hidden piece.
+const publicationDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' });
+export const pieceAccountSchema = z.strictObject({
   slug, label: z.string().optional(), title: z.string().optional(),
   audio: z.string().regex(/^audio\/readings\/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:mp3|m4a|ogg|wav)$/, 'Use audio/readings/<slug>.mp3 (or .m4a, .ogg, .wav).').optional(),
   excerptAudio: z.string().regex(/^audio\/excerpts\/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:mp3|m4a|ogg|wav)$/, 'Use audio/excerpts/<slug>.mp3 (or .m4a, .ogg, .wav).').optional(),
 });
-export const socialObjectSchema = z.looseObject({
+export const socialObjectSchema = z.strictObject({
   label: z.string().optional(), name: z.string().optional(),
   url: socialUrl.optional(), href: socialUrl.optional(),
 });
 export const socialSchema = z.union([socialUrl, socialObjectSchema]);
-export const siteMetaSchema = z.looseObject({
+export const siteMetaSchema = z.strictObject({
   author: text, bio: text, email: z.string(), emailEncoded: z.string().optional(),
   socials: z.array(socialSchema), headerCover: z.string().optional(), socialCard: z.string().optional(),
   featured: z.array(text).optional(),
@@ -33,7 +34,7 @@ export const siteMetaSchema = z.looseObject({
   bioLoves: z.array(text).optional(),
   playlists: z.array(z.object({ title: text, url: httpUrl, cover: text })).optional(),
 });
-export const cycleSchema = z.looseObject({
+export const cycleSchema = z.strictObject({
   id: slug, name: text, blurb: text, description: text.optional(), cover: text, banner: text,
   storyOrder: z.array(text).optional(), disabled: z.boolean().optional(),
 });
@@ -47,8 +48,9 @@ function issue(context, path, message) {
   context.addIssue({ code: 'custom', path, message });
 }
 
-export const pieceSchema = z.looseObject({
+export const pieceSchema = z.strictObject({
   hidden: z.boolean().optional(),
+  editorialContext: z.string().optional(),
   title: text, cycle: text, cycles: z.array(text).optional(), publication: text,
   date: date.nullable(), tags: z.array(tagSchema).min(1), link: z.union([z.literal(''), httpUrl]),
   cover: text, coverVariants: z.array(text).min(2).optional(),
@@ -73,6 +75,9 @@ export const pieceSchema = z.looseObject({
   const defunct = piece.tags.includes('Defunct');
   if (new Set(piece.tags).size !== piece.tags.length) issue(context, ['tags'], 'Must not contain duplicate tags.');
   if (upcoming && piece.date !== null) issue(context, ['date'], 'Upcoming work must have date: null.');
+  if (!upcoming && !piece.hidden && formatIsoDate(piece.date) > publicationDay.format(new Date())) {
+    issue(context, ['date'], 'A publication date cannot be in the future. Keep the piece Upcoming until release.');
+  }
   if (!upcoming && piece.date === null) issue(context, ['date'], 'Published work requires a date.');
   if ((upcoming || defunct) && piece.link !== '') issue(context, ['link'], 'Upcoming or Defunct work must have an empty external link.');
   if (piece.tags.includes('Online') && !upcoming && !defunct && !piece.link) {
@@ -89,11 +94,11 @@ export const pieceSchema = z.looseObject({
   }
 });
 
-export const interviewSchema = z.looseObject({
+export const interviewSchema = z.strictObject({
   title: text, publication: text, date, link: httpUrl, cover: z.string().optional(), excerpt: z.string().optional(),
 });
 
-export const siteDataSchema = z.looseObject({
+export const siteDataSchema = z.strictObject({
   site: siteMetaSchema, cycles: z.array(cycleSchema), pieces: z.array(pieceSchema), interview: interviewSchema,
   elsewhereFeatures: z.array(interviewSchema.extend({
     cover: text, coverAlt: text, excerpt: text, excerptItalics: z.array(text).optional(),
@@ -144,10 +149,12 @@ export const siteDataSchema = z.looseObject({
     }
   });
 
+  const hidden = new Set(data.pieces.filter(piece => piece.hidden).map(piece => piece.title));
   const featured = new Set();
   data.site.featured?.forEach((title, index) => {
     if (featured.has(title)) issue(context, ['site', 'featured', index], 'Duplicate featured title.');
     if (!titles.has(title)) issue(context, ['site', 'featured', index], `Unknown piece: ${title}.`);
+    if (hidden.has(title)) issue(context, ['site', 'featured', index], `Hidden piece in Selected Works: ${title}.`);
     featured.add(title);
   });
 });

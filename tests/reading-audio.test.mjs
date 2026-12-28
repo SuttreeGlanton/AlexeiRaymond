@@ -31,14 +31,14 @@ function player(kind = 'full') {
   const root = new Element(); root.dataset = { readingKind: kind, readingTitle: 'Example' };
   const nodes = Object.fromEntries(['toggle', 'controls', 'fallback', 'status', ...(kind === 'full' ? ['seek', 'label'] : [])].map(key => [key, new Element()]));
   nodes.media = new Media(); nodes.media.dataset.src = `/audio/${kind}.mp3`;
-  if (kind === 'excerpt') { nodes.media.src = nodes.media.dataset.src; nodes.media.preload = 'auto'; }
+  if (kind === 'excerpt') { nodes.media.src = nodes.media.dataset.src; nodes.media.preload = 'none'; }
   root.querySelector = selector => nodes[selector.slice('[data-reading-'.length, -1)] ?? null;
   return { root, ...nodes };
 }
-function setup(kinds = ['full'], beforeInit = () => {}) {
+function setup(kinds = ['full'], beforeInit = () => {}, readyState = 'complete') {
   const players = kinds.map(player); const document = new Element(); const window = new Element();
   beforeInit(players);
-  document.querySelectorAll = () => players.map(p => p.root); document.hidden = false;
+  document.querySelectorAll = () => players.map(p => p.root); document.hidden = false; document.readyState = readyState;
   let now = 0; const exports = {};
   vm.runInNewContext(source, { exports, document, window, performance: { now: () => now } });
   exports.initReadingAudio();
@@ -55,7 +55,37 @@ test('full readings do not request audio until Play; repeated initialization doe
   assert.equal(p.toggle.getAttribute('aria-pressed'), 'false');
 });
 
-test('preloaded excerpts stay silent until interaction and reuse the same media source', () => {
+test('the priority clip stays eager and the remaining teasers warm after load', () => {
+  const { players: [first, second, full], window } = setup(['excerpt', 'excerpt', 'full'],
+    ([first]) => { first.media.preload = 'auto'; }, 'interactive');
+  assert.equal(first.media.preload, 'auto');
+  assert.equal(second.media.preload, 'none');
+  window.fire('load');
+  assert.equal(first.media.preload, 'auto');
+  assert.equal(second.media.preload, 'auto');
+  assert.equal(full.media.getAttribute('src'), null);
+  assert.equal(first.media.playCalls + second.media.playCalls + full.media.playCalls, 0);
+});
+
+test('a late error on a cancelled clip leaves the new recording alone', () => {
+  const { players: [first, second], click } = setup(['excerpt', 'excerpt']);
+  click(first); click(second); second.media.playing();
+  first.media.error = { code: 2 }; first.media.fire('error');
+  assert.equal(first.status.hidden, true);
+  assert.equal(second.root.dataset.state, 'playing');
+  click(first);
+  assert.equal(first.media.loadCalls, 1);
+  assert.equal(second.media.paused, true);
+});
+
+test('a clip can be played before it has warmed up', () => {
+  const { players: [p], click, window } = setup(['excerpt'], undefined, 'interactive');
+  click(); p.media.playing(); window.fire('load');
+  assert.equal(p.root.dataset.state, 'playing');
+  assert.equal(p.media.playCalls, 1); assert.equal(p.media.loadCalls, 0);
+});
+
+test('warmed excerpts stay silent until interaction and reuse the same media source', () => {
   const { players: [p], click } = setup(['excerpt']);
   assert.equal(p.media.getAttribute('src'), '/audio/excerpt.mp3');
   assert.equal(p.media.preload, 'auto');
@@ -68,16 +98,21 @@ test('preloaded excerpts stay silent until interaction and reuse the same media 
   assert.equal(p.media.playCalls, 1);
 });
 
-test('a preload failure before initialization remains recoverable on the first tap', () => {
-  const { players: [p], click } = setup(['excerpt'], ([p]) => { p.media.error = { code: 2 }; });
-  assert.equal(p.root.dataset.state, 'error');
-  assert.equal(p.status.hidden, false);
+for (const early of [true, false]) test(`a clip that fails ${early ? 'before' : 'after'} initialization shows no error and recovers on the first tap`, () => {
+  const refuse = ([p]) => { p.media.error = { code: 2 }; p.media.fire('error'); };
+  const { players, click } = setup(['excerpt'], early ? refuse : undefined);
+  const [p] = players;
+  if (!early) refuse(players);
+  assert.equal(p.root.dataset.state, 'idle');
+  assert.equal(p.status.hidden, true);
   assert.equal(p.media.playCalls, 0);
   click();
   assert.equal(p.media.loadCalls, 1);
   p.media.error = null; p.media.metadata(5); p.media.playing();
   assert.equal(p.root.dataset.state, 'playing');
   assert.equal(p.status.hidden, true);
+  p.media.fire('error');
+  assert.equal(p.status.hidden, false);
 });
 
 test('switching between card excerpts pauses the previous one without resetting it', () => {

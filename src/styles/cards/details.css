@@ -1,9 +1,10 @@
-.piece-card.is-upcoming {
+/* Dim only the artwork so the venue, ribbon and teaser retain their contrast. */
+.piece-card.is-upcoming .card-media img {
   opacity: 0.58;
+  transition: filter 360ms ease, transform 360ms ease, opacity 320ms ease;
 }
 
-.piece-card.is-upcoming:hover,
-.piece-card.is-upcoming:focus-visible {
+.piece-card.is-upcoming:is(:hover, :focus-within, .is-mobile-focus) .card-media img {
   opacity: 0.74;
 }
 

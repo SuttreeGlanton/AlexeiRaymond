@@ -135,8 +135,7 @@
   }
 }
 
-/* Mobile liquid experiment. Keep the native 82vw cards and give both
-   neighbors equal room. The original layout remains available by URL. */
+/* Leave equal room for both neighbors of the centered 82vw card. */
 @media (max-width: 640px) {
   .home-cycle-grid[data-home-cycle-focus][data-mobile-flux-layout] {
     gap: 8px;

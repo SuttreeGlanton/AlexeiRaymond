@@ -23,10 +23,11 @@ const selected = featuredPieces();
   <div class="page-shell">
     {selected.length > 0 ? (
       <section class="piece-grid selected-piece-grid" aria-label="Selected works gallery" data-mobile-focus-carousel>
-        {selected.map((piece) => (
+        {selected.map((piece, index) => (
           <PieceCard
             piece={piece}
             variant="selected"
+            priority={index === 0}
             titleLines={piece.titleLines}
             titleInitials
           />

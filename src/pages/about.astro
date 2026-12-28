@@ -55,8 +55,7 @@ const profileSchema = {
     ]
   }
 };
-// Prefer a pre-encoded address so the plain email does not appear in this
-// public repository. Fallback keeps the old plain-email path working.
+// Legacy profiles may still need encoding before the contact link is rendered.
 const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).toString('base64') : '');
 ---
 

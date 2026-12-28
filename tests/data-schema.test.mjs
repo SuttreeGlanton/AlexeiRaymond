@@ -26,6 +26,11 @@ test('validation preserves the complete current data without rewriting editorial
 
 test('published, Upcoming and Defunct availability rules', async (t) => {
   const changes = {
+    'future publication': (d) => { d.pieces[0].date = '01/01/9999'; },
+    'misspelled hidden flag': (d) => { d.pieces[0].hiden = true; },
+    'hidden featured piece': (d) => { d.pieces[0].hidden = true; },
+    'misspelled excerpt audio': (d) => { d.pieces[0].exerptAudio = 'audio/excerpts/example.mp3'; },
+    'misspelled account recording': (d) => { d.pieces[0].account.excerptAudoi = 'audio/excerpts/example.mp3'; },
     'impossible date': (d) => { d.pieces[0].date = '31/02/2024'; },
     'published without date': (d) => { d.pieces[0].date = null; },
     'Upcoming with date': (d) => { d.pieces[1].date = '01/01/2027'; },

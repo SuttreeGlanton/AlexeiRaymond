@@ -180,10 +180,7 @@
 }
 
 .footer-inner {
-  display: flex;
   justify-content: center;
-  gap: 24px;
-  padding: 34px 0;
   font-family: var(--serif);
   font-size: 0.98rem;
   letter-spacing: 0.01em;

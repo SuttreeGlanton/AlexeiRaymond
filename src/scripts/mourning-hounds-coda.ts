@@ -33,7 +33,7 @@ if (story && prose && opening && ending && trails.length) {
           if (!target.data.startsWith(word)) return null;
           target.splitText(word.length);
           const wrapper = document.createElement('span');
-          wrapper.className = 'mh-word';
+          wrapper.className = 'hounds-word';
           const original = document.createElement('span');
           original.className = 'mh-original';
           const alternate = document.createElement('span');
@@ -42,7 +42,7 @@ if (story && prose && opening && ending && trails.length) {
           alternate.dataset.mhEcho = echo;
           const toggle = document.createElement('button');
           toggle.type = 'button';
-          toggle.className = 'mh-word-toggle';
+          toggle.className = 'hounds-word-toggle';
           toggle.hidden = true;
           target.before(wrapper);
           original.append(target);
@@ -77,7 +77,7 @@ if (story && prose && opening && ending && trails.length) {
         const original = word.querySelector<HTMLElement>('.mh-original')!.textContent;
         const echo = word.querySelector<HTMLElement>('.mh-echo')!.dataset.mhEcho;
         const changed = word.classList.contains('is-echo');
-        const button = word.querySelector<HTMLButtonElement>('.mh-word-toggle')!;
+        const button = word.querySelector<HTMLButtonElement>('.hounds-word-toggle')!;
         if (word === lastWord && !endPlayed && !reducedMotion.matches) {
           button.setAttribute('aria-label', `${original}. Start word sequence.`);
           return;
@@ -86,7 +86,7 @@ if (story && prose && opening && ending && trails.length) {
       };
       const unlockWord = (word: HTMLElement) => {
         updateWordControl(word);
-        word.querySelector<HTMLButtonElement>('.mh-word-toggle')!.hidden = false;
+        word.querySelector<HTMLButtonElement>('.hounds-word-toggle')!.hidden = false;
       };
       const clearInvitation = () => {
         window.clearTimeout(invitationTimer);
@@ -134,7 +134,7 @@ if (story && prose && opening && ending && trails.length) {
       // reading directly. The opening sequence still starts on paw return.
       for (const word of [firstWord, lastWord]) {
         updateWordControl(word);
-        word.querySelector<HTMLButtonElement>('.mh-word-toggle')!.addEventListener('click', () => {
+        word.querySelector<HTMLButtonElement>('.hounds-word-toggle')!.addEventListener('click', () => {
           if (word === lastWord && !endPlayed) {
             endPlayed = true;
             clearInvitation();

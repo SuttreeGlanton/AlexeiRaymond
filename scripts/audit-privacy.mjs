@@ -172,6 +172,10 @@ const trackedFiles = splitZ(runGit(['ls-files', '-z']));
 const untrackedFiles = splitZ(runGit(['ls-files', '--others', '--exclude-standard', '-z']));
 
 for (const file of trackedFiles) {
+  if (/\.(docx?|odt|rtf)$/i.test(file)) {
+    addFinding('error', 'current tracked path', file, 'Remove the working document from the index.');
+    continue;
+  }
   checkPath('current tracked path', file, true);
   scanContent('current tracked content', file);
 }

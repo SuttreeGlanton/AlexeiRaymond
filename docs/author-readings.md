@@ -51,11 +51,11 @@ or test clips to production data.
 
 `ReadingAudio.astro` supplies full and excerpt controls and dynamically imports
 `reading-audio.ts` when a recording is configured. Short excerpts have a `src`
-and `preload="auto"` in the initial HTML, so fetching can begin before the
-controller loads. Only clips represented on the current page are preloaded;
-no audio plays automatically. Each media element is reused on Play, avoiding
-a second fetch/reset. Preloading remains subject to browser and network policy.
-Full readings still attach their `src` on Play and use `preload="none"`.
+in the initial HTML. Story teasers and the first card on Selected and cycle
+pages use `preload="auto"`. Other cards start at `none` and switch to `auto`
+after window load. An earlier tap plays immediately using the same element.
+Preloading is a browser hint. Background errors stay silent, and Play retries
+a failed fetch. Full readings still attach their source only on Play.
 Media events update state and progress without a polling/animation loop. Failed
 playback can be retried and cancelled requests cannot overwrite later playback.
 Without JavaScript (or if enhancement fails), a direct recording link remains.

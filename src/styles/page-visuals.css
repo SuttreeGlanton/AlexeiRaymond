@@ -1,10 +1,4 @@
 /* --- Page visuals and chronology sort --- */
-/* Clean final pass:
-   - one visual system
-   - one sort-button system
-   - no duplicate overrides below this point
-   - no radial masks, no inset-shadow overlays, no internal square/blob
-*/
 
 .page-with-visual,
 .text-page-with-visual {
@@ -31,6 +25,7 @@
   z-index: 1;
   pointer-events: none;
   margin: 0;
+  border-radius: 24px;
   overflow: hidden;
   top: clamp(72px, 8vw, 118px);
   right: clamp(-190px, -10vw, -92px);
@@ -44,6 +39,8 @@
   height: 100%;
   max-width: none;
   object-fit: cover;
+  border-radius: 24px;
+  clip-path: inset(0 round 24px);
   opacity: 0.42;
   filter: grayscale(1) brightness(0.82) contrast(1.06);
 
@@ -68,32 +65,6 @@
     rgba(0, 0, 0, 1) 74%,
     rgba(0, 0, 0, 1) 100%
   );
-}
-
-.chronology-visual {
-  top: clamp(58px, 7vw, 104px);
-  right: clamp(-230px, -13vw, -120px);
-  width: min(64vw, 1060px);
-  height: min(68vh, 720px);
-}
-
-.chronology-visual img {
-  object-position: 54% 28%;
-  opacity: 0.48;
-  filter: grayscale(1) brightness(0.78) contrast(1.08);
-}
-
-.about-visual {
-  top: clamp(84px, 9vw, 136px);
-  right: clamp(-190px, -10vw, -96px);
-  width: min(50vw, 780px);
-  height: min(56vh, 600px);
-}
-
-.about-visual img {
-  object-position: 88% 22%;
-  opacity: 0.34;
-  filter: grayscale(1) brightness(0.8) contrast(1.08);
 }
 
 .chronology-heading-row {
@@ -162,6 +133,10 @@
     padding-bottom: clamp(48px, 8vw, 88px);
   }
 
+  /* Let the Chronology banner reach the viewport edges beyond the text column. */
+  .chronology-with-visual { overflow: visible; }
+  .chronology-page .site-main { overflow-x: clip; }
+
   .page-visual {
     display: none;
   }
@@ -205,28 +180,12 @@
   }
 }
 
-/* --- Page visual crops --- */
-/* Consolidated from earlier visual nudge patches. Keep these rules stable:
-   they define the final crop, rounding, and atmospheric treatment for the
-   decorative About and Chronology side images. */
-
-.page-visual {
-  border-radius: 24px;
-  overflow: hidden;
-}
-
-.page-visual img {
-  border-radius: 24px;
-  clip-path: inset(0 round 24px);
-}
-
+/* Desktop image crops */
 .chronology-visual {
   top: clamp(62px, 7vw, 110px);
   right: clamp(8px, 1.5vw, 28px);
   width: min(64vw, 1080px + 240 * var(--wide-unit));
   height: min(74vh, 780px + 173 * var(--wide-unit));
-  border-radius: 24px;
-  overflow: hidden;
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -235,8 +194,6 @@
   object-position: 95% 58%;
   opacity: 0.54;
   filter: grayscale(1) brightness(0.78) contrast(1.08);
-  border-radius: 24px;
-  clip-path: inset(0 round 24px);
 }
 
 .about-visual {
@@ -244,8 +201,6 @@
   right: clamp(8px, 1.5vw, 28px);
   width: min(40vw, 640px + 128 * var(--wide-unit));
   height: min(70vh, 700px);
-  border-radius: 24px;
-  overflow: hidden;
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -254,6 +209,4 @@
   object-position: 100% 8%;
   opacity: 0.38;
   filter: grayscale(1) brightness(0.82) contrast(1.08);
-  border-radius: 24px;
-  clip-path: inset(0 round 24px);
 }

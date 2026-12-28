@@ -29,8 +29,8 @@ const artwork = 'realistic';
   ))}
 </span>
 
-<!-- Only the story's cover instance emits the controller. Importing the
-     header component on other pages must not download or run this script. -->
+{/* Only the story's cover instance emits the controller. Importing the
+     header component on other pages must not download or run this script. */}
 {variant === 'desktop' && <script src="../scripts/mourning-hounds-coda.ts"></script>}
 
 <style>
@@ -178,7 +178,7 @@ const artwork = 'realistic';
     }
   }
 
-  [data-mh-story] .mh-word {
+  [data-mh-story] .hounds-word {
     display: inline-grid;
     position: relative;
     vertical-align: baseline;
@@ -193,9 +193,9 @@ const artwork = 'realistic';
     user-select: none;
   }
   [data-mh-story] .mh-echo::after { content: attr(data-mh-echo); }
-  [data-mh-story] .mh-word.is-echo .mh-original { opacity: 0; }
-  [data-mh-story] .mh-word.is-echo .mh-echo { opacity: 1; }
-  [data-mh-story] .mh-word-toggle {
+  [data-mh-story] .hounds-word.is-echo .mh-original { opacity: 0; }
+  [data-mh-story] .hounds-word.is-echo .mh-echo { opacity: 1; }
+  [data-mh-story] .hounds-word-toggle {
     position: absolute;
     inset: -4px -2px;
     padding: 0;
@@ -206,20 +206,20 @@ const artwork = 'realistic';
     cursor: pointer;
     touch-action: manipulation;
   }
-  [data-mh-story] .mh-word-toggle:focus-visible {
+  [data-mh-story] .hounds-word-toggle:focus-visible {
     outline: 1px solid var(--text-soft);
     outline-offset: 2px;
   }
   /* Invite a click without revealing the alternate word while reading. */
-  [data-mh-story] .mh-word.is-inviting .mh-original {
-    animation: mh-word-invitation 2.8s ease-in-out infinite;
+  [data-mh-story] .hounds-word.is-inviting .mh-original {
+    animation: hounds-word-invitation 2.8s ease-in-out infinite;
   }
-  @keyframes mh-word-invitation {
+  @keyframes hounds-word-invitation {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.78; }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-mh-story] .mh-word.is-inviting .mh-original {
+    [data-mh-story] .hounds-word.is-inviting .mh-original {
       animation: none;
       text-decoration: underline dotted;
       text-underline-offset: 0.16em;

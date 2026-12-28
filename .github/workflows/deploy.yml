@@ -45,6 +45,9 @@ jobs:
         run: npm run build
       - name: Quality gates
         run: |
+          # Reuse Chrome on the runner while the other checks run.
+          npm run check:browser &
+          browser_pid=$!
           npm test
           npm run check
           npm run check:assets
@@ -52,6 +55,7 @@ jobs:
           npm run check:metadata
           npm run check:links:local
           npm run audit:privacy
+          wait "$browser_pid"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

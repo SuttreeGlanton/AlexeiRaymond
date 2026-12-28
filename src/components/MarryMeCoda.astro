@@ -53,7 +53,7 @@ const waterImage = await getImage({ src: water, width: 2172, format: 'webp', qua
   </span>
 )}
 
-<!-- Emit only on this account page, even though HeaderCoda is imported site-wide. -->
+{/* Emit only on this account page, even though HeaderCoda is imported site-wide. */}
 {variant === 'desktop' && <script src="../scripts/marry-me-coda.ts"></script>}
 
 <style is:global>

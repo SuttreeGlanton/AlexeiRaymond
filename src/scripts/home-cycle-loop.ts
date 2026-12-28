@@ -8,11 +8,7 @@ export function initHomeCycleLoop() {
   if (!gridElement) return;
 
   const grid: HTMLElement = gridElement;
-  // Preview comparisons: off keeps the new layout; original restores
-  // the existing layout too. These switches never alter desktop.
-  const liquidMode = new URLSearchParams(window.location.search).get('mobile-liquid');
-  const centeredLayout = liquidMode !== 'original';
-  grid.toggleAttribute('data-mobile-flux-layout', centeredLayout);
+  grid.setAttribute('data-mobile-flux-layout', '');
   const liquidEligible = window.matchMedia('(max-width: 640px) and (prefers-reduced-motion: no-preference)');
   let liquid: MobileFluxController | undefined;
   let loadingLiquid = false;
@@ -33,7 +29,6 @@ export function initHomeCycleLoop() {
 
   function notifyLiquidSettled() {
     if (moving || touching || !media.matches || !gridVisible || !loop || !liquidEligible.matches || document.hidden) return;
-    if (liquidMode === 'off' || liquidMode === 'original') return;
     if (!liquid) {
       if (loadingLiquid || !('IntersectionObserver' in window)) return;
       loadingLiquid = true;
@@ -81,15 +76,12 @@ export function initHomeCycleLoop() {
 
     const before = copySet(visualOrder[0].order - 1);
     const after = copySet(visualOrder[visualOrder.length - 1].order + 1);
-    const position = grid.scrollLeft;
     loop = { ordered, before, after };
     grid.prepend(...before);
     grid.append(...after);
-    const { centers, viewportHalf, period } = measureGeometry();
+    const { centers, viewportHalf } = measureGeometry();
     const restoredIndex = ordered.findIndex((tile) => tile.dataset.cycleId === centeredCycleId);
-    const left = restoredIndex >= 0 ? centers[restoredIndex] - viewportHalf
-      : centeredLayout ? centers[0] - viewportHalf : position + period;
-    jumpTo(left);
+    jumpTo(centers[Math.max(0, restoredIndex)] - viewportHalf);
   }
 
   function measureGeometry() {
@@ -110,21 +102,6 @@ export function initHomeCycleLoop() {
     if (!moving && !touching && media.matches && gridVisible) {
       window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(settle, 180);
-    }
-  }
-
-  function recenterLoop() {
-    if (!media.matches || !gridVisible || !loop) return;
-
-    const { period: width } = geometry ?? measureGeometry();
-    if (!width) return;
-    const position = grid.scrollLeft;
-    // Wait for the native swipe and snap to finish, then shift to the
-    // same view in the original set. Allow for fractional snap positions.
-    if (position < width - 1) {
-      jumpTo(position + width);
-    } else if (position >= 2 * width - 1) {
-      jumpTo(position - width);
     }
   }
 
@@ -197,11 +174,11 @@ export function initHomeCycleLoop() {
     moving = true;
     cancelAnimationFrame(frame);
     updateFocus();
-    if (centeredLayout && loop) {
+    if (loop) {
       const index = loop.ordered.findIndex((tile) => tile.dataset.cycleId === centeredCycleId);
       const { centers, viewportHalf } = geometry ?? measureGeometry();
       if (index >= 0) jumpTo(centers[index] - viewportHalf);
-    } else recenterLoop();
+    }
     moving = false;
     notifyLiquidSettled();
   }

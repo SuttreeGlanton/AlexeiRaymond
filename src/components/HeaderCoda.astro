@@ -518,6 +518,11 @@ const PILLS = [0, 1, 2, 3, 4, 5, 6, 7];
       if (next && hcMobileQuery.matches) eyes?.wake();
     };
 
+    // Rotation can reveal the eyes without crossing the title again.
+    if (eyes) hcMobileQuery.addEventListener('change', (event) => {
+      if (event.matches && hcActive) eyes.wake();
+    });
+
     if (hcHeader && hcTitle && 'IntersectionObserver' in window) {
       const hcObserver = new IntersectionObserver(
         (entries) => {

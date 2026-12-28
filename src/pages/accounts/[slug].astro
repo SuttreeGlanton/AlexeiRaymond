@@ -138,6 +138,7 @@ const breadcrumbSchema = piece ? {
 <BaseLayout
   title={seoTitle}
   headerCoda={presentation.headerCoda}
+  preloadReadingFont={archivePresentation && !isLog}
   description={seoDescription}
   socialImage={socialImage}
   socialImageAlt={fullText && piece ? archiveCoverAlt : undefined}
@@ -189,7 +190,7 @@ const breadcrumbSchema = piece ? {
                   sizes="(max-width: 640px) 76vw, (max-width: 860px) 42vw, 280px"
                 />}
                 {piece.excerpt && (fullText && (piece.excerptAudio || piece.account?.excerptAudio) ? (
-                  <ReadingAudio src={(piece.excerptAudio || piece.account?.excerptAudio)!} title={piece.title} slug={entry.id} excerpt={piece.excerpt} excerptItalics={piece.excerptItalics} />
+                  <ReadingAudio src={(piece.excerptAudio || piece.account?.excerptAudio)!} title={piece.title} slug={entry.id} excerpt={piece.excerpt} excerptItalics={piece.excerptItalics} immediate />
                 ) : (
                   <div class="card-overlay" aria-hidden="true">
                     <p class="card-excerpt">&ldquo;<ExcerptText text={piece.excerpt} italics={piece.excerptItalics} />&rdquo;</p>

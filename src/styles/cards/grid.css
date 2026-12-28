@@ -28,9 +28,10 @@
   display: block;
   border: 1px solid var(--border);
   background: var(--panel);
-  overflow: hidden;
   transition: border-color 320ms ease, background 320ms ease, opacity 320ms ease, filter 320ms ease;
 }
+
+.tile { overflow: hidden; }
 
 .tile:hover,
 .tile:focus-visible,
