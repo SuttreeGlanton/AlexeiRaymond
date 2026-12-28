@@ -4,6 +4,7 @@ import {
 } from '../lib/bio-sprites.mjs';
 import { createBioMotion } from '../lib/bio-motion.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, separateTrio, textWalls } from '../lib/critter-physics.mjs';
+import { createPortraitEffects } from './portrait-effects';
 import { createPortraitInput } from './portrait-input';
 import {
   animateSplit, finishReunion, flicker, loadTiles, markHeteronym, paintRabbit, paintTile, setTile, sheet, spriteFor, swoop,
@@ -11,6 +12,7 @@ import {
 } from './portrait-tiles';
 
 const compact = matchMedia('(max-width: 640px)');
+const tileScale = () => compact.matches ? 0.9 : 1;
 const capacity = () => compact.matches ? 6 : 8;
 type Row = { top: number; bottom: number; right: number };
 type Body = ReturnType<typeof makeBody>;
@@ -48,6 +50,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   const world = createWorld();
   const slots: Slot[] = [];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const effects = createPortraitEffects(layer, reduced, world);
   const choose = createWordRotation(sheet);
   const motion = createBioMotion(world, {
     wake, split, flicker: (body: Body) => flicker(slots[body.index]!.node)
@@ -55,7 +58,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   const hits = createRabbitHits(world, (body: Body, column: number) => paintRabbit(slots[body.index]!.node, column));
   const input = createPortraitInput(layer, world, {
     reduced, hits, split, toggleFlag, wake, settleOrWake,
-    canSplit: body => canSplit(body, pairs),
+    canDouble: body => effects.canActivate(body) || canSplit(body, pairs),
     cancelMotion: motion.cancel
   });
   let frame = 0, last = 0, owed = 0;
@@ -75,12 +78,14 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   function draw() {
     for (const { node, body: b } of slots) {
-      node.style.transform = `translate(${b.x - b.cx}px, ${b.y - b.cy}px) rotate(${b.angle}rad)`;
+      node.style.transform = `translate(${b.x - b.cx}px, ${b.y - b.cy}px) rotate(${b.angle}rad) scale(${b.scale})`;
     }
+    effects.draw();
   }
 
   function step(dt?: number) {
     const moving = motion.step(dt);
+    effects.step(dt);
     hits.step();
     if (world.grab && input.scooped()) {
       reunite(world.grab.body);
@@ -91,7 +96,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
       merge(pair);
       return true;
     }
-    return moving;
+    return moving || effects.settling();
   }
 
   function reunite(keep: Body) {
@@ -129,8 +134,9 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     const sprite = spriteFor(id);
     const { x, y, vx, vy, angle, spin } = body;
     motion.cancel(body);
+    effects.forget(body);
     hits.forget(body);
-    Object.assign(body, makeBody(sprite, body.index, body.mirrored), { x, y, vx, vy, angle, spin });
+    Object.assign(body, makeBody(sprite, body.index, body.mirrored, body.scale), { x, y, vx, vy, angle, spin });
     fitBody(world, body);
     setTile(slots[body.index]!, sprite);
   }
@@ -149,7 +155,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
       dirty = true;
     }
     if (dirty) draw();
-    if (moving) frame = requestAnimationFrame(tick);
+    if (effects.pulse(now) || moving) frame = requestAnimationFrame(tick);
   }
 
   function wake() {
@@ -180,29 +186,47 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     const radius = getComputedStyle(photo).borderTopLeftRadius;
     const left = rect.left - outer.left, top = rect.top - outer.top;
     const rows = getComputedStyle(photo).position === 'absolute' ? measureWords(photo.parentElement!, rect) : [];
-    const key = JSON.stringify([left, top, rect.width, rect.height, radius, rows]);
+    const scale = tileScale();
+    const key = JSON.stringify([scale, left, top, rect.width, rect.height, radius, rows]);
     if (key === geometry) return;
     geometry = key;
     Object.assign(layer.style, {
       left: left + 'px', top: top + 'px', width: rect.width + 'px', height: rect.height + 'px', borderRadius: radius
     });
     const sx = rect.width / (world.width || rect.width), sy = rect.height / (world.height || rect.height);
+    const resized = world.width !== rect.width || world.height !== rect.height || slots.some(s => s.body.scale !== scale);
     world.width = rect.width;
     world.height = rect.height;
     world.rounding = parseFloat(radius);
     world.walls = textWalls(rows, rect.height);
     for (const { body: b } of slots) {
+      if (b.scale !== scale) {
+        const { x, y, angle, vx, vy, spin, dropLeft } = b;
+        if (world.grab?.body === b) {
+          world.grab.lx *= scale / b.scale;
+          world.grab.ly *= scale / b.scale;
+        }
+        Object.assign(b, makeBody(spriteFor(b.id), b.index, b.mirrored, scale), { x, y, angle, vx, vy, spin, dropLeft });
+      }
       b.x *= sx;
       b.y *= sy;
       fitBody(world, b);
     }
+    if (resized) effects.reset();
     draw();
     settleOrWake();
   }
 
   function split(a: Body) {
     const slot = slots[a.index]!;
-    if (!canSplit(a, pairs) || world.grab?.body === a) return;
+    if (world.grab?.body === a || a.absent) return;
+    if (effects.canActivate(a)) {
+      motion.cancel(a);
+      effects.activate(slot);
+      settleOrWake();
+      return;
+    }
+    if (!canSplit(a, pairs)) return;
     if (isBrother(a.id)) {
       if (world.grab && isBrother(world.grab.body.id)) return;
       reunite(a);
@@ -265,6 +289,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   }
 
   function remove(i: number) {
+    effects.forget(world.bodies[i]!);
     hits.forget(world.bodies[i]!);
     motion.cancel(world.bodies[i]!);
     const [old] = slots.splice(i, 1);
@@ -311,7 +336,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   function createSprite(sprite: Sprite, mirrored = Math.random() < 0.5) {
     const index = slots.length;
-    const b = makeBody(sprite, index, mirrored);
+    const b = makeBody(sprite, index, mirrored, tileScale());
     world.bodies[index] = b;
     const node = document.createElement('button');
     const slot: Slot = { node, body: b };
@@ -329,6 +354,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     if (visible && !document.hidden) {
       if (!reduced.matches) wake();
     } else {
+      effects.reset();
       input.cancelGrab();
       hits.clear();
       motion.sync(false);
@@ -342,7 +368,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   new IntersectionObserver(([entry]) => { visible = entry!.isIntersecting; sync(); }).observe(photo);
   document.fonts.addEventListener('loadingdone', layout);
   document.addEventListener('visibilitychange', sync);
-  reduced.addEventListener('change', settleOrWake);
+  reduced.addEventListener('change', () => { effects.reset(); settleOrWake(); });
   // The desktop right inset still changes after the photo reaches its width cap.
   window.addEventListener('resize', layout);
   window.addEventListener('pageshow', layout);

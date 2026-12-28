@@ -39,7 +39,7 @@ export function swoop(slot: Slot, other: Slot) {
   echo.style.backgroundPosition = other.node.style.backgroundPosition;
   echo.style.transformOrigin = `${sibling.cx}px ${sibling.cy}px`;
   node.append(echo);
-  const dx = sibling.x - target.x, dy = sibling.y - target.y;
+  const dx = (sibling.x - target.x) / target.scale, dy = (sibling.y - target.y) / target.scale;
   const c = Math.cos(target.angle), s = Math.sin(target.angle);
   const x = c * dx + s * dy, y = c * dy - s * dx;
   // Unwind by the shortest arc even after several full spins.
@@ -65,6 +65,7 @@ export function setTile(slot: Slot, sprite: Sprite) {
   // A merge may retain the blue portrait's button during a drag.
   slot.node.classList.remove('heteronym');
   slot.node.classList.toggle('mirrored', body.mirrored);
+  slot.node.classList.toggle('sunlit', sprite.id === 'sun');
   const tinted = wordIdentity(sprite.id) === rushdie;
   slot.node.classList.toggle('tinted', tinted);
   slot.node.classList.toggle('adorned', tinted && sprite.id !== rushdie);

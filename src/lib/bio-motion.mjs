@@ -1,12 +1,12 @@
 import { dove, pessoa, rushdie, wordIdentity } from './bio-sprites.mjs';
 
 // One clock for the whole portrait, including the authors' occasional tricks.
-const flies = b => b.id === 'honey-bee' || b.id === 'bumblebee' || b.id === dove;
+const flies = b => b.id === 'honey-bee' || b.id === 'bumblebee' || b.id === dove || b.id === 'greenfinch';
 const turn = 2 * Math.PI;
 
 export function chooseMotion(world, random = Math.random) {
   if (!world.drift || world.grab) return;
-  const idle = world.bodies.filter(b => !b.dropLeft && !b.spin && Math.hypot(b.vx, b.vy) <= 3);
+  const idle = world.bodies.filter(b => !b.absent && !b.dropLeft && !b.spin && Math.hypot(b.vx, b.vy) <= 3);
   if (!idle.length) return;
   // Give the authors one shared chance, independent of how many other tiles
   // are on screen. A moving or falling twin still rules out another split.

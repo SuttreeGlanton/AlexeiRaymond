@@ -12,8 +12,11 @@ const REST_SPEED = 7, REST_SPIN = 0.12, REST_TIME = 0.45;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // index must be unique in the box and below 64: contact keys are built from it.
-export function makeBody(info, index, mirrored = false) {
-  const local = info.shape.map(p => [(mirrored ? -1 : 1) * (p[0] - info.center[0]), p[1] - info.center[1]]);
+export function makeBody(info, index, mirrored = false, scale = 1) {
+  // CSS scales around the unscaled atlas pivot. Only the offsets change.
+  const local = info.shape.map(([x, y]) => [
+    (mirrored ? -scale : scale) * (x - info.center[0]), scale * (y - info.center[1])
+  ]);
   // A reflection reverses winding. Keep the normals pointing outwards.
   if (mirrored) local.reverse();
   let area = 0, inertia = 0, radius = 0;
@@ -25,7 +28,7 @@ export function makeBody(info, index, mirrored = false) {
     radius = Math.max(radius, Math.hypot(p[0], p[1]));
   });
   const body = {
-    id: info.id, name: info.name, group: info.group, index, local, radius,
+    id: info.id, name: info.name, group: info.group, index, local, radius, scale, absent: false,
     mirrored, cx: mirrored ? 60 - info.center[0] : info.center[0], cy: info.center[1],
     x: 0, y: 0, angle: 0, vx: 0, vy: 0, spin: 0, dropLeft: 0,
     placedX: NaN, placedY: NaN, placedAngle: NaN, normalsDirty: true,
@@ -182,12 +185,13 @@ export function createWorld() {
   const memory = new Map();
 
   function coasting(b) {
-    return !b.dropLeft && !b.spin && Math.hypot(b.vx, b.vy) <= DRIFT_SPEED + 0.001;
+    return b.absent || (!b.dropLeft && !b.spin && Math.hypot(b.vx, b.vy) <= DRIFT_SPEED + 0.001);
   }
 
   /** @param {{body: ReturnType<typeof makeBody>, vx: number, vy: number, spin: number, hit: boolean}} [drive] */
   function step(h = STEP, drive) {
     for (const b of bodies) {
+      if (b.absent) continue;
       if (w.grab?.body === b) b.dropLeft = 0;
       if (b.dropLeft > 0) {
         b.dropLeft = Math.max(0, b.dropLeft - h);
@@ -215,8 +219,9 @@ export function createWorld() {
     const list = [];
     for (let i = 0; i < bodies.length; i++) {
       const b = bodies[i];
+      if (b.absent) continue;
       for (let j = i + 1; j < bodies.length; j++) {
-        collide(b, bodies[j], list);
+        if (!bodies[j].absent) collide(b, bodies[j], list);
       }
       for (const wall of w.walls) if (nearWall(b, wall, MARGIN)) collide(wall, b, list);
       // A bounding circle fully inside the frame cannot have an edge contact.
@@ -292,6 +297,7 @@ export function createWorld() {
 
     let calm = !g;
     for (const b of bodies) {
+      if (b.absent) continue;
       const v = Math.hypot(b.vx, b.vy);
       if (v > SPEED_MAX) { b.vx *= SPEED_MAX / v; b.vy *= SPEED_MAX / v; }
       b.spin = clamp(b.spin, -SPIN_MAX, SPIN_MAX);
@@ -434,7 +440,7 @@ export function placeOpen(world, b, x, y) {
     fitBody(world, b);
     let clearance = Infinity;
     for (const other of world.bodies) {
-      if (other === b) continue;
+      if (other === b || other.absent) continue;
       const reach = b.radius + other.radius + MARGIN, dx = b.x - other.x, dy = b.y - other.y;
       if (dx * dx + dy * dy >= reach * reach) continue;
       const sep = gap(b, other, MARGIN).sep;

@@ -19,7 +19,7 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 75);
+  assert.equal(sprites.length, 79);
   for (const id of ['ladybug', 'honey-bee', 'bumblebee']) {
     assert.equal(sprites.find(s => s.id === id)?.group, 'insects');
   }
@@ -28,13 +28,13 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   assert.deepEqual(sprites.filter(s => !s.group).map(s => s.id), [
     'yugoslavia-flag', 'ussr-flag', 'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov',
     'pavel-smerdyakov', 'rodion-raskolnikov', 'plum', 'rushdie-horns', 'rushdie-halo',
-    'napoleon', 'patrick-bateman'
+    'napoleon', 'patrick-bateman', 'sun', 'horse', 'greenfinch'
   ]);
   for (const drink of ['sake', 'soju']) {
     assert.ok(site.bioLoves.includes(drink));
     assert.equal(sprites.find(s => s.group === drink)?.id, drink);
   }
-  assert.equal(portraits.length, 20);
+  assert.equal(portraits.length, 21);
   assert.deepEqual(new Set(portraits.map(s => s.group)), new Set(site.inspirations));
   assert.equal(additions.find(s => s.group === 'Disco Elysium').name, 'Harry Du Bois');
   assert.equal(additions.find(s => s.group === 'the Middle East.').name, 'Dove with an olive branch');
@@ -147,6 +147,7 @@ test('author transformations return to the same word without consuming another s
   for (const [author, alternate] of [
     ['william-carlos-williams', 'plum'],
     ['lev-tolstoy', 'napoleon'],
+    ['j-r-r-tolkien', 'sun'],
     ['bret-easton-ellis', 'patrick-bateman']
   ]) {
     assert.ok(portraits.some(s => s.id === author));
@@ -542,5 +543,27 @@ test('eight portrait arrivals at one target have distinct, reachable positions o
     placeOpen(world, b, 130, 118);
     assert.ok(world.bodies.every(other => other === b || Math.hypot(other.x - b.x, other.y - b.y) > 38));
     assert.ok(b.pts.every(([x, y]) => x >= 0 && x <= 272 && y >= 0 && y <= 240));
+  }
+});
+
+test('only the outbound McCarthy shift rolls, with equal ranges for both animals', () => {
+  const author = 'cormac-mccarthy';
+  for (const [roll, animal] of [[0, 'horse'], [0.49999, 'horse'], [0.5, 'greenfinch'], [0.99999, 'greenfinch']]) {
+    assert.ok(canSplit({ id: author }, []) && canSplit({ id: animal }, []));
+    assert.deepEqual(splitResult(author, () => roll), [animal]);
+    assert.equal(wordIdentity(animal), author);
+    assert.deepEqual(splitResult(animal, () => assert.fail()), [author]);
+  }
+  assert.deepEqual(splitResult('john-donne'), []);
+});
+
+test('compact tiles keep the same pivot and scale the entire collision hull and inertia', () => {
+  for (const sprite of sprites) for (const mirrored of [false, true]) {
+    const a = makeBody(sprite, 0, mirrored), b = makeBody(sprite, 0, mirrored, 0.9);
+    assert.deepEqual([b.cx, b.cy], [a.cx, a.cy]);
+    assert.deepEqual(b.local, a.local.map(([x, y]) => [x * 0.9, y * 0.9]));
+    assert.ok(Math.abs(b.radius / a.radius - 0.9) < 1e-8);
+    assert.ok(Math.abs(b.mass / a.mass - 0.81) < 1e-8);
+    assert.ok(Math.abs(a.ii / b.ii - 0.9 ** 4) < 1e-8);
   }
 });

@@ -7,11 +7,13 @@ export const rushdie = 'salman-rushdie';
 const horns = 'rushdie-horns', halo = 'rushdie-halo';
 // Both sides use the same slot and reserve the original author's word.
 const alternates = new Map([
-  ['william-carlos-williams', 'plum'],
-  ['lev-tolstoy', 'napoleon'],
-  ['bret-easton-ellis', 'patrick-bateman']
+  ['william-carlos-williams', ['plum']],
+  ['lev-tolstoy', ['napoleon']],
+  ['bret-easton-ellis', ['patrick-bateman']],
+  ['j-r-r-tolkien', ['sun']],
+  ['cormac-mccarthy', ['horse', 'greenfinch']]
 ]);
-const authors = new Map([...alternates].map(([author, alternate]) => [alternate, author]));
+const authors = new Map([...alternates].flatMap(([author, choices]) => choices.map(id => [id, author])));
 export const dostoevsky = 'fyodor-dostoevsky';
 const raskolnikov = 'rodion-raskolnikov';
 const brothers = new Set(['dmitri-karamazov', 'pavel-smerdyakov', 'ivan-karamazov', 'alyosha-karamazov']);
@@ -94,8 +96,10 @@ export function canSplit(body, pairs) {
 
 // Roll only once the gesture is complete. A shift reuses the existing slot.
 export function splitResult(id, random = Math.random) {
-  const swap = alternates.get(id) ?? authors.get(id);
-  if (swap) return [swap];
+  const choices = alternates.get(id);
+  if (choices) return [choices.length === 1 ? choices[0] : choices[Math.floor(random() * choices.length)]];
+  const author = authors.get(id);
+  if (author) return [author];
   switch (id) {
     case yugoslavia: return [serbia, bosnia];
     case pessoa: return [pessoa, pessoa];
@@ -135,12 +139,12 @@ export const coats = [
   { name: 'grey', sources: ['russian-blue', 'greyhound'] },
   { name: 'black', sources: ['tuxedo-cat', 'chimp'] },
   { name: 'blue', sources: ['scotland-flag', 'sweden-flag', bosnia, 'gecko'] },
-  { name: 'green', sources: ['rose-chafer', 'soju', 'praying-mantis', 'chameleon'] },
+  { name: 'green', sources: ['rose-chafer', 'soju', 'praying-mantis', 'chameleon', 'greenfinch'] },
   { name: 'red', sources: ['ladybug', 'red-ant', 'churchkhelas', 'tteokbokki'] },
-  { name: 'yellow', sources: ['honey-bee', 'bumblebee', 'blinchiki'] },
+  { name: 'yellow', sources: ['honey-bee', 'bumblebee', 'blinchiki', 'sun'] },
   { name: 'purple', sources: ['cuberdons', 'plum'] },
   { name: 'orange', sources: ['orangutan', 'horned-lizard', 'cocker-spaniel'] },
-  { name: 'brown', sources: ['giandujotti', 'hedgehog'] },
+  { name: 'brown', sources: ['giandujotti', 'hedgehog', 'horse'] },
   { name: 'tan', sources: ['snow-monkey', 'pilmeni'] },
   { name: 'white', sources: ['bull-terrier', dove, 'sake', 'japan-flag', 'south-korea-flag'] }
 ];

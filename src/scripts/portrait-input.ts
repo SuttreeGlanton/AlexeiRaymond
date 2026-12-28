@@ -6,7 +6,7 @@ type Body = ReturnType<typeof makeBody>;
 type Controls = {
   reduced: MediaQueryList;
   hits: ReturnType<typeof createRabbitHits>;
-  canSplit(body: Body): boolean;
+  canDouble(body: Body): boolean;
   split(body: Body): void;
   toggleFlag(body: Body): void;
   cancelMotion(body: Body): void;
@@ -15,7 +15,7 @@ type Controls = {
 };
 
 export function createPortraitInput(layer: HTMLElement, world: ReturnType<typeof createWorld>, controls: Controls) {
-  const { reduced, hits, canSplit, split, toggleFlag, cancelMotion, wake, settleOrWake } = controls;
+  const { reduced, hits, canDouble, split, toggleFlag, cancelMotion, wake, settleOrWake } = controls;
   let scoop: ReturnType<typeof beginScoop>;
   // A synthetic double-click after a double-tap can land on a newly split
   // brother under the finger. Remember the input across the whole layer.
@@ -40,14 +40,14 @@ export function createPortraitInput(layer: HTMLElement, world: ReturnType<typeof
       if (e.button === 0 && !touch) split(b);
     });
     button.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || world.grab) return;
+      if (e.button !== 0 || world.grab || b.absent) return;
       e.preventDefault();
       button.setPointerCapture(e.pointerId);
       toggleFlag(b);
       const p = point(e);
       // A drag that caused a merge must not count as the first tap on its result.
       touch = e.pointerType === 'touch';
-      tapStart = touch && canSplit(b) ? p : undefined;
+      tapStart = touch && canDouble(b) ? p : undefined;
       const dx = p.x - b.x, dy = p.y - b.y;
       trail = [p];
       const c = Math.cos(b.angle), s = Math.sin(b.angle);
@@ -98,7 +98,8 @@ export function createPortraitInput(layer: HTMLElement, world: ReturnType<typeof
     for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) button.addEventListener(event, release);
     // Keyboard and assistive clicks toss the same object.
     button.addEventListener('click', (e) => {
-      if (e.detail !== 0 || world.grab) return;
+      if (e.detail !== 0 || world.grab || b.absent) return;
+      if (e.shiftKey && canDouble(b)) return split(b);
       cancelMotion(b);
       toggleFlag(b);
       b.dropLeft = 0;

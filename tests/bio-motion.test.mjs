@@ -33,12 +33,12 @@ test('the reflected artwork, pivot and hull agree and mass properties stay uncha
   }
 });
 
-test('only the bees and dove fly, and no action steers a new drop, throw or grab', () => {
+test('only the bees, dove and greenfinch fly, and no action steers a new drop, throw or grab', () => {
   for (const { id } of sprites) {
     const world = portrait(id);
     const b = world.bodies[0];
     const select = () => chooseMotion(world, () => 0);
-    assert.equal(select().kind === 'flight', ['bumblebee', 'honey-bee', dove].includes(id), id);
+    assert.equal(select().kind === 'flight', ['bumblebee', 'honey-bee', dove, 'greenfinch'].includes(id), id);
     b.dropLeft = 0.2;
     assert.equal(select(), undefined);
     b.dropLeft = 0;
@@ -213,6 +213,7 @@ test('each colour source exists once and all single-colour animals, food and dri
 
 test('only a thrown colour source paints the rabbit it hits, preserving both bodies', () => {
   for (const [id, expected] of [
+    ['sun', 'yellow'], ['horse', 'brown'], ['greenfinch', 'green'],
     ['russian-blue', 'grey'], ['tuxedo-cat', 'black'], ['scotland-flag', 'blue'],
     ['greyhound', 'grey'], ['rose-chafer', 'green'], ['praying-mantis', 'green'],
     ['chameleon', 'green'], ['soju', 'green'], ['ladybug', 'red'], ['red-ant', 'red'],
@@ -256,4 +257,21 @@ test('a moving bee yields to an impact instead of pushing through the other spri
     world.step(1 / 60, motion);
   }
   assert.ok(motion.hit && target.vx > 0 && target.x > bee.x);
+});
+
+test('a missing portrait stays in its slot but cannot steer or collide during a wave', () => {
+  const world = portrait('rudolf-otto', 'rabbit');
+  const [otto, other] = world.bodies;
+  otto.absent = true;
+  assert.equal(chooseMotion(world, () => 0).body, other);
+  otto.vx = 20;
+  other.x = otto.x + 12;
+  fitBody(world, other);
+  for (let i = 0; i < 10; i++) world.step();
+  assert.equal(otto.x, 180);
+  assert.equal(other.x, 192);
+  assert.equal(world.touching(otto, other), false);
+  otto.absent = false;
+  world.step();
+  assert.ok(world.touching(otto, other));
 });

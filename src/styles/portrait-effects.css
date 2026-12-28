@@ -1,0 +1,99 @@
+/* Decoration only. The original button remains the sole pointer target. */
+.portrait-critters .sunlit::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset: -18px;
+  background:
+    radial-gradient(ellipse at 36% 29%, #ffdd7485, transparent 26%),
+    radial-gradient(ellipse at 69% 64%, #ff8e35a6, transparent 30%),
+    radial-gradient(circle, #fff5b7 0%, #ffbe40db 31%, #ff962354 50%, #ff871600 70%);
+}
+
+/* Vary the pockets of heat behind the rays. Keep the face fully lit. */
+@media (prefers-reduced-motion: no-preference) {
+  .portrait-critters .sunlit::after {
+    animation: sun-embers 2.7s ease-in-out infinite;
+  }
+}
+
+@keyframes sun-embers {
+  0%, 100% { transform: scale(0.98); opacity: 0.94; }
+  12% { transform: translate(-1px, -2px) scale(1.03, 1.07); opacity: 1; }
+  19% { transform: translate(0, -1px) scale(0.99); opacity: 0.92; }
+  25% { transform: translate(1px, 0) scale(1.05, 1.02); opacity: 1; }
+  46% { transform: translate(0, 1px) scale(0.96, 1); opacity: 0.93; }
+  58% { transform: translate(1px, -2px) scale(1, 1.08); opacity: 1; }
+  65% { transform: translate(0, -1px) scale(0.98); opacity: 0.95; }
+  73% { transform: translate(-1px, -1px) scale(1.04); opacity: 1; }
+}
+
+.portrait-critters .bio-sprite.vanished {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portrait-critters .otto-wave,
+.portrait-critters .strand-tail {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+}
+
+.portrait-critters .otto-wave {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.portrait-critters .strand-tail {
+  transform-origin: 0 0;
+  image-rendering: pixelated;
+}
+
+.portrait-critters .scarved::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background:
+    linear-gradient(#d23738 0 0) 36px 48px / 6px 2px,
+    linear-gradient(#991322 0 0) 36px 50px / 8px 4px,
+    linear-gradient(#540e23 0 0) 34px 48px / 12px 8px,
+    linear-gradient(#b52632 0 0) 16px 50px / 14px 2px,
+    linear-gradient(#c7373b 0 0) 22px 52px / 10px 2px,
+    linear-gradient(#881126 0 0) 16px 50px / 28px 6px,
+    linear-gradient(#550a1e 0 0) 20px 54px / 20px 4px,
+    linear-gradient(#300c20 0 0) 14px 48px / 30px 8px;
+  background-repeat: no-repeat;
+}
+
+/* Both pupils and the knot are specified on the unflipped atlas tile.
+   The button itself supplies rotation and the mobile scale. */
+.portrait-critters .mirrored.scarved::after,
+.portrait-critters .mirrored .donne-rays { transform: scaleX(-1); }
+
+.portrait-critters .donne-rays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.portrait-critters .donne-rays::before,
+.portrait-critters .donne-rays::after {
+  content: '';
+  position: absolute;
+  top: 26.5px;
+  left: 32px;
+  width: var(--reach);
+  height: 1px;
+  background: #ff263a;
+  box-shadow: 0 0 2px #ff142a;
+  transform: rotate(-16deg);
+  transform-origin: left center;
+}
+
+.portrait-critters .donne-rays::after { left: 41px; }
