@@ -1,3 +1,4 @@
+import { createSunField, waveInk } from './sun-field';
 import { createWavefront } from '../lib/portrait-wave.mjs';
 import type { createWorld } from '../lib/critter-physics.mjs';
 import type { Slot } from './portrait-tiles';
@@ -17,6 +18,7 @@ export function startWave(layer: HTMLElement, { node, body }: Slot, world: Retur
   const x = Math.floor(body.x / size), y = Math.floor(body.y / size);
   const start = performance.now();
   const advance = createWavefront(world, body);
+  let field: ReturnType<typeof createSunField> | undefined;
   layer.append(canvas);
   body.absent = true;
   node.classList.add('vanished');
@@ -31,17 +33,15 @@ export function startWave(layer: HTMLElement, { node, body }: Slot, world: Retur
     // leave the photograph inside the ring completely undisturbed.
     ctx.globalAlpha = Math.min(1, (1 - t) * 3.5);
     const band = ctx.createRadialGradient(x, y, r, x, y, r + 16);
-    band.addColorStop(0, '#b4b8ec00');
-    band.addColorStop(0.2, '#c1caff38');
-    band.addColorStop(0.32, '#e2dcff78');
-    band.addColorStop(0.34, '#100f19e0');
-    band.addColorStop(0.45, '#030209fa');
-    band.addColorStop(0.56, '#030208fa');
-    band.addColorStop(0.57, '#e1e2ffb0');
-    band.addColorStop(0.66, '#bcbff048');
-    band.addColorStop(1, '#989ad600');
-    ctx.fillStyle = band;
+    ctx.fillStyle = waveInk(band);
     ctx.fillRect(x - r - 16, y - r - 16, 2 * r + 32, 2 * r + 32);
+
+    // Keep the field attached during drags, transformations and evictions.
+    const sun = world.bodies.find(b => b.id === 'sun');
+    if (sun) {
+      field ??= createSunField(ctx, x, y);
+      field(Math.round(sun.x / size), Math.round(sun.y / size), r + 8);
+    }
 
     // A single fixed point marks the absence. It brightens at both ends.
     const light = Math.max(0, 1 - 5 * Math.min(t, 1 - t)) ** 2;

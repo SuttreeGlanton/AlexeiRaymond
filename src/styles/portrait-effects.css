@@ -5,28 +5,20 @@
   position: absolute;
   z-index: -1;
   inset: -18px;
-  background:
-    radial-gradient(ellipse at 36% 29%, #ffdd7485, transparent 26%),
-    radial-gradient(ellipse at 69% 64%, #ff8e35a6, transparent 30%),
-    radial-gradient(circle, #fff5b7 0%, #ffbe40db 31%, #ff962354 50%, #ff871600 70%);
+  background: var(--sun-glow) 0 0 / auto 100% no-repeat;
+  image-rendering: pixelated;
 }
 
-/* Vary the pockets of heat behind the rays. Keep the face fully lit. */
+.portrait-critters .sunlit.mirrored::after { transform: scaleX(-1); }
+
 @media (prefers-reduced-motion: no-preference) {
   .portrait-critters .sunlit::after {
-    animation: sun-embers 2.7s ease-in-out infinite;
+    animation: sun-embers 1.5s steps(var(--glow-frames), jump-none) infinite;
   }
 }
 
 @keyframes sun-embers {
-  0%, 100% { transform: scale(0.98); opacity: 0.94; }
-  12% { transform: translate(-1px, -2px) scale(1.03, 1.07); opacity: 1; }
-  19% { transform: translate(0, -1px) scale(0.99); opacity: 0.92; }
-  25% { transform: translate(1px, 0) scale(1.05, 1.02); opacity: 1; }
-  46% { transform: translate(0, 1px) scale(0.96, 1); opacity: 0.93; }
-  58% { transform: translate(1px, -2px) scale(1, 1.08); opacity: 1; }
-  65% { transform: translate(0, -1px) scale(0.98); opacity: 0.95; }
-  73% { transform: translate(-1px, -1px) scale(1.04); opacity: 1; }
+  to { background-position: 100% 0; }
 }
 
 .portrait-critters .bio-sprite.vanished {

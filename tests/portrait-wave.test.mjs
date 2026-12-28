@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createWavefront } from '../src/lib/portrait-wave.mjs';
+import { bentFront, createWavefront } from '../src/lib/portrait-wave.mjs';
 import { createWorld, makeBody, fitBody } from '../src/lib/critter-physics.mjs';
 import animals from '../src/data/critters.json' with { type: 'json' };
 
@@ -30,6 +30,30 @@ test('the wave gives one outward nudge at arrival, even across missed frames', (
   assert.ok(left.vx < 0 && left.spin < 0);
   assert.ok(far.vx > 0 && far.vx < speed);
   assert.ok(!origin.spin && !origin.vx && !origin.vy);
+});
+
+test('only the sun resists the wave, according to its form at impact', () => {
+  for (const scale of [1, 0.9]) {
+    const { bodies: [, near, left], advance } = setup(scale);
+    Object.assign(near, { id: 'j-r-r-tolkien', vx: 11, vy: -7, spin: 0.25 });
+    left.id = 'sun';
+    advance(0);
+    near.id = 'sun';
+    advance(0.3);
+    near.id = left.id = 'j-r-r-tolkien';
+    advance(1);
+    assert.deepEqual([near.vx, near.vy, near.spin], [11, -7, 0.25]);
+    assert.ok(left.vx < 0 && left.spin < 0);
+  }
+});
+
+test('the rim curves around a clear core and resumes its circular path outside the field', () => {
+  for (const front of [-40, -20, -8, 0, 8, 20]) {
+    assert.ok(bentFront(front, 14) >= 8);
+    assert.ok(bentFront(front, 22) >= 0);
+  }
+  assert.equal(bentFront(-4, 26), 0);
+  for (const front of [-8, -4, 0, 4, 8]) assert.equal(bentFront(front, 48), front);
 });
 
 test('active grabs, evicted sprites and later arrivals are safe from the passing edge', () => {

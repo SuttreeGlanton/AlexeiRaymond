@@ -13,6 +13,8 @@ export function createWavefront(world, source) {
       const distance = Math.hypot(dx, dy);
       if (distance > radius + b.radius * 0.6) continue;
       waiting.delete(b);
+      // A transformation reuses the slot. Check the form at impact.
+      if (b.id === 'sun') continue;
       if (b === world.grab?.body || b.absent || !distance || !world.bodies.includes(b)) continue;
       // A short impulse lets the usual drag, walls and contacts do the rest.
       const strength = 1 - 0.35 * distance / reach;
@@ -23,4 +25,13 @@ export function createWavefront(world, source) {
     }
     return radius;
   };
+}
+
+// Signed distance to the wave with a circular pocket around the sun.
+// A smooth maximum rounds both junctions where the front forks and rejoins.
+// All distances here are in the wave canvas's native two-CSS-pixel grid.
+export function bentFront(front, distance) {
+  const field = 22 - distance;
+  const overlap = Math.max(0, 16 - Math.abs(front - field));
+  return Math.max(front, field) + overlap * overlap / 64;
 }
