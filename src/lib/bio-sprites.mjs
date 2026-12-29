@@ -14,6 +14,7 @@ const alternates = new Map([
   ['max-weber', ['iron-cage']],
   ['vladimir-mayakovsky', ['a-cloud-in-trousers']],
   ['harry-du-bois', ['disco-ball']],
+  ['adam-curtis', ['the-century-of-the-self']],
   ['cormac-mccarthy', ['horse', 'greenfinch']]
 ]);
 const authors = new Map([...alternates].flatMap(([author, choices]) => choices.map(id => [id, author])));

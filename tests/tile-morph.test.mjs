@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import animals from '../src/data/critters.json' with { type: 'json' };
 import additions from '../src/data/bio-sprites.json' with { type: 'json' };
-import { atlasLayout, describeTile, flickerMs, flickerStep, morphFrame, steps } from '../src/lib/tile-morph.mjs';
+import { atlasLayout, describeTile, flickerMs, flickerStep, halftoneFrame, morphFrame, steps } from '../src/lib/tile-morph.mjs';
 
 const sheet = [...animals, ...additions];
 const { cells } = atlasLayout(sheet);
@@ -45,19 +45,36 @@ test('morphs reshape the silhouette with only ink from the two tiles and land on
   }
 });
 
+test('the Curtis poster prints in place in both directions without bending either face', async () => {
+  const portrait = await read('adam-curtis'), poster = await read('the-century-of-the-self');
+  assert.equal(portrait.size, poster.size);
+  for (const [a, b] of [[portrait, poster], [poster, portrait]]) {
+    const frame = new Uint32Array(a.pixels.length);
+    halftoneFrame(frame, a, b, 0);
+    assert.deepEqual(frame, a.pixels);
+    for (let step = 1; step <= steps; step++) {
+      const previous = frame.slice();
+      halftoneFrame(frame, a, b, step);
+      assert.notDeepEqual(frame, previous);
+      assert.ok(frame.every((pixel, i) => pixel === previous[i] || pixel === b.pixels[i]));
+    }
+    assert.deepEqual(frame, b.pixels);
+  }
+});
+
 test('a reversal resumes at the painted intermediate frame at either resolution', async () => {
-  for (const [author, other, size] of [
+  for (const [author, other, size, render = morphFrame] of [
     ['william-carlos-williams', 'plum', 30], ['vladimir-mayakovsky', 'a-cloud-in-trousers', 60],
-    ['harry-du-bois', 'disco-ball', 60]
+    ['harry-du-bois', 'disco-ball', 60], ['adam-curtis', 'the-century-of-the-self', 60, halftoneFrame]
   ]) {
     const writer = await read(author), alternate = await read(other);
     assert.equal(writer.size, size);
     const visible = new Uint32Array(size * size), reverse = new Uint32Array(size * size);
-    morphFrame(visible, writer, alternate, 5);
+    render(visible, writer, alternate, 5);
     const paused = describeTile(visible);
-    morphFrame(reverse, paused, writer, 0);
+    render(reverse, paused, writer, 0);
     assert.deepEqual(reverse, visible);
-    morphFrame(reverse, paused, writer, steps);
+    render(reverse, paused, writer, steps);
     assert.deepEqual(reverse, writer.pixels);
   }
 });

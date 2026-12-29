@@ -1,4 +1,4 @@
-import { describeTile, flickerMs, flickerStep, morphFrame, splitMs, steps, swapMs } from '../lib/tile-morph.mjs';
+import { describeTile, flickerMs, flickerStep, halftoneFrame, morphFrame, splitMs, steps, swapMs } from '../lib/tile-morph.mjs';
 import { rabbit, rushdie, wordIdentity } from '../lib/bio-sprites.mjs';
 import { cells, sheet, spriteFor, tileEffect, type Slot, type Sprite } from './portrait-tiles';
 
@@ -51,6 +51,7 @@ export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList) {
     // Keep the strip playing through a fade, even if a second tap reversed it.
     if (effect) node.classList.add(effect);
     const b = read(to, slot.body.mirrored);
+    const drawFrame = wordIdentity(to.id) === 'adam-curtis' ? halftoneFrame : morphFrame;
     const start = performance.now() + (kind === 'reunion' ? 170 : 0);
     const duration = kind === 'flicker' ? flickerMs : kind === 'split' ? splitMs :
       from.id.endsWith('-flag') ? 240 : swapMs;
@@ -75,7 +76,7 @@ export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList) {
         const step = kind === 'flicker' ? flickerStep(elapsed) : Math.round(steps * elapsed / duration);
         if (step === last) return;
         last = step;
-        morphFrame(pixels, a, b, step);
+        drawFrame(pixels, a, b, step);
         ctx.putImageData(frame, 0, 0);
         if (effect) {
           const t = step / steps;

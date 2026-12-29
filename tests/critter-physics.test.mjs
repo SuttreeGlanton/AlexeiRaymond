@@ -22,13 +22,14 @@ test('the sprite sheet covers all rotating words and preserves the original anim
     assert.deepEqual(cells[i], { x: i % 5 * 30, y: Math.floor(i / 5) * 30, size: 30 });
   }
   assert.deepEqual(sprites.filter(s => s.detailed).map(s => s.id), [
-    'vladimir-mayakovsky', 'a-cloud-in-trousers', 'harry-du-bois', 'disco-ball'
+    'vladimir-mayakovsky', 'a-cloud-in-trousers', 'harry-du-bois', 'disco-ball',
+    'adam-curtis', 'the-century-of-the-self'
   ]);
   const places = site.bioLocations.map(place => place.endsWith('.') ? place : place + '.');
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 87);
+  assert.equal(sprites.length, 88);
   assert.deepEqual(sprites.filter(s => s.group === 'insects').map(s => s.id), [
     'rose-chafer', 'honey-bee', 'bumblebee', 'praying-mantis', 'red-ant', 'ladybug',
     'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth'
@@ -38,7 +39,8 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   assert.deepEqual(sprites.filter(s => !s.group).map(s => s.id), [
     'yugoslavia-flag', 'ussr-flag', 'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov',
     'pavel-smerdyakov', 'rodion-raskolnikov', 'plum', 'rushdie-horns', 'rushdie-halo',
-    'napoleon', 'patrick-bateman', 'sun', 'horse', 'greenfinch', 'iron-cage', 'a-cloud-in-trousers', 'disco-ball'
+    'napoleon', 'patrick-bateman', 'sun', 'horse', 'greenfinch', 'iron-cage', 'a-cloud-in-trousers',
+    'disco-ball', 'the-century-of-the-self'
   ]);
   for (const drink of ['sake', 'soju']) {
     assert.ok(site.bioLoves.includes(drink));
@@ -162,6 +164,7 @@ test('author transformations return to the same word without consuming another s
     ['max-weber', 'iron-cage'],
     ['vladimir-mayakovsky', 'a-cloud-in-trousers'],
     ['harry-du-bois', 'disco-ball'],
+    ['adam-curtis', 'the-century-of-the-self'],
     ['bret-easton-ellis', 'patrick-bateman']
   ]) {
     assert.ok(portraits.some(s => s.id === author));

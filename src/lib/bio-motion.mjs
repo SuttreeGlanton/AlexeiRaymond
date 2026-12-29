@@ -12,6 +12,7 @@ export function tileScale(id, compact) {
   const base = compact ? 0.9 : 1;
   // Match the median painted area of the other portraits, keeping the cloud at its own size.
   if (id === 'vladimir-mayakovsky') return base * 1.16;
+  if (wordIdentity(id) === 'adam-curtis') return base * 65 / 60;
   const extra = id === 'rosy-maple-moth' || id === 'japanese-silkmoth' ? 0.1 : 0;
   return base + extra;
 }
