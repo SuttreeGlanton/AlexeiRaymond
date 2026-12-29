@@ -108,6 +108,16 @@ import '../styles/colophon-fonts.css';
     letter-spacing: 0.025em;
   }
 
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .initial {
+      animation: colophon-blink 1s step-end infinite;
+    }
+  }
+
+  @keyframes colophon-blink {
+    50% { opacity: 0; }
+  }
+
   .byname {
     margin-block: 0.15em 0.8em;
     font-size: 1.08em;
