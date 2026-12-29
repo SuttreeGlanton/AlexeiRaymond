@@ -10,7 +10,7 @@
   image-rendering: pixelated;
 }
 
-.portrait-critters :is(.sunlit, .windy)::after {
+.portrait-critters :is(.sunlit, .windy, .disco)::after {
   content: '';
   pointer-events: none;
   position: absolute;
@@ -19,7 +19,7 @@
   image-rendering: pixelated;
 }
 
-.portrait-critters :is(.sunlit, .windy).mirrored::after { transform: scaleX(-1); }
+.portrait-critters :is(.sunlit, .windy, .disco).mirrored::after { transform: scaleX(-1); }
 .portrait-critters .sunlit::after {
   --tile-strip: var(--sun-glow);
   z-index: -1;
@@ -32,12 +32,22 @@
   inset: -8px;
 }
 
+/* Load the mirror tiles and their glow only when Harry changes form.
+   Each 88px frame has a 14px halo around the 60px atlas tile. */
+.portrait-critters .disco::after {
+  --tile-strip: url('../assets/page-visuals/disco-shimmer.png');
+  inset: -14px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .portrait-critters .sunlit::after {
     animation: portrait-strip 1.5s steps(var(--glow-frames), jump-none) infinite;
   }
   .portrait-critters .windy::after {
     animation: portrait-strip 2.8s steps(var(--wind-frames), jump-none) infinite;
+  }
+  .portrait-critters .disco::after {
+    animation: portrait-strip 3.2s steps(40, jump-none) infinite;
   }
 }
 

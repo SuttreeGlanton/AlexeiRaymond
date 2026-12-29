@@ -17,15 +17,18 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   const { cells, width, height } = atlasLayout(sprites);
   assert.equal(png.readUInt32BE(16), width);
   assert.equal(png.readUInt32BE(20), height);
-  for (let i = 0; i < 84; i++) {
+  const regularCount = sprites.filter(s => !s.detailed).length;
+  for (let i = 0; i < regularCount; i++) {
     assert.deepEqual(cells[i], { x: i % 5 * 30, y: Math.floor(i / 5) * 30, size: 30 });
   }
-  assert.deepEqual(sprites.filter(s => s.detailed).map(s => s.id), ['vladimir-mayakovsky', 'a-cloud-in-trousers']);
+  assert.deepEqual(sprites.filter(s => s.detailed).map(s => s.id), [
+    'vladimir-mayakovsky', 'a-cloud-in-trousers', 'harry-du-bois', 'disco-ball'
+  ]);
   const places = site.bioLocations.map(place => place.endsWith('.') ? place : place + '.');
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 86);
+  assert.equal(sprites.length, 87);
   assert.deepEqual(sprites.filter(s => s.group === 'insects').map(s => s.id), [
     'rose-chafer', 'honey-bee', 'bumblebee', 'praying-mantis', 'red-ant', 'ladybug',
     'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth'
@@ -35,7 +38,7 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   assert.deepEqual(sprites.filter(s => !s.group).map(s => s.id), [
     'yugoslavia-flag', 'ussr-flag', 'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov',
     'pavel-smerdyakov', 'rodion-raskolnikov', 'plum', 'rushdie-horns', 'rushdie-halo',
-    'napoleon', 'patrick-bateman', 'sun', 'horse', 'greenfinch', 'iron-cage', 'a-cloud-in-trousers'
+    'napoleon', 'patrick-bateman', 'sun', 'horse', 'greenfinch', 'iron-cage', 'a-cloud-in-trousers', 'disco-ball'
   ]);
   for (const drink of ['sake', 'soju']) {
     assert.ok(site.bioLoves.includes(drink));
@@ -158,6 +161,7 @@ test('author transformations return to the same word without consuming another s
     ['j-r-r-tolkien', 'sun'],
     ['max-weber', 'iron-cage'],
     ['vladimir-mayakovsky', 'a-cloud-in-trousers'],
+    ['harry-du-bois', 'disco-ball'],
     ['bret-easton-ellis', 'patrick-bateman']
   ]) {
     assert.ok(portraits.some(s => s.id === author));

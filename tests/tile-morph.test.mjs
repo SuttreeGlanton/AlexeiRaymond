@@ -23,7 +23,8 @@ test('morphs reshape the silhouette with only ink from the two tiles and land on
     ['william-carlos-williams', 'plum'], ['john-updike', 'rabbit'], ['j-r-r-tolkien', 'sun'],
     ['fyodor-dostoevsky', 'ivan-karamazov'], ['russia-flag', 'ussr-flag'], ['us-flag', 'dove-with-an-olive-branch'],
     ['greenfinch', 'cormac-mccarthy'], ['max-weber', 'iron-cage'], ['iron-cage', 'max-weber'],
-    ['vladimir-mayakovsky', 'a-cloud-in-trousers'], ['a-cloud-in-trousers', 'vladimir-mayakovsky']
+    ['vladimir-mayakovsky', 'a-cloud-in-trousers'], ['a-cloud-in-trousers', 'vladimir-mayakovsky'],
+    ['harry-du-bois', 'disco-ball'], ['disco-ball', 'harry-du-bois']
   ]) {
     const a = await read(from), b = await read(to);
     const ink = new Set([0, ...a.pixels, ...b.pixels]);
@@ -46,7 +47,8 @@ test('morphs reshape the silhouette with only ink from the two tiles and land on
 
 test('a reversal resumes at the painted intermediate frame at either resolution', async () => {
   for (const [author, other, size] of [
-    ['william-carlos-williams', 'plum', 30], ['vladimir-mayakovsky', 'a-cloud-in-trousers', 60]
+    ['william-carlos-williams', 'plum', 30], ['vladimir-mayakovsky', 'a-cloud-in-trousers', 60],
+    ['harry-du-bois', 'disco-ball', 60]
   ]) {
     const writer = await read(author), alternate = await read(other);
     assert.equal(writer.size, size);
@@ -58,6 +60,26 @@ test('a reversal resumes at the painted intermediate frame at either resolution'
     morphFrame(reverse, paused, writer, steps);
     assert.deepEqual(reverse, writer.pixels);
   }
+});
+
+test('each disco reflection covers the same mirror ball and leaves room for the halo', async () => {
+  const ball = await read('disco-ball');
+  const { data, info: { width, height } } = await sharp('src/assets/page-visuals/disco-shimmer.png')
+    .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const inset = 14, frames = 40;
+  assert.equal(height, ball.size + 2 * inset);
+  assert.equal(width, height * frames);
+  const reflections = new Set();
+  for (let i = 0; i < frames; i++) {
+    const row = (inset + ball.size / 2) * width + i * height;
+    reflections.add(data.subarray(4 * (row + inset), 4 * (row + inset + ball.size)).toString('hex'));
+    for (let p = 0; p < ball.pixels.length; p++) {
+      if (!ball.pixels[p]) continue;
+      const x = i * height + inset + p % ball.size, y = inset + Math.floor(p / ball.size);
+      assert.equal(data[4 * (y * width + x) + 3], 255);
+    }
+  }
+  assert.equal(reflections.size, frames);
 });
 
 test('Updike makes three short trips to the rabbit and returns without a jump', () => {

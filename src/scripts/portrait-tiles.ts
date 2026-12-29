@@ -56,6 +56,7 @@ export function swoop(slot: Slot, other: Slot) {
 export function tileEffect(id: string) {
   if (id === 'sun') return 'sunlit';
   if (id === 'a-cloud-in-trousers') return 'windy';
+  if (id === 'disco-ball') return 'disco';
 }
 
 export function setTile(slot: Slot, sprite: Sprite) {
@@ -63,7 +64,7 @@ export function setTile(slot: Slot, sprite: Sprite) {
   // A quick repeat may split Dostoevsky before the previous swoop ends.
   if (slot.node.childElementCount) slot.node.querySelectorAll('.bio-echo').forEach(echo => echo.remove());
   // A merge may retain the blue portrait's button during a drag.
-  slot.node.classList.remove('heteronym', 'sunlit', 'windy');
+  slot.node.classList.remove('heteronym', 'sunlit', 'windy', 'disco');
   slot.node.classList.toggle('mirrored', body.mirrored);
   const effect = tileEffect(sprite.id);
   if (effect) slot.node.classList.add(effect);
