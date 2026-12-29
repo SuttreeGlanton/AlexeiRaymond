@@ -2,8 +2,8 @@ import {
   canSplit, createRabbitHits, createWordRotation, dostoevsky, isBrother, oldestRemovable, pessoa, rabbit, rabbitPlan,
   reactionPairs, rushdie, russia, splitResult, ussr, wordIdentity
 } from '../lib/bio-sprites.mjs';
-import { createBioMotion } from '../lib/bio-motion.mjs';
-import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, separateTrio, textWalls } from '../lib/critter-physics.mjs';
+import { createBioMotion, makePortraitBody, tileScale } from '../lib/bio-motion.mjs';
+import { beginDrop, createWorld, fitBody, placeOpen, separatePair, separateTrio, textWalls } from '../lib/critter-physics.mjs';
 import { createPortraitEffects } from './portrait-effects';
 import { createMorphs } from './portrait-morph';
 import { createPortraitInput } from './portrait-input';
@@ -13,10 +13,9 @@ import {
 } from './portrait-tiles';
 
 const compact = matchMedia('(max-width: 640px)');
-const tileScale = () => compact.matches ? 0.9 : 1;
 const capacity = () => compact.matches ? 6 : 8;
 type Row = { top: number; bottom: number; right: number };
-type Body = ReturnType<typeof makeBody>;
+type Body = ReturnType<typeof makePortraitBody>;
 
 // Measure only painted text, without wrapping it in extra spans or counting
 // the biography's hidden copies. All overlapping lines enter from the left.
@@ -140,7 +139,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     motion.cancel(body);
     effects.forget(body);
     hits.forget(body);
-    Object.assign(body, makeBody(sprite, body.index, body.mirrored, body.scale), { x, y, vx, vy, angle, spin });
+    Object.assign(body, makePortraitBody(sprite, body.index, body.mirrored, compact.matches), { x, y, vx, vy, angle, spin });
     fitBody(world, body);
     setTile(slot, sprite);
     morphs.change(slot, from, kind);
@@ -192,27 +191,28 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     const radius = getComputedStyle(photo).borderTopLeftRadius;
     const left = rect.left - outer.left, top = rect.top - outer.top;
     const rows = getComputedStyle(photo).position === 'absolute' ? measureWords(photo.parentElement!, rect) : [];
-    const scale = tileScale();
-    const key = JSON.stringify([scale, left, top, rect.width, rect.height, radius, rows]);
+    const key = JSON.stringify([compact.matches, left, top, rect.width, rect.height, radius, rows]);
     if (key === geometry) return;
     geometry = key;
     Object.assign(layer.style, {
       left: left + 'px', top: top + 'px', width: rect.width + 'px', height: rect.height + 'px', borderRadius: radius
     });
     const sx = rect.width / (world.width || rect.width), sy = rect.height / (world.height || rect.height);
-    const resized = world.width !== rect.width || world.height !== rect.height || slots.some(s => s.body.scale !== scale);
+    let resized = world.width !== rect.width || world.height !== rect.height;
     world.width = rect.width;
     world.height = rect.height;
     world.rounding = parseFloat(radius);
     world.walls = textWalls(rows, rect.height);
     for (const { body: b } of slots) {
+      const scale = tileScale(b.id, compact.matches);
       if (b.scale !== scale) {
+        resized = true;
         const { x, y, angle, vx, vy, spin, dropLeft } = b;
         if (world.grab?.body === b) {
           world.grab.lx *= scale / b.scale;
           world.grab.ly *= scale / b.scale;
         }
-        Object.assign(b, makeBody(spriteFor(b.id), b.index, b.mirrored, scale), { x, y, angle, vx, vy, spin, dropLeft });
+        Object.assign(b, makePortraitBody(spriteFor(b.id), b.index, b.mirrored, compact.matches), { x, y, angle, vx, vy, spin, dropLeft });
       }
       b.x *= sx;
       b.y *= sy;
@@ -342,13 +342,15 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     const x = world.width * [0.55, 0.27, 0.8][b.index % 3]!;
     placeOpen(world, b, x, b.radius + 3);
     beginDrop(b, world.height);
-    b.vx = (Math.random() - 0.5) * 145;
-    b.spin = (Math.random() - 0.5) * 5;
+    if (b.drifts) {
+      b.vx = (Math.random() - 0.5) * 145;
+      b.spin = (Math.random() - 0.5) * 5;
+    }
   }
 
   function createSprite(sprite: Sprite, mirrored = Math.random() < 0.5) {
     const index = slots.length;
-    const b = makeBody(sprite, index, mirrored, tileScale());
+    const b = makePortraitBody(sprite, index, mirrored, compact.matches);
     world.bodies[index] = b;
     const node = document.createElement('button');
     const slot: Slot = { node, body: b, tile: sprite };

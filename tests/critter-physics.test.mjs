@@ -19,10 +19,11 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 81);
-  for (const id of ['ladybug', 'honey-bee', 'bumblebee']) {
-    assert.equal(sprites.find(s => s.id === id)?.group, 'insects');
-  }
+  assert.equal(sprites.length, 84);
+  assert.deepEqual(sprites.filter(s => s.group === 'insects').map(s => s.id), [
+    'rose-chafer', 'honey-bee', 'bumblebee', 'praying-mantis', 'red-ant', 'ladybug',
+    'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth'
+  ]);
   assert.equal(sprites.find(s => s.id === 'greyhound')?.group, 'dogs');
   assert.equal(sprites.find(s => s.id === 'gecko')?.group, 'lizards');
   assert.deepEqual(sprites.filter(s => !s.group).map(s => s.id), [

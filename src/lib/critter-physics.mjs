@@ -28,7 +28,7 @@ export function makeBody(info, index, mirrored = false, scale = 1) {
     radius = Math.max(radius, Math.hypot(p[0], p[1]));
   });
   const body = {
-    id: info.id, name: info.name, group: info.group, index, local, radius, scale, absent: false,
+    id: info.id, name: info.name, group: info.group, index, local, radius, scale, absent: false, drifts: true,
     mirrored, cx: mirrored ? 60 - info.center[0] : info.center[0], cy: info.center[1],
     x: 0, y: 0, angle: 0, vx: 0, vy: 0, spin: 0, dropLeft: 0,
     placedX: NaN, placedY: NaN, placedAngle: NaN, normalsDirty: true,
@@ -188,7 +188,7 @@ export function createWorld() {
     return b.absent || (!b.dropLeft && !b.spin && Math.hypot(b.vx, b.vy) <= DRIFT_SPEED + 0.001);
   }
 
-  /** @param {{body: ReturnType<typeof makeBody>, vx: number, vy: number, spin: number, hit: boolean}} [drive] */
+  /** @param {{body: ReturnType<typeof makeBody>, vx: number, vy: number, spin: number, hit: boolean, banking?: boolean}} [drive] */
   function step(h = STEP, drive) {
     for (const b of bodies) {
       if (b.absent) continue;
@@ -201,7 +201,7 @@ export function createWorld() {
         // Pixel Critters tabletop drag preserves the direction of a fling.
         const v = Math.hypot(b.vx, b.vy);
         // Keep the last direction without adding motion to a stationary body.
-        const coast = w.drift && w.grab?.body !== b && v > 0.1 ? Math.min(v, DRIFT_SPEED) : 0;
+        const coast = w.drift && b.drifts && w.grab?.body !== b && v > 0.1 ? Math.min(v, DRIFT_SPEED) : 0;
         const keep = v > 0 ? Math.max(coast, v - (TABLE_DRAG + v * DAMPING) * h) / v : 0;
         b.vx *= keep;
         b.vy *= keep;
@@ -223,6 +223,9 @@ export function createWorld() {
       for (let j = i + 1; j < bodies.length; j++) {
         if (!bodies[j].absent) collide(b, bodies[j], list);
       }
+      // Let a wingtip slide along a fixed edge while turning away from it.
+      // constrain() still clips the hull, and other sprites still interrupt.
+      if (drive?.banking && drive.body === b) continue;
       for (const wall of w.walls) if (nearWall(b, wall, MARGIN)) collide(wall, b, list);
       // A bounding circle fully inside the frame cannot have an edge contact.
       if (Math.min(b.x, b.y, w.width - b.x, w.height - b.y) > b.radius + w.rounding + MARGIN) continue;

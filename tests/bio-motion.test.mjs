@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createWorld, fitBody, makeBody } from '../src/lib/critter-physics.mjs';
-import { advanceMotion, chooseMotion, createBioMotion } from '../src/lib/bio-motion.mjs';
+import { createWorld, fitBody, makeBody, textWalls } from '../src/lib/critter-physics.mjs';
+import { advanceMotion, chooseMotion, createBioMotion, makePortraitBody } from '../src/lib/bio-motion.mjs';
 import { coats, createRabbitHits, dove, pessoa, rabbit, rabbitPlan } from '../src/lib/bio-sprites.mjs';
 
 const sprites = ['critters', 'bio-sprites'].flatMap(file =>
@@ -33,12 +33,17 @@ test('the reflected artwork, pivot and hull agree and mass properties stay uncha
   }
 });
 
-test('only the bees, dove and greenfinch fly, and no action steers a new drop, throw or grab', () => {
+const flyers = [
+  'bumblebee', 'honey-bee', dove, 'greenfinch',
+  'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth'
+];
+
+test('only bees, moths, the dove and greenfinch fly, and no action steers a new drop, throw or grab', () => {
   for (const { id } of sprites) {
     const world = portrait(id);
     const b = world.bodies[0];
     const select = () => chooseMotion(world, () => 0);
-    assert.equal(select().kind === 'flight', ['bumblebee', 'honey-bee', dove, 'greenfinch'].includes(id), id);
+    assert.equal(select().kind === 'flight', flyers.includes(id), id);
     b.dropLeft = 0.2;
     assert.equal(select(), undefined);
     b.dropLeft = 0;
@@ -50,6 +55,73 @@ test('only the bees, dove and greenfinch fly, and no action steers a new drop, t
     world.grab = null;
     world.drift = false;
     assert.equal(select(), undefined);
+  }
+});
+
+test('flyers never draw a generic action, alone or in a mixed portrait', () => {
+  for (const id of flyers) {
+    const solo = portrait(id), mixed = portrait(id, 'rabbit');
+    for (const roll of [0, 0.29, 0.31, 0.5, 0.8, 0.999]) {
+      assert.equal(chooseMotion(solo, () => roll).kind, 'flight', id);
+      const m = chooseMotion(mixed, () => roll);
+      assert.equal(m.body.id === id, m.kind === 'flight', id);
+    }
+  }
+});
+
+test('flight follows the drawn head after mirroring and rotation, without a full spin', () => {
+  for (const id of flyers) for (const mirrored of [true, false]) for (const angle of [0, Math.PI / 2, -2.7]) {
+    const world = portrait();
+    const b = makePortraitBody(sprites.find(s => s.id === id), 0, mirrored, false);
+    Object.assign(b, { x: 300, y: 250, angle });
+    world.bodies.push(b);
+    fitBody(world, b);
+    const m = chooseMotion(world, () => 0.65);
+    const topView = id === 'rosy-maple-moth' || id === 'deaths-head-hawkmoth';
+    const nose = topView ? -Math.PI / 2 : mirrored ? 0 : Math.PI;
+    while (m.elapsed < m.duration) {
+      advanceMotion(m, 1 / 60);
+      const forward = Math.cos(b.angle + nose) * m.vx + Math.sin(b.angle + nose) * m.vy;
+      assert.ok(forward >= Math.hypot(m.vx, m.vy) * (topView ? 0.99 : 0.8), id);
+      world.step(1 / 60, m);
+      assert.ok(!m.hit && Math.abs(b.angle - angle) < 0.32, id);
+    }
+    assert.ok(Math.cos(angle + nose) * (b.x - 300) + Math.sin(angle + nose) * (b.y - 250) > 60, id);
+  }
+});
+
+test('a head-up moth banks away from a tight corner and avoids the bio text', () => {
+  const world = Object.assign(portrait(), { width: 290, height: 260, rounding: 12 });
+  world.walls = textWalls([{ top: 0, bottom: 124, right: 70 }], world.height);
+  const b = makePortraitBody(sprites.find(s => s.id === 'rosy-maple-moth'), 0, false, true);
+  Object.assign(b, { x: 100, y: 20 });
+  world.bodies.push(b);
+  fitBody(world, b);
+  const start = b.x;
+  const m = chooseMotion(world, () => 0.8);
+  while (m.elapsed < m.duration) {
+    advanceMotion(m, 1 / 60);
+    world.step(1 / 60, m);
+    assert.ok(!m.hit && Math.abs(b.angle) < Math.PI + 0.31);
+    assert.ok(b.pts.every(([x, y]) => y >= -0.5 && (x >= 69.5 || y >= 124.5)));
+  }
+  assert.ok(b.x > start + 35);
+});
+
+test('the two larger moths scale with their hulls and flyers coast to rest after a fling', () => {
+  for (const compact of [true, false]) for (const sprite of sprites) {
+    const b = makePortraitBody(sprite, 0, false, compact);
+    const larger = ['rosy-maple-moth', 'japanese-silkmoth'].includes(b.id);
+    const size = (compact ? 54 : 60) + (larger ? 6 : 0);
+    assert.equal(b.scale * 60, size);
+    assert.ok(Math.abs(b.radius / makeBody(sprite, 0).radius - size / 60) < 1e-8);
+    assert.equal(b.drifts, !flyers.includes(b.id));
+    if (b.drifts) continue;
+    const world = portrait();
+    Object.assign(b, { x: 180, y: 180, vx: 260 });
+    world.bodies.push(b);
+    for (let i = 0; i < 240; i++) world.step();
+    assert.ok(b.x > 210 && b.vx === 0 && b.vy === 0, b.id);
   }
 });
 

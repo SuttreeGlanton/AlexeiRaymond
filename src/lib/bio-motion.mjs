@@ -1,8 +1,46 @@
 import { dove, pessoa, rushdie, wordIdentity } from './bio-sprites.mjs';
+import { makeBody } from './critter-physics.mjs';
 
-// One clock for the whole portrait, including the authors' occasional tricks.
-const flies = b => b.id === 'honey-bee' || b.id === 'bumblebee' || b.id === dove || b.id === 'greenfinch';
 const turn = 2 * Math.PI;
+// Pitch above the leftward horizontal in the unmirrored artwork, in degrees.
+const pitch = new Map([
+  ['honey-bee', 28], ['bumblebee', 0], [dove, 18], ['greenfinch', 30],
+  ['rosy-maple-moth', 90], ['japanese-silkmoth', 25], ['deaths-head-hawkmoth', 90]
+]);
+
+export function tileScale(id, compact) {
+  const extra = id === 'rosy-maple-moth' || id === 'japanese-silkmoth' ? 0.1 : 0;
+  return (compact ? 0.9 : 1) + extra;
+}
+
+// Build the same body on arrival, transformation and layout changes.
+export function makePortraitBody(sprite, index, mirrored, compact) {
+  const body = makeBody(sprite, index, mirrored, tileScale(sprite.id, compact));
+  body.drifts = !pitch.has(sprite.id);
+  return body;
+}
+
+// Once per takeoff, look straight ahead first. If the frame or text blocks
+// the route, try progressively wider turns and keep the longest open run.
+function courseChange(world, body, heading, side) {
+  const margin = body.radius + 3;
+  let best = 0, longest = 0;
+  for (const step of [0, 1, -1, 2, -2, 3, -3, 4]) {
+    const bend = side * step * Math.PI / 4;
+    const dx = Math.cos(heading + bend), dy = Math.sin(heading + bend);
+    for (const d of [40, 70, 100]) {
+      const x = body.x + d * dx, y = body.y + d * dy;
+      if (Math.min(x, y, world.width - x, world.height - y) < margin ||
+          world.walls.some(w => x < w.right + margin && y > w.top - margin && y < w.bottom + margin)) break;
+      if (d === 100) return bend;
+      if (d > longest) {
+        best = bend;
+        longest = d;
+      }
+    }
+  }
+  return best;
+}
 
 export function chooseMotion(world, random = Math.random) {
   if (!world.drift || world.grab) return;
@@ -16,20 +54,25 @@ export function chooseMotion(world, random = Math.random) {
     const body = authors[Math.floor(random() * authors.length)];
     return { body, kind: body.id === pessoa ? 'split' : 'flicker' };
   }
-  const flyers = idle.filter(flies);
-  const flight = flyers.length > 0 && random() < 0.3;
+  const flyers = idle.filter(b => pitch.has(b.id));
+  // Retain the 30% flight opportunity, and avoid overworking a lone
+  // non-flyer when the rest of the portrait has wings.
+  const flight = flyers.length > 0 && random() < Math.max(0.3, flyers.length / idle.length);
   if (!flight && !authors.length && random() < 0.3) {
     const body = idle.find(b => wordIdentity(b.id) === rushdie && alone(b));
     if (body) return { body, kind: 'split' };
   }
-  const pool = flight ? flyers : idle;
+  const pool = flight ? flyers : idle.filter(b => !pitch.has(b.id));
   const body = pool[Math.floor(random() * pool.length)];
   const kind = flight ? 'flight' : ['spin', 'twitch', 'bob'][Math.floor(random() * 3)];
   const duration = flight ? 3.4 + random() : { spin: 3.2, twitch: 1, bob: 2.2 }[kind];
+  const direction = random() < 0.5 ? -1 : 1;
+  const tilt = flight ? pitch.get(body.id) * Math.PI / 180 : 0;
+  const heading = body.angle + (body.mirrored ? -tilt : tilt - Math.PI);
   return {
     body, kind, duration, elapsed: 0, hit: false,
-    direction: random() < 0.5 ? -1 : 1, phase: random() * turn,
-    across: body.x < world.width / 2 ? 1 : -1,
+    direction, phase: random() * turn, heading, yaw: 0,
+    bend: flight ? courseChange(world, body, heading, direction) : 0,
     vertical: body.y < world.height / 2 ? 1 : -1,
     vx: 0, vy: 0, spin: 0
   };
@@ -52,9 +95,20 @@ export function advanceMotion(m, dt) {
       m.vy = m.vertical * 40 * Math.sin(turn * 3 * t);
       break;
     case 'flight': {
+      // Turn the artwork and the collision hull with the path. Use the
+      // midpoint heading so the nose leads even during a bank.
+      const end = Math.min(1, m.elapsed / m.duration);
+      const bank = Math.min(1, end / 0.34);
+      m.banking = m.bend !== 0 && bank < 1;
+      const yaw = m.bend * bank * bank * (3 - 2 * bank)
+        + 0.3 * Math.sin(Math.PI * end) * Math.sin(turn * end + m.phase);
+      const heading = m.heading + (m.yaw + yaw) / 2;
+      m.spin = (yaw - m.yaw) / dt;
+      m.yaw = yaw;
       const lift = Math.sin(Math.PI * t);
-      m.vx = m.across * lift * (38 + 12 * Math.cos(turn * t + m.phase));
-      m.vy = lift * (16 * m.vertical + 30 * Math.sin(turn * 2 * t + m.phase));
+      const speed = lift * (40 + 6 * Math.cos(turn * t + m.phase)) * (m.bend ? bank : 1);
+      m.vx = speed * Math.cos(heading);
+      m.vy = speed * Math.sin(heading);
       break;
     }
   }
