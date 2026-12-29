@@ -1,0 +1,213 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../lib/data';
+---
+
+<BaseLayout
+  title={`Colophon — ${site.author}`}
+  description={`A colophon for ${site.author}’s website, begun in Torino in July 2026, with a stanza by Vladimir Mayakovsky.`}
+  bodyClass="colophon-page"
+>
+  <article class="page-shell colophon" aria-label="Colophon">
+    <h1><span class="initial" aria-hidden="true">t</span>{site.author},</h1>
+    <p class="byname"><i>“Zayats”</i>,</p>
+
+    <p class="inscription">
+      He Who Writes, Pursues, and Propagates<br />
+      Throughout This Space<br />
+      With<br />
+      <i>(Hopefully)</i><br />
+      A Bit of Grace
+    </p>
+
+    <figure lang="ru">
+      <div class="stanza">
+        <blockquote>
+          У меня в душе ни одного седого волоса,<br />
+          и старческой нежности нет в ней!<br />
+          Мир огро́мив мощью голоса,<br />
+          иду — красивый,<br />
+          двадцатидвухлетний.
+        </blockquote>
+        <svg class="sprig right" viewBox="180 140 862 1070" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="tip-up" x1="0" x2="0" y1="1" y2="0">
+              <stop offset="0.5" stop-color="currentColor" />
+              <stop offset="1" stop-color="currentColor" stop-opacity="0.4" />
+            </linearGradient>
+            <linearGradient id="tip-second" href="#tip-up" y2="0.35" />
+            <linearGradient id="tip-down" href="#tip-up" y1="0" y2="1" />
+            <linearGradient id="tip-out" href="#tip-up" x2="1" y1="0" y2="0" />
+          </defs>
+          <g id="colophon-tips" fill="none" stroke-linecap="round">
+            <path stroke="url(#tip-up)" stroke-width="6.5" />
+            <path stroke="url(#tip-second)" stroke-width="8" />
+            <path stroke="url(#tip-out)" stroke-width="7" />
+            <path stroke="url(#tip-down)" stroke-width="7" />
+          </g>
+        </svg>
+        <svg class="sprig left" viewBox="180 140 862 1070" aria-hidden="true" focusable="false">
+          <use href="#colophon-tips" />
+        </svg>
+      </div>
+      <figcaption>В. В. Маяковский</figcaption>
+    </figure>
+
+    <p class="inscription">
+      Made via<br />
+      His Moving Castle<br />
+      And the Stationary One
+    </p>
+    <p class="inscription">
+      It Began in the Month of July<br />
+      On Via Giorgio Pallavicino,<br />
+      In Beloved Torino,
+    </p>
+    <p class="year">MMXXVI</p>
+  </article>
+  <script>
+    import '../scripts/colophon-tendrils';
+  </script>
+</BaseLayout>
+
+<style>
+  :global(.colophon-page .site-main) {
+    display: grid;
+    align-items: center;
+  }
+
+  .colophon {
+    padding-block: clamp(2.25rem, 6svh, 5rem);
+    text-align: center;
+    font: 400 clamp(1rem, 4.7vw, 1.375rem)/1.36 'EB Garamond', Georgia, serif;
+  }
+
+  @media (min-width: 641px) {
+    .colophon {
+      font-size: clamp(1.125rem, 2.45svh, 1.375rem);
+    }
+  }
+
+  h1, p, blockquote {
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font: 400 1.32em/1.2 var(--serif);
+    text-transform: uppercase;
+    letter-spacing: 0.075em;
+  }
+
+  .initial {
+    color: var(--initial-accent);
+    text-transform: none;
+    font-style: italic;
+    font-size: 0.8em;
+    letter-spacing: 0.025em;
+  }
+
+  .byname {
+    margin-block: 0.15em 0.8em;
+    font-size: 1.08em;
+  }
+
+  .inscription {
+    font-variant-caps: small-caps;
+    letter-spacing: 0.055em;
+  }
+
+  @media (max-width: 360px) {
+    .inscription {
+      letter-spacing: 0.03em;
+    }
+  }
+
+  .inscription i {
+    font-variant-caps: normal;
+    letter-spacing: normal;
+  }
+
+  figure {
+    container-type: inline-size;
+    margin: 1.35em 0;
+    font-style: italic;
+  }
+
+  .stanza {
+    color: var(--initial-accent);
+    font-size: 1.08em;
+    line-height: 1.28;
+    position: relative;
+    /* The dotted edge follows the taper of the last lines. */
+    --clearance: 5.48em;
+    --wing: min(6.12em, 50% - var(--clearance));
+  }
+
+  .stanza::before,
+  .stanza::after,
+  .sprig {
+    position: absolute;
+    inset-block-start: calc(50% + 0.22em);
+    width: var(--wing);
+    aspect-ratio: 862 / 1070;
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+
+  .sprig {
+    overflow: visible;
+  }
+
+  .stanza::before,
+  .stanza::after {
+    content: '';
+    background: currentColor;
+    mask: url('../assets/colophon-wing.svg') center / contain no-repeat;
+  }
+
+  .stanza::before,
+  .left {
+    right: calc(50% + var(--clearance));
+    transform: scaleX(-1);
+  }
+
+  .stanza::after,
+  .right {
+    left: calc(50% + var(--clearance));
+  }
+
+  /* On phones the shorter closing lines leave room for the wings. */
+  @container (width < 26em) {
+    .stanza {
+      --clearance: 5.28em;
+      --wing: min(4.15em, 50% - var(--clearance) - 0.65em);
+    }
+
+    .stanza::before,
+    .stanza::after,
+    .sprig {
+      inset-block-start: calc(100% - 1.59em);
+    }
+
+    .sprig path {
+      stroke-width: 12;
+    }
+  }
+
+  figcaption {
+    margin-top: 0.55em;
+    color: var(--text-soft);
+    font-size: max(1rem, 0.8em);
+  }
+
+  .inscription + .inscription {
+    margin-top: 0.85em;
+  }
+
+  .year {
+    margin-top: 0.6em;
+    letter-spacing: 0.16em;
+    padding-left: 0.16em;
+  }
+</style>

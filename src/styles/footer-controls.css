@@ -39,7 +39,7 @@
   display: none;
 }
 
-@media (min-width: 961px) {
+@media (min-width: 1080px) {
   .footer-mark {
     display: flex;
     align-items: baseline;
@@ -144,6 +144,12 @@
   opacity: 0;
 }
 
+@media (860px < width <= 920px) {
+  .footer-nav {
+    column-gap: 12px;
+  }
+}
+
 @media (max-width: 860px) {
   .footer-inner {
     grid-template-columns: 1fr;
@@ -170,6 +176,13 @@
 
   .footer-nav {
     gap: 8px 14px;
+  }
+}
+
+/* Keep the last three links together when the full row no longer fits. */
+@media (max-width: 540px) {
+  .footer-nav {
+    max-width: 20rem;
   }
 }
 
