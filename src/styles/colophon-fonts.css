@@ -1,0 +1,48 @@
+/* Embed the small faces in this route's CSS so the first layout uses the final
+   metrics. The regular Goudy face is the site's existing reading subset.
+   The remaining WOFF2 subsets are from the same Fontsource files (see
+   public/licenses). Keep the full site families as fallbacks for future copy. */
+@font-face {
+  font-family: 'Colophon Goudy';
+  src: url('../assets/fonts/goudy-reading-normal.woff2?inline') format('woff2');
+}
+
+@font-face {
+  font-family: 'Colophon Goudy';
+  font-style: italic;
+  src: url('../assets/fonts/colophon-initial.woff2?inline') format('woff2');
+  unicode-range: U+0020, U+0074;
+}
+
+@font-face {
+  font-family: 'Colophon Garamond';
+  src: url('../assets/fonts/colophon-roman.woff2?inline') format('woff2');
+}
+
+@font-face {
+  font-family: 'Colophon Garamond';
+  font-style: italic;
+  src: url('../assets/fonts/colophon-italic.woff2?inline') format('woff2');
+}
+
+@font-face {
+  font-family: 'Colophon Garamond';
+  font-style: italic;
+  src: url('../assets/fonts/colophon-cyrillic.woff2?inline') format('woff2');
+  unicode-range: U+0301, U+0401, U+0410-044F, U+0451;
+}
+
+.colophon-page {
+  --serif: 'Colophon Goudy', 'Goudy Reading', Georgia, serif;
+}
+
+/* Keep the Menu and Close labels at their final width on a cold mobile visit. */
+@font-face {
+  font-family: 'Colophon Menu';
+  font-weight: 100 900;
+  src: url('../assets/fonts/colophon-menu.woff2?inline') format('woff2');
+}
+
+.colophon-page .mobile-menu-label {
+  font-family: 'Colophon Menu', var(--sans);
+}
