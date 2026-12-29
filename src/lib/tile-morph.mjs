@@ -49,24 +49,6 @@ export function describeTile(pixels) {
   return { pixels, rows, top, height: rows.length - top, size };
 }
 
-// Print the poster in staggered rows of growing dots. Both portraits stay
-// registered at their original coordinates throughout the change.
-export function halftoneFrame(out, a, b, step) {
-  const { size } = a;
-  const edge = (size + 12) * step / steps;
-  for (let y = 0; y < size; y++) {
-    const dy = y % 4 - 1.5;
-    const offset = (y & 4) ? 2 : 0;
-    for (let x = 0; x < size; x++) {
-      const dx = (x + offset) % 4 - 1.5;
-      // On a 4×4 screen the centre, sides and corners open 0, 6 and 12 rows apart.
-      const delay = 3 * (dx * dx + dy * dy - 0.5);
-      const i = y * size + x;
-      out[i] = y + delay < edge ? b.pixels[i] : a.pixels[i];
-    }
-  }
-}
-
 // Stagger the change of colour in small clusters. Use only original ink,
 // including the transparent holes between ears, rays and outstretched wings.
 export function morphFrame(out, a, b, step) {
