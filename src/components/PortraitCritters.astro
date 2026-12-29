@@ -65,7 +65,8 @@ import { coats } from '../lib/bio-sprites.mjs';
     image-rendering: pixelated;
   }
 
-  .portrait-critters :global(.bio-sprite.detailed)::before {
+  .portrait-critters :global(.bio-sprite.detailed)::before,
+  .portrait-critters :global(.bio-echo.detailed)::before {
     background-size: auto;
   }
 
@@ -74,23 +75,31 @@ import { coats } from '../lib/bio-sprites.mjs';
     transform: scaleX(-1);
   }
 
-  /* Tint the right lens in the portrait's own pixel grid. The horns and halo
-     tiles leave three extra source pixels above the same face. */
+  /* The injured eye is behind the opaque viewer-left lens of the
+     unflipped portrait. The ornaments have different face positions. */
   .portrait-critters :global(.bio-sprite.tinted)::after {
+    --lens-x: 20px;
+    --lens-y: 25px;
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
     background:
-      linear-gradient(#a77c77 0 0) 22px 24px / 4px 2px,
-      linear-gradient(#48212b 0 0) 22px 24px / 10px 2px,
-      linear-gradient(#260f1b 0 0) 20px 26px / 14px 4px,
-      linear-gradient(#391521 0 0) 22px 30px / 10px 2px;
+      linear-gradient(#31303a 0 0) calc(var(--lens-x) + 1px) var(--lens-y) / 5px 1px,
+      linear-gradient(#211e28 0 0) var(--lens-x) var(--lens-y) / 8px 1px,
+      linear-gradient(#15131c 0 0) var(--lens-x) calc(var(--lens-y) + 1px) / 9px 3px,
+      linear-gradient(#1e1923 0 0) calc(var(--lens-x) + 1px) calc(var(--lens-y) + 4px) / 7px 1px;
     background-repeat: no-repeat;
   }
 
-  .portrait-critters :global(.tinted.adorned)::after {
-    translate: 0 6px;
+  .portrait-critters :global(.bio-sprite[data-rushdie="rushdie-horns"])::after {
+    --lens-x: 22px;
+    --lens-y: 27px;
+  }
+
+  .portrait-critters :global(.bio-sprite[data-rushdie="rushdie-halo"])::after {
+    --lens-x: 22px;
+    --lens-y: 29px;
   }
 
   .portrait-critters :global(.bio-sprite[data-coat])::before {
@@ -98,7 +107,8 @@ import { coats } from '../lib/bio-sprites.mjs';
     background-size: calc(100% * var(--coat-count)) auto;
   }
 
-  .portrait-critters :global(.bio-sprite.heteronym)::before {
+  .portrait-critters :global(.bio-sprite.heteronym)::before,
+  .portrait-critters :global(.bio-echo.heteronym)::before {
     filter: url(#pessoa-ink);
   }
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorld, fitBody, makeBody } from '../src/lib/critter-physics.mjs';
-import { fireBeams } from '../src/lib/donne-beams.mjs';
+import { beamOrigin, fireBeams } from '../src/lib/donne-beams.mjs';
 import animals from '../src/data/critters.json' with { type: 'json' };
 import sprites from '../src/data/bio-sprites.json' with { type: 'json' };
 
@@ -60,10 +60,10 @@ test('only strand pixels count, including the second strand alone', () => {
   const { x, a, b } = fireBeams(world, source).columns.find(p => p.x > 50 && p.b - p.a >= 4);
   const probe = { id: 'probe', center: [0, 0], shape: [[-0.7,-0.7],[0.7,-0.7],[0.7,0.7],[-0.7,0.7]] };
   const target = makeBody(probe, 1);
-  target.x = source.x + x * 2 + 1 - source.cx;
+  target.x = source.x + beamOrigin[0] + (x - 16) * 2 - source.cx;
   world.bodies.push(target);
   for (const row of [a + 1, b - 1, b]) {
-    target.y = source.y + row * 2 + 1 - source.cy;
+    target.y = source.y + beamOrigin[1] + (row - 13) * 2 - source.cy;
     fitBody(world, target);
     const { width } = fireBeams(world, source);
     assert.equal(width === x + 1, row === b);
@@ -92,11 +92,18 @@ test('the field turns a glancing shot onto the first sprite along the reflected 
     for (const mirror of [false, true]) {
       const { world, source, add } = setup(scale, mirror);
       const sign = mirror ? -1 : 1;
-      const sun = add(330 + sign * 120 * scale, 275 - 36 * scale);
+      // Arrange the shield and targets relative to the eye, rather than
+      // the portrait's changing mass centre and silhouette.
+      const u = ((mirror ? 60 - beamOrigin[0] : beamOrigin[0]) - source.cx) * scale;
+      const v = (beamOrigin[1] - source.cy) * scale;
+      const c = Math.cos(source.angle), s = Math.sin(source.angle);
+      const eyeX = source.x + c * u - s * v, eyeY = source.y + s * u + c * v;
+      const at = (dx, dy) => add(eyeX + sign * dx * scale, eyeY + dy * scale);
+      const sun = at(117, -34);
       sun.id = 'sun';
-      const behind = add(330 + sign * 220 * scale, 275);
-      const far = add(330 + sign * 70 * scale, 275 + 196 * scale);
-      const near = add(330 + sign * 80 * scale, 275 + 100 * scale);
+      const behind = at(217, 2);
+      const far = at(67, 198);
+      const near = at(77, 102);
       const { columns, reflection } = fireBeams(world, source);
       assert.ok(reflection);
       assert.equal(reflection.x, columns.at(-1).x);

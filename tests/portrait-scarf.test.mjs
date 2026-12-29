@@ -6,7 +6,7 @@ test('the knot follows rotation and reflection, the tail lags without stretching
   for (const scale of [0.9, 1]) for (const mirrored of [true, false]) {
     const b = { scale, mirrored, cx: 30, cy: 30, angle: Math.PI / 2, x: 120, y: 150 };
     const pin = scarfPin(b);
-    assert.equal(pin.x, b.x - 22 * scale);
+    assert.equal(pin.x, b.x - 24 * scale);
     assert.equal(pin.y, b.y + (mirrored ? -10 : 10) * scale);
     const cloth = makeScarf(b);
     assert.equal(cloth.length - 1, 9);

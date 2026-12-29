@@ -1,5 +1,5 @@
 import type { createWorld } from '../lib/critter-physics.mjs';
-import { fireBeams } from '../lib/donne-beams.mjs';
+import { beamOrigin, fireBeams } from '../lib/donne-beams.mjs';
 import { startWave } from './otto-wave';
 import { attachScarf } from './strand-scarf';
 import type { Slot } from './portrait-tiles';
@@ -14,6 +14,10 @@ function eyeBeams({ columns, width, height }: Omit<ReturnType<typeof fireBeams>,
   rays.height = height;
   rays.style.width = width * 2 + 'px';
   rays.style.height = height * 2 + 'px';
+  // Canvas coordinates still use the original two-pixel grid; move both
+  // the primary and reflected canvases to the new pupil used by the solver.
+  rays.style.left = (beamOrigin[0]! - 33) + 'px';
+  rays.style.bottom = (27 - beamOrigin[1]!) + 'px';
 
   const ctx = rays.getContext('2d')!;
   for (const { x, a, b, front } of columns) {

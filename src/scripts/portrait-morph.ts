@@ -1,4 +1,4 @@
-import { describeTile, flickerMs, flickerStep, morphFrame, splitMs, steps, swapMs } from '../lib/tile-morph.mjs';
+import { describeTile, flickerMs, flickerStep, morphFrame, resizeTile, splitMs, steps, swapMs } from '../lib/tile-morph.mjs';
 import { rabbit, rushdie, wordIdentity } from '../lib/bio-sprites.mjs';
 import { cells, sheet, spriteFor, tileEffect, type Slot, type Sprite } from './portrait-tiles';
 
@@ -35,7 +35,10 @@ export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList) {
     const { node } = slot;
     // A quick reverse starts at the visible frame, even halfway through a twist.
     const previous = active.get(slot);
-    const a = previous ? describeTile(previous.pixels) : read(from, mirrored);
+    const startTile = previous ? describeTile(previous.pixels) : read(from, mirrored);
+    const endTile = read(to, slot.body.mirrored);
+    const resolution = Math.max(startTile.size, endTile.size);
+    const a = resizeTile(startTile, resolution), b = resizeTile(endTile, resolution);
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = a.size;
     canvas.className = 'tile-warp';
@@ -50,7 +53,6 @@ export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList) {
     previous?.cancel();
     // Keep the strip playing through a fade, even if a second tap reversed it.
     if (effect) node.classList.add(effect);
-    const b = read(to, slot.body.mirrored);
     const start = performance.now() + (kind === 'reunion' ? 170 : 0);
     const duration = kind === 'flicker' ? flickerMs : kind === 'split' ? splitMs :
       from.id.endsWith('-flag') ? 240 : swapMs;

@@ -85,15 +85,23 @@
   position: absolute;
   pointer-events: none;
   inset: 0;
+  /* The stepped band follows the new jaw and shirt collar; the knot
+     overlaps the canvas tail's pin at (40, 54). */
   background:
-    linear-gradient(#d23738 0 0) 36px 48px / 6px 2px,
-    linear-gradient(#991322 0 0) 36px 50px / 8px 4px,
-    linear-gradient(#540e23 0 0) 34px 48px / 12px 8px,
-    linear-gradient(#b52632 0 0) 16px 50px / 14px 2px,
-    linear-gradient(#c7373b 0 0) 22px 52px / 10px 2px,
-    linear-gradient(#881126 0 0) 16px 50px / 28px 6px,
-    linear-gradient(#550a1e 0 0) 20px 54px / 20px 4px,
-    linear-gradient(#300c20 0 0) 14px 48px / 30px 8px;
+    linear-gradient(#d23738 0 0) 39px 52px / 3px 1px,
+    linear-gradient(#a51c30 0 0) 38px 53px / 5px 2px,
+    linear-gradient(#841129 0 0) 37px 52px / 6px 4px,
+    linear-gradient(#540e23 0 0) 37px 51px / 7px 6px,
+    linear-gradient(#300c20 0 0) 38px 57px / 5px 1px,
+    linear-gradient(#b52632 0 0) 21px 48px / 3px 3px,
+    linear-gradient(#b52632 0 0) 40px 47px / 3px 4px,
+    linear-gradient(#c7373b 0 0) 25px 51px / 12px 1px,
+    linear-gradient(#881126 0 0) 23px 51px / 18px 3px,
+    linear-gradient(#550a1e 0 0) 26px 54px / 13px 2px,
+    linear-gradient(#300c20 0 0) 20px 47px / 5px 5px,
+    linear-gradient(#300c20 0 0) 39px 46px / 5px 7px,
+    linear-gradient(#300c20 0 0) 22px 50px / 21px 5px,
+    linear-gradient(#300c20 0 0) 25px 54px / 15px 3px;
   background-repeat: no-repeat;
 }
 

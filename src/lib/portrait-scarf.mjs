@@ -1,7 +1,7 @@
 // One pin in Strand's local 60px tile, all the loose links in portrait space.
 // Keeping previous positions gives the cloth inertia without pushing the sprite.
 export function scarfPin(b) {
-  const x = ((b.mirrored ? 20 : 40) - b.cx) * b.scale, y = (52 - b.cy) * b.scale;
+  const x = ((b.mirrored ? 20 : 40) - b.cx) * b.scale, y = (54 - b.cy) * b.scale;
   const c = Math.cos(b.angle), s = Math.sin(b.angle);
   return { x: b.x + x * c - y * s, y: b.y + x * s + y * c };
 }

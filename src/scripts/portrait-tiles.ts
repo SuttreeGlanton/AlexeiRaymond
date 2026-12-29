@@ -32,7 +32,10 @@ export function swoop(slot: Slot, other: Slot) {
   const { node, body: target } = slot;
   const { body: sibling } = other;
   const echo = document.createElement('span');
-  echo.className = sibling.mirrored ? 'bio-echo mirrored' : 'bio-echo';
+  echo.className = 'bio-echo';
+  for (const style of ['mirrored', 'detailed', 'heteronym']) {
+    echo.classList.toggle(style, other.node.classList.contains(style));
+  }
   echo.setAttribute('aria-hidden', 'true');
   echo.style.backgroundPosition = other.node.style.backgroundPosition;
   echo.style.transformOrigin = `${sibling.cx}px ${sibling.cy}px`;
@@ -71,6 +74,9 @@ export function setTile(slot: Slot, sprite: Sprite) {
   const tinted = wordIdentity(sprite.id) === rushdie;
   slot.node.classList.toggle('tinted', tinted);
   slot.node.classList.toggle('adorned', tinted && sprite.id !== rushdie);
+  // The ornament tiles have a different headroom; keep the tint on the lens.
+  if (tinted) slot.node.dataset.rushdie = sprite.id;
+  else delete slot.node.dataset.rushdie;
   slot.node.style.transformOrigin = `${body.cx}px ${body.cy}px`;
   paintTile(slot, sprite);
 }

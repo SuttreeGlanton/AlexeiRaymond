@@ -2,6 +2,8 @@ import { shieldRadius } from './portrait-wave.mjs';
 
 // One sample per atlas pixel. Both the ink and the collision use these
 // coordinates, before the button mirrors, rotates and scales the shot.
+// New portrait's near pupil, in the unmirrored 60 CSS-pixel tile.
+export const beamOrigin = [31, 24];
 const angle = 16 * Math.PI / 180;
 const slope = Math.tan(angle);
 const period = 60 * Math.cos(angle);
@@ -68,7 +70,8 @@ function trace(world, source, skip, ox, oy, rotation) {
 }
 
 export function fireBeams(world, source) {
-  const u = (source.mirrored ? 27 : 33) - source.cx, v = 27 - source.cy;
+  const [x, y] = beamOrigin;
+  const u = (source.mirrored ? 60 - x : x) - source.cx, v = y - source.cy;
   const c = source.scale * Math.cos(source.angle), s = source.scale * Math.sin(source.angle);
   const { beam, hit } = trace(world, source, source, source.x + c * u - s * v, source.y + s * u + c * v, source.angle);
   if (!hit || hit === true) return { ...beam, reflection: undefined };

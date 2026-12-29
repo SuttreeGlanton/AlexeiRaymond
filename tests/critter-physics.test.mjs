@@ -17,11 +17,21 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   const { cells, width, height } = atlasLayout(sprites);
   assert.equal(png.readUInt32BE(16), width);
   assert.equal(png.readUInt32BE(20), height);
-  const regularCount = sprites.filter(s => !s.detailed).length;
-  for (let i = 0; i < regularCount; i++) {
-    assert.deepEqual(cells[i], { x: i % 5 * 30, y: Math.floor(i / 5) * 30, size: 30 });
+  let regular = 0;
+  for (const [index, sprite] of sprites.entries()) {
+    if (sprite.detailed) continue;
+    const i = regular++;
+    assert.deepEqual(cells[index], { x: i % 5 * 30, y: Math.floor(i / 5) * 30, size: 30 });
+  }
+  for (const [index, sprite] of animals.entries()) {
+    assert.deepEqual(cells[index], { x: index % 5 * 30, y: Math.floor(index / 5) * 30, size: 30 });
   }
   assert.deepEqual(sprites.filter(s => s.detailed).map(s => s.id), [
+    'john-updike', 'fernando-pessoa', 'james-salter', 'philip-roth', 'john-donne',
+    'cormac-mccarthy', 'don-delillo', 'fyodor-dostoevsky', 'bret-easton-ellis',
+    'lev-tolstoy', 'erich-maria-remarque', 'salman-rushdie', 'brian-limond',
+    'william-carlos-williams', 'mary-gaitskill', 'mark-strand', 'rudolf-otto', 'max-weber',
+    'rushdie-horns', 'rushdie-halo', 'j-r-r-tolkien',
     'vladimir-mayakovsky', 'a-cloud-in-trousers', 'harry-du-bois', 'disco-ball',
     'adam-curtis', 'the-century-of-the-self'
   ]);

@@ -49,6 +49,20 @@ export function describeTile(pixels) {
   return { pixels, rows, top, height: rows.length - top, size };
 }
 
+// Expand a coarse source without inventing intermediate colours. The canvas
+// works at the finer of the two endpoints, including an interrupted morph.
+export function resizeTile(tile, size) {
+  if (tile.size === size) return tile;
+  const pixels = new Uint32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    const row = Math.floor(y * tile.size / size) * tile.size;
+    for (let x = 0; x < size; x++) {
+      pixels[y * size + x] = tile.pixels[row + Math.floor(x * tile.size / size)];
+    }
+  }
+  return describeTile(pixels);
+}
+
 // Stagger the change of colour in small clusters. Use only original ink,
 // including the transparent holes between ears, rays and outstretched wings.
 export function morphFrame(out, a, b, step) {
