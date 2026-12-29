@@ -82,10 +82,15 @@
 
 .portrait-critters .donne-rays {
   position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.portrait-critters .donne-rays canvas {
+  position: absolute;
   left: 0;
   bottom: 0;
   max-width: none;
-  transform-origin: 30px bottom;
+  transform-origin: 33px calc(100% - 33px);
   image-rendering: pixelated;
-  pointer-events: none;
 }

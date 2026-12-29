@@ -86,7 +86,7 @@ export function createPortraitInput(layer: HTMLElement, world: ReturnType<typeof
         vy = (p.y - from.y) / dt;
       }
       const speed = Math.hypot(vx, vy);
-      if (e.type !== 'pointerup') hits.forget(b);
+      if (e.type !== 'pointerup') hits.disarm(b);
       else if (speed > 3) hits.arm(b);
       if (speed > Math.hypot(b.vx, b.vy)) {
         const scale = Math.min(1, SPEED_MAX / speed);
@@ -96,6 +96,12 @@ export function createPortraitInput(layer: HTMLElement, world: ReturnType<typeof
       settleOrWake();
     };
     for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) button.addEventListener(event, release);
+    // Firefox drops Shift from the button click synthesized by the keyboard.
+    button.addEventListener('keydown', (e) => {
+      if (!e.shiftKey || (e.key !== 'Enter' && e.key !== ' ') || !canDouble(b)) return;
+      e.preventDefault();
+      if (!e.repeat && !world.grab && !b.absent) split(b);
+    });
     // Keyboard and assistive clicks toss the same object.
     button.addEventListener('click', (e) => {
       if (e.detail !== 0 || world.grab || b.absent) return;

@@ -275,3 +275,80 @@ test('a missing portrait stays in its slot but cannot steer or collide during a 
   world.step();
   assert.ok(world.touching(otto, other));
 });
+
+test('a single hit can spread through the entire litter by contact, including after a pause', () => {
+  for (const count of [6, 8]) {
+    const world = portrait('russian-blue', ...Array(count - 1).fill(rabbit));
+    world.width = 1800;
+    const [cat, first, ...others] = world.bodies;
+    const painted = new Map();
+    const hits = createRabbitHits(world, (body, i) => {
+      assert.equal(coats[i].name, 'grey'); // column zero is transmissible too
+      assert.ok(!painted.has(body));
+      painted.set(body, i);
+    });
+    function collide(source, target) {
+      source.x = target.x - 84;
+      source.y = target.y;
+      source.vx = 540;
+      fitBody(world, source);
+      for (let i = 0; i < 32; i++) {
+        world.step();
+        hits.step();
+      }
+      assert.ok(painted.has(target));
+    }
+    hits.arm(cat);
+    collide(cat, first);
+    assert.equal(painted.size, 1);
+    hits.clear();
+    // Multiplication replaces the colour source with the final rabbit.
+    hits.forget(cat);
+    world.bodies.shift();
+    const last = makeBody(sprites.find(s => s.id === rabbit), 0);
+    Object.assign(last, { x: others.at(-1).x + 160, y: first.y });
+    fitBody(world, last);
+    world.bodies.push(last);
+    world.resetContacts();
+    others.push(last);
+    let carrier = first;
+    for (const other of others) {
+      collide(carrier, other);
+      carrier = other;
+    }
+    assert.equal(painted.size, count);
+    assert.equal(world.bodies.length, count);
+  }
+});
+
+test('passive colours stay stable, throws repaint and white restores a non-carrier', () => {
+  const [red, blue, white, a, b, plain] = ['ladybug', 'gecko', 'sake', rabbit, rabbit, rabbit]
+    .map(id => ({ id, vx: 0, vy: 0 }));
+  let pair;
+  const world = { bodies: [red, blue, white, a, b, plain], touching: (x, y) => pair.includes(x) && pair.includes(y) };
+  const paints = [];
+  const hits = createRabbitHits(world, (body, i) => paints.push([body, coats[i].name]));
+  function touch(x, y, fling = false) {
+    pair = [x, y];
+    if (fling) hits.arm(x);
+    hits.step();
+  }
+  touch(a, plain, true);
+  touch(red, a, true);
+  touch(blue, b, true);
+  touch(b, a);
+  touch(a, b);
+  assert.deepEqual(paints, [[a, 'red'], [b, 'blue']]);
+  touch(b, a, true);
+  assert.deepEqual(paints.at(-1), [a, 'blue']);
+  touch(white, a, true);
+  touch(a, plain);
+  assert.deepEqual(paints.at(-1), [a, 'white']);
+  hits.arm(b);
+  hits.disarm(b);
+  touch(plain, b);
+  assert.deepEqual(paints.at(-1), [plain, 'blue']);
+  hits.forget(b);
+  touch(b, a);
+  assert.equal(paints.length, 5);
+});

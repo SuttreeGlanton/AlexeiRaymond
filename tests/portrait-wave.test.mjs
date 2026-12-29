@@ -16,7 +16,7 @@ function setup(scale = 1) {
   return { world, bodies, advance: createWavefront(world, bodies[0]) };
 }
 
-test('the wave gives one outward nudge at arrival, even across missed frames', () => {
+test('the wave gives one outward push at arrival, even across missed frames', () => {
   const { bodies: [origin, near, left, far], advance } = setup();
   advance(0);
   assert.equal(near.vx, 0);
@@ -69,7 +69,7 @@ test('active grabs, evicted sprites and later arrivals are safe from the passing
   for (const b of [held, gone, replacement]) assert.ok(!b.vx && !b.spin);
 });
 
-test('the ordinary solver damps the impulse without launching the sprite across the portrait', () => {
+test('a nearby sprite travels roughly a tile width before settling back to drift', () => {
   for (const scale of [1, 0.9]) {
     const { world, bodies: [origin, near], advance } = setup(scale);
     near.y += 20;
@@ -80,7 +80,7 @@ test('the ordinary solver damps the impulse without launching the sprite across 
     for (let i = 0; i < 120; i++) world.step();
     assert.equal(origin.x, 200);
     const travel = Math.hypot(near.x - x, near.y - y);
-    assert.ok(travel > 8 && travel < 22, String(travel));
+    assert.ok(travel > 55 * scale && travel < 72 * scale, String(travel));
     assert.ok(Math.hypot(near.vx, near.vy) <= 3);
   }
 });

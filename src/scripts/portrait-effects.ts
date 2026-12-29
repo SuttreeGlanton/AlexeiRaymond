@@ -8,7 +8,7 @@ type Body = Slot['body'];
 
 // Like the sun, use stepped bands and a sparse outer edge. Paint by
 // distance to the nearer strand so the halo never doubles at a crossing.
-function eyeBeams({ columns, width, height }: ReturnType<typeof fireBeams>) {
+function eyeBeams({ columns, width, height }: Omit<ReturnType<typeof fireBeams>, 'reflection'>, spark = false) {
   const rays = document.createElement('canvas');
   rays.width = width;
   rays.height = height;
@@ -29,6 +29,14 @@ function eyeBeams({ columns, width, height }: ReturnType<typeof fireBeams>) {
       } else continue;
       ctx.fillRect(x, height - 30 + y, 1, 1);
     }
+  }
+  if (spark) {
+    const y = height - 30 + 13;
+    ctx.fillStyle = '#ffbf43';
+    ctx.fillRect(13, y, 7, 1);
+    ctx.fillRect(16, y - 3, 1, 7);
+    ctx.fillStyle = '#fff8ce';
+    ctx.fillRect(15, y - 1, 3, 3);
   }
   return rays;
 }
@@ -78,9 +86,17 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
 
   function fire({ node, body }: Slot) {
     shot?.remove();
-    const rays = shot = eyeBeams(fireBeams(world, body));
+    const beam = fireBeams(world, body);
+    const rays = shot = document.createElement('span');
     rays.className = 'donne-rays';
     rays.setAttribute('aria-hidden', 'true');
+    rays.append(eyeBeams(beam));
+    if (beam.reflection) {
+      const { x, y, turn, beam: bounce } = beam.reflection;
+      const reflected = eyeBeams(bounce, true);
+      reflected.style.transform = `translate(${2 * (x - 16)}px, ${2 * (y - 13)}px) rotate(${turn}rad)`;
+      rays.append(reflected);
+    }
     node.append(rays);
     const burst = rays.animate([{ opacity: 1 }, { opacity: 1, offset: 0.38 }, { opacity: 0 }], 190);
     burst.onfinish = () => {

@@ -19,7 +19,7 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 80);
+  assert.equal(sprites.length, 81);
   for (const id of ['ladybug', 'honey-bee', 'bumblebee']) {
     assert.equal(sprites.find(s => s.id === id)?.group, 'insects');
   }
@@ -28,7 +28,7 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   assert.deepEqual(sprites.filter(s => !s.group).map(s => s.id), [
     'yugoslavia-flag', 'ussr-flag', 'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov',
     'pavel-smerdyakov', 'rodion-raskolnikov', 'plum', 'rushdie-horns', 'rushdie-halo',
-    'napoleon', 'patrick-bateman', 'sun', 'horse', 'greenfinch'
+    'napoleon', 'patrick-bateman', 'sun', 'horse', 'greenfinch', 'iron-cage'
   ]);
   for (const drink of ['sake', 'soju']) {
     assert.ok(site.bioLoves.includes(drink));
@@ -149,6 +149,7 @@ test('author transformations return to the same word without consuming another s
     ['william-carlos-williams', 'plum'],
     ['lev-tolstoy', 'napoleon'],
     ['j-r-r-tolkien', 'sun'],
+    ['max-weber', 'iron-cage'],
     ['bret-easton-ellis', 'patrick-bateman']
   ]) {
     assert.ok(portraits.some(s => s.id === author));

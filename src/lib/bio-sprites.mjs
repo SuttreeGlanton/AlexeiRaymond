@@ -11,6 +11,7 @@ const alternates = new Map([
   ['lev-tolstoy', ['napoleon']],
   ['bret-easton-ellis', ['patrick-bateman']],
   ['j-r-r-tolkien', ['sun']],
+  ['max-weber', ['iron-cage']],
   ['cormac-mccarthy', ['horse', 'greenfinch']]
 ]);
 const authors = new Map([...alternates].flatMap(([author, choices]) => choices.map(id => [id, author])));
@@ -154,25 +155,39 @@ export const coats = [
 ];
 const coatIndex = new Map(coats.flatMap(({ sources }, column) => sources.map(id => [id, column])));
 
-// Only user-directed movement carries colour. Check the solver's actual contacts
-// while a throw is in progress, including its last step before coming to rest.
+// Only a deliberate throw starts a colour. A dyed rabbit can then pass it on
+// through ordinary contact. Keep the coat with the body across grabs and resizes.
 export function createRabbitHits(world, paint) {
-  const throws = new Map();
+  const throws = new Set();
+  const dyed = new Map();
+
+  function transfer(source, coat, overwrite) {
+    for (const target of world.bodies) {
+      if (target === source || target.id !== rabbit || dyed.get(target) === coat) continue;
+      if (!overwrite && dyed.has(target)) continue;
+      if (!world.touching(source, target)) continue;
+      if (coats[coat].name === 'white') dyed.delete(target);
+      else dyed.set(target, coat);
+      paint(target, coat);
+    }
+  }
+
   return {
     arm(body) {
-      if (throws.has(body)) return;
-      const coat = coatIndex.get(body.id);
-      if (coat !== undefined) throws.set(body, coat);
+      if (coatIndex.has(body.id) || dyed.has(body)) throws.add(body);
     },
-    forget(body) { throws.delete(body); },
+    disarm(body) { throws.delete(body); },
+    forget(body) { throws.delete(body); dyed.delete(body); },
     clear() { throws.clear(); },
     step() {
-      if (!throws.size) return;
-      for (const [source, coat] of throws) {
-        for (const target of world.bodies) {
-          if (target.id === rabbit && world.touching(source, target)) paint(target, coat);
-        }
+      for (const source of throws) {
+        const coat = coatIndex.get(source.id) ?? dyed.get(source);
+        if (coat !== undefined) transfer(source, coat, true);
         if (Math.hypot(source.vx, source.vy) <= 3) throws.delete(source);
+      }
+      // Two different colours can coexist until one is deliberately flung at the other.
+      for (const [source, coat] of dyed) {
+        if (!throws.has(source)) transfer(source, coat, false);
       }
     }
   };

@@ -86,3 +86,60 @@ test('absent sprites are skipped, grabs and reduced motion block the push', () =
   fireBeams(world, source);
   assert.ok(held.vx > 0 && !gone.vx && !far.vx);
 });
+
+test('the field turns a glancing shot onto the first sprite along the reflected path', () => {
+  for (const scale of [1, 0.9]) {
+    for (const mirror of [false, true]) {
+      const { world, source, add } = setup(scale, mirror);
+      const sign = mirror ? -1 : 1;
+      const sun = add(330 + sign * 120 * scale, 275 - 36 * scale);
+      sun.id = 'sun';
+      const behind = add(330 + sign * 220 * scale, 275);
+      const far = add(330 + sign * 70 * scale, 275 + 196 * scale);
+      const near = add(330 + sign * 80 * scale, 275 + 100 * scale);
+      const { columns, reflection } = fireBeams(world, source);
+      assert.ok(reflection);
+      assert.equal(reflection.x, columns.at(-1).x);
+      assert.ok([columns.at(-1).a, columns.at(-1).b].includes(reflection.y));
+      assert.ok(reflection.beam.width < 84);
+      assert.ok(near.vy > 110 * scale && sign * near.vx < 0);
+      assert.ok(Math.abs(Math.hypot(near.vx, near.vy) - 116 * scale) < 1e-8);
+      for (const b of [sun, behind, far, source]) assert.ok(!b.vx && !b.vy && !b.spin);
+    }
+  }
+});
+
+test('a head-on return can hit Donne, but a held target or reduced motion only shows the light', () => {
+  const { world, source, add } = setup(1, false, Math.PI / 2);
+  const sun = add(337, 395);
+  sun.id = 'sun';
+  world.drift = false;
+  const quiet = fireBeams(world, source);
+  assert.ok(quiet.reflection);
+  world.drift = true;
+  world.grab = { body: source };
+  assert.deepEqual(fireBeams(world, source), quiet);
+  assert.ok(!source.vx && !source.vy && !source.spin);
+  world.grab = null;
+  assert.deepEqual(fireBeams(world, source), quiet);
+  assert.ok(source.vy < -110 && !sun.vy && !sun.spin);
+  sun.id = 'j-r-r-tolkien';
+  assert.equal(fireBeams(world, source).reflection, undefined);
+  assert.ok(sun.vy > 0);
+});
+
+test('a nearer body can block the shield, and a miss outside the field never bounces', () => {
+  const { world, source, add } = setup();
+  const sun = add(500, 275);
+  sun.id = 'sun';
+  const blocker = add(405, 275);
+  assert.equal(fireBeams(world, source).reflection, undefined);
+  assert.ok(blocker.vx > 0 && !sun.vx);
+  blocker.absent = true;
+  world.grab = { body: sun };
+  assert.ok(fireBeams(world, source).reflection);
+  sun.y += 60;
+  fitBody(world, sun);
+  assert.equal(fireBeams(world, source).reflection, undefined);
+  assert.ok(!sun.vx && !sun.vy && !sun.spin);
+});

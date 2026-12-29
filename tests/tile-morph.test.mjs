@@ -21,7 +21,7 @@ test('morphs reshape the silhouette with only ink from the two tiles and land on
   for (const [from, to] of [
     ['william-carlos-williams', 'plum'], ['john-updike', 'rabbit'], ['j-r-r-tolkien', 'sun'],
     ['fyodor-dostoevsky', 'ivan-karamazov'], ['russia-flag', 'ussr-flag'], ['us-flag', 'dove-with-an-olive-branch'],
-    ['greenfinch', 'cormac-mccarthy']
+    ['greenfinch', 'cormac-mccarthy'], ['max-weber', 'iron-cage'], ['iron-cage', 'max-weber']
   ]) {
     const a = await read(from), b = await read(to);
     const ink = new Set([0, ...a.pixels, ...b.pixels]);
