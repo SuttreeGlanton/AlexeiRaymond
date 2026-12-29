@@ -14,7 +14,7 @@ import garamondRomanFont from '@fontsource/eb-garamond/files/eb-garamond-latin-4
 import goudyRomanFont from '../assets/fonts/goudy-reading-normal.woff2?url';
 import goudyItalicFont from '../assets/fonts/goudy-reading-italic.woff2?url';
 import { site, authorProfileUrls } from '../lib/data';
-import { absoluteSiteUrl, withBase } from '../lib/paths';
+import { absoluteSiteUrl, rssHref, withBase } from '../lib/paths';
 
 interface Props {
   title?: string;
@@ -88,6 +88,7 @@ const pageSchemas = (Array.isArray(structuredData) ? structuredData : [structure
     <meta name="description" content={description} />
     {robots && <meta name="robots" content={robots} />}
     {canonical && <link rel="canonical" href={canonical} />}
+    <link rel="alternate" type="application/rss+xml" title={site.author} href={absoluteSiteUrl(rssHref, Astro.site)} />
     <link rel="sitemap" href={withBase('sitemap-index.xml')} />
     <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
     <link rel="apple-touch-icon" href={withBase('apple-touch-icon.png')} />

@@ -1,7 +1,7 @@
 ---
 import SocialIcon from './SocialIcon.astro';
 import { site, socialLinks } from '../lib/data';
-import { cycleOverviewHref, withBase } from '../lib/paths';
+import { cycleOverviewHref, rssHref, withBase } from '../lib/paths';
 import InitialText from './InitialText.astro';
 import GossipBadge from './GossipBadge.astro';
 
@@ -41,6 +41,10 @@ const footerLinks = [
           <SocialIcon label={item.label} />
         </a>
       ))}
+      <a class="footer-social-link" href={rssHref} data-astro-prefetch="false"
+        aria-label="Subscribe via RSS" title="Subscribe via RSS">
+        <SocialIcon label="RSS" />
+      </a>
     </nav>
 
     <nav class="footer-nav" aria-label="Footer navigation">

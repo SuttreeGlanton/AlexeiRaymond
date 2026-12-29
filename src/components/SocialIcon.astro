@@ -21,6 +21,11 @@ const { label } = Astro.props;
       <circle cx="12" cy="12" r="4.25" fill="none" stroke="currentColor" stroke-width="1.7" />
       <circle cx="17.35" cy="6.65" r="1" />
     </>
+  ) : label === 'RSS' ? (
+    <>
+      <circle cx="5" cy="19" r="2.25" />
+      <path d="M3 11a10 10 0 0 1 10 10M3 4a17 17 0 0 1 17 17" fill="none" stroke="currentColor" stroke-width="2.8" />
+    </>
   ) : label === 'Substack' ? (
     <path d="M3 2h18v2.25H3zM3 6.5h18v2.25H3zM3 11h18v11l-9-5-9 5z" />
   ) : (

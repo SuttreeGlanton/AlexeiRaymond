@@ -9,7 +9,7 @@ import PlaylistGallery from '../components/PlaylistGallery.astro';
 import aboutVisual from '../assets/page-visuals/about-portrait.jpg';
 import SocialIcon from '../components/SocialIcon.astro';
 import { site, socialLinks, authorProfileUrls } from '../lib/data';
-import { absoluteSiteUrl, withBase } from '../lib/paths';
+import { absoluteSiteUrl, rssHref, withBase } from '../lib/paths';
 import { wideImageSize } from '../lib/image-assets';
 import PortraitCritters from '../components/PortraitCritters.astro';
 import BioLove from '../components/BioLove.astro';
@@ -144,6 +144,12 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
                 </a>
               </li>
             ))}
+            <li>
+              <a class="about-social-icon" href={rssHref} data-astro-prefetch="false"
+                aria-label="Subscribe via RSS" title="Subscribe via RSS">
+                <SocialIcon label="RSS" />
+              </a>
+            </li>
           </ul>
         </section>
       )}
@@ -353,7 +359,8 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     .about-inspiration :global(.about-section-heading) { margin-bottom: 15px; }
 
     .about-connections {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+      /* Reserve four 34px icons and the three gaps, even on a small phone. */
+      grid-template-columns: minmax(163px, 1fr) minmax(0, 1.55fr);
       gap: 22px;
       padding: 25px 0 30px;
       background: var(--banner-divider);
@@ -380,6 +387,14 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     display: flex;
     align-items: center;
     gap: 9px;
+  }
+
+  @media (max-width: 350px) {
+    .about-connections {
+      grid-template-columns: 145px minmax(0, 1fr);
+      column-gap: 14px;
+    }
+    .about-social-icon-list { gap: 3px; }
   }
 
   .about-social-icon-list li {

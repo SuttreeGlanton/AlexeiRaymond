@@ -11,6 +11,7 @@ export function withBase(path = ''): string {
   return `${base}${clean}`;
 }
 
+export const rssHref = withBase('rss.xml');
 export const cycleOverviewHref = `${withBase('')}#cycles-title`;
 
 export function assetPath(path = ''): string {

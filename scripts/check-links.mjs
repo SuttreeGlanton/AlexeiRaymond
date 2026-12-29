@@ -336,7 +336,7 @@ for (const item of sourceLinks.withBase) {
   if (!clean) continue;
 
   if (isLikelyAsset(clean)) {
-    const assetRoots = clean === 'sitemap-index.xml'
+    const assetRoots = ['sitemap-index.xml', 'rss.xml'].includes(clean)
         ? ['dist', 'public', 'src/assets']
         : clean.startsWith('covers/')
           ? ['src/assets', 'public']
