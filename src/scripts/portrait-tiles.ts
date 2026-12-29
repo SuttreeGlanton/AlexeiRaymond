@@ -2,12 +2,13 @@ import animals from '../data/critters.json';
 import additions from '../data/bio-sprites.json';
 import atlas from '../assets/page-visuals/Objects of Love.png?url';
 import { coats, rushdie, wordIdentity } from '../lib/bio-sprites.mjs';
-import { splitMs } from '../lib/tile-morph.mjs';
+import { atlasLayout, splitMs } from '../lib/tile-morph.mjs';
 import type { makeBody } from '../lib/critter-physics.mjs';
 
 const size = 60;
 const reunionMs = 270;
 export const sheet = [...animals, ...additions];
+export const { cells } = atlasLayout(sheet);
 export type Sprite = typeof sheet[number];
 type Body = ReturnType<typeof makeBody>;
 export type Slot = { node: HTMLButtonElement; body: Body; tile: Sprite; flipped?: boolean };
@@ -23,11 +24,6 @@ export async function loadTiles(layer: HTMLElement) {
   await art.decode();
   layer.style.setProperty('--bio-sprite-sheet', `url("${atlas}")`);
   return art;
-}
-
-function tilePosition(sprite: Sprite) {
-  const cell = sheet.indexOf(sprite);
-  return `${-(cell % 5) * size}px ${-Math.floor(cell / 5) * size}px`;
 }
 
 // The retiring portraits ride on the selected button, so their paths follow
@@ -57,14 +53,20 @@ export function swoop(slot: Slot, other: Slot) {
   flight.onfinish = () => echo.remove();
 }
 
+export function tileEffect(id: string) {
+  if (id === 'sun') return 'sunlit';
+  if (id === 'a-cloud-in-trousers') return 'windy';
+}
+
 export function setTile(slot: Slot, sprite: Sprite) {
   const { body } = slot;
   // A quick repeat may split Dostoevsky before the previous swoop ends.
   if (slot.node.childElementCount) slot.node.querySelectorAll('.bio-echo').forEach(echo => echo.remove());
   // A merge may retain the blue portrait's button during a drag.
-  slot.node.classList.remove('heteronym');
+  slot.node.classList.remove('heteronym', 'sunlit', 'windy');
   slot.node.classList.toggle('mirrored', body.mirrored);
-  slot.node.classList.toggle('sunlit', sprite.id === 'sun');
+  const effect = tileEffect(sprite.id);
+  if (effect) slot.node.classList.add(effect);
   const tinted = wordIdentity(sprite.id) === rushdie;
   slot.node.classList.toggle('tinted', tinted);
   slot.node.classList.toggle('adorned', tinted && sprite.id !== rushdie);
@@ -74,7 +76,10 @@ export function setTile(slot: Slot, sprite: Sprite) {
 
 export function paintTile(slot: Slot, sprite: Sprite) {
   slot.tile = sprite;
-  slot.node.style.backgroundPosition = tilePosition(sprite);
+  const cell = cells[sheet.indexOf(sprite)]!;
+  const scale = size / cell.size;
+  slot.node.classList.toggle('detailed', scale === 1);
+  slot.node.style.backgroundPosition = `${-cell.x * scale}px ${-cell.y * scale}px`;
   slot.node.setAttribute('aria-label', 'Toss ' + sprite.name);
 }
 

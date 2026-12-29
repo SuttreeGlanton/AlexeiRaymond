@@ -3,6 +3,7 @@ import {
   reactionPairs, rushdie, russia, splitResult, ussr, wordIdentity
 } from '../lib/bio-sprites.mjs';
 import { createBioMotion, makePortraitBody, tileScale } from '../lib/bio-motion.mjs';
+import { swapMs } from '../lib/tile-morph.mjs';
 import { beginDrop, createWorld, fitBody, placeOpen, separatePair, separateTrio, textWalls } from '../lib/critter-physics.mjs';
 import { createPortraitEffects } from './portrait-effects';
 import { createMorphs } from './portrait-morph';
@@ -150,7 +151,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     const sprite = spriteFor(id);
     const slot = slots[body.index]!;
     const from = slot.tile;
-    const { x, y, vx, vy, angle, spin } = body;
+    const { x, y, vx, vy, angle, spin, scale } = body;
     motion.cancel(body);
     effects.forget(body);
     hits.forget(body);
@@ -158,6 +159,12 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     fitBody(world, body);
     setTile(slot, sprite);
     morphs.change(slot, from, kind);
+    // Ease out the old size on top of the moving button's live transform.
+    if (scale !== body.scale && !reduced.matches) {
+      slot.node.animate([
+        { transform: `scale(${scale / body.scale})` }, { transform: 'scale(1)' }
+      ], { duration: swapMs, composite: 'add', easing: 'ease-in-out' });
+    }
   }
 
   function tick(now: number) {

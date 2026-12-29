@@ -108,12 +108,13 @@ test('a head-up moth banks away from a tight corner and avoids the bio text', ()
   assert.ok(b.x > start + 35);
 });
 
-test('the two larger moths scale with their hulls and flyers coast to rest after a fling', () => {
+test('the larger sprites scale with their hulls and flyers coast to rest after a fling', () => {
   for (const compact of [true, false]) for (const sprite of sprites) {
     const b = makePortraitBody(sprite, 0, false, compact);
     const larger = ['rosy-maple-moth', 'japanese-silkmoth'].includes(b.id);
-    const size = (compact ? 54 : 60) + (larger ? 6 : 0);
-    assert.equal(b.scale * 60, size);
+    const base = compact ? 54 : 60;
+    const size = b.id === 'vladimir-mayakovsky' ? base * 1.16 : base + (larger ? 6 : 0);
+    assert.ok(Math.abs(b.scale * 60 - size) < 1e-8, b.id);
     assert.ok(Math.abs(b.radius / makeBody(sprite, 0).radius - size / 60) < 1e-8);
     assert.equal(b.drifts, !flyers.includes(b.id));
     if (b.drifts) continue;

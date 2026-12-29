@@ -10,26 +10,38 @@
   image-rendering: pixelated;
 }
 
-.portrait-critters :is(.sunlit, .afterglow)::after {
+.portrait-critters :is(.sunlit, .windy)::after {
   content: '';
   pointer-events: none;
   position: absolute;
-  z-index: -1;
-  inset: -18px;
-  opacity: var(--sun-light, 1);
-  background: var(--sun-glow) 0 0 / auto 100% no-repeat;
+  opacity: var(--effect-opacity, 1);
+  background: var(--tile-strip) 0 0 / auto 100% no-repeat;
   image-rendering: pixelated;
 }
 
-.portrait-critters :is(.sunlit, .afterglow).mirrored::after { transform: scaleX(-1); }
+.portrait-critters :is(.sunlit, .windy).mirrored::after { transform: scaleX(-1); }
+.portrait-critters .sunlit::after {
+  --tile-strip: var(--sun-glow);
+  z-index: -1;
+  inset: -18px;
+}
+
+/* Start the spirals on the painted curls, in front of the cloud. */
+.portrait-critters .windy::after {
+  --tile-strip: var(--cloud-wind);
+  inset: -8px;
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .portrait-critters :is(.sunlit, .afterglow)::after {
-    animation: sun-embers 1.5s steps(var(--glow-frames), jump-none) infinite;
+  .portrait-critters .sunlit::after {
+    animation: portrait-strip 1.5s steps(var(--glow-frames), jump-none) infinite;
+  }
+  .portrait-critters .windy::after {
+    animation: portrait-strip 2.8s steps(var(--wind-frames), jump-none) infinite;
   }
 }
 
-@keyframes sun-embers {
+@keyframes portrait-strip {
   to { background-position: 100% 0; }
 }
 

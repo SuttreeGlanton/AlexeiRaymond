@@ -1,11 +1,13 @@
 ---
 import '../styles/portrait-effects.css';
+import { cloudWind, windFrames } from '../lib/cloud-wind.mjs';
 import { glowFrames, sunGlow } from '../lib/sun-glow.mjs';
 import { rabbitStrip } from '../lib/rabbit-coats.mjs';
 import { coats } from '../lib/bio-sprites.mjs';
 ---
 <div class="portrait-critters" style={{
   '--rabbit-strip': await rabbitStrip(), '--coat-count': coats.length,
+  '--cloud-wind': await cloudWind(), '--wind-frames': windFrames,
   '--sun-glow': await sunGlow(), '--glow-frames': glowFrames
 }}>
   {/* Cool the heteronym's coat and hat while keeping the skin tones warm. */}
@@ -61,6 +63,10 @@ import { coats } from '../lib/bio-sprites.mjs';
     background-repeat: no-repeat;
     background-size: 300px auto;
     image-rendering: pixelated;
+  }
+
+  .portrait-critters :global(.bio-sprite.detailed)::before {
+    background-size: auto;
   }
 
   .portrait-critters :global(.mirrored)::before,

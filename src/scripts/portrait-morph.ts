@@ -1,6 +1,6 @@
-import { describeTile, flickerMs, flickerStep, morphFrame, side, splitMs, steps, swapMs } from '../lib/tile-morph.mjs';
+import { describeTile, flickerMs, flickerStep, morphFrame, splitMs, steps, swapMs } from '../lib/tile-morph.mjs';
 import { rabbit, rushdie, wordIdentity } from '../lib/bio-sprites.mjs';
-import { sheet, spriteFor, type Slot, type Sprite } from './portrait-tiles';
+import { cells, sheet, spriteFor, tileEffect, type Slot, type Sprite } from './portrait-tiles';
 
 type Kind = 'swap' | 'split' | 'reunion' | 'flicker';
 type Playback = { pixels: Uint32Array; cancel(): void; draw(now: number): void; onfinish?: () => void };
@@ -16,15 +16,16 @@ export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList) {
     const cell = sheet.indexOf(sprite);
     const key = 2 * cell + Number(mirrored);
     if (tiles.has(key)) return tiles.get(key)!;
+    const { x, y, size } = cells[cell]!;
     if (!source) {
       const scratch = document.createElement('canvas');
-      scratch.width = scratch.height = side;
+      scratch.width = scratch.height = 60;
       source = scratch.getContext('2d', { willReadFrequently: true })!;
     }
-    source.setTransform(mirrored ? -1 : 1, 0, 0, 1, mirrored ? side : 0, 0);
-    source.clearRect(0, 0, side, side);
-    source.drawImage(atlas, cell % 5 * side, Math.floor(cell / 5) * side, side, side, 0, 0, side, side);
-    const data = source.getImageData(0, 0, side, side).data;
+    source.setTransform(mirrored ? -1 : 1, 0, 0, 1, mirrored ? size : 0, 0);
+    source.clearRect(0, 0, size, size);
+    source.drawImage(atlas, x, y, size, size, 0, 0, size, size);
+    const data = source.getImageData(0, 0, size, size).data;
     const tile = describeTile(new Uint32Array(data.buffer));
     tiles.set(key, tile);
     return tile;
@@ -32,19 +33,23 @@ export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList) {
 
   function play(slot: Slot, from: Sprite, to: Sprite, kind: Kind, mirrored: boolean) {
     const { node } = slot;
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = side;
-    canvas.className = 'tile-warp';
-    canvas.setAttribute('aria-hidden', 'true');
-    const ctx = canvas.getContext('2d')!;
-    const frame = ctx.createImageData(side, side);
-    const pixels = new Uint32Array(frame.data.buffer);
     // A quick reverse starts at the visible frame, even halfway through a twist.
     const previous = active.get(slot);
     const a = previous ? describeTile(previous.pixels) : read(from, mirrored);
-    const sun = from.id === 'sun' || to.id === 'sun';
-    const initialLight = previous && sun ? Number(node.style.getPropertyValue('--sun-light')) : Number(from.id === 'sun');
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = a.size;
+    canvas.className = 'tile-warp';
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d')!;
+    const frame = ctx.createImageData(a.size, a.size);
+    const pixels = new Uint32Array(frame.data.buffer);
+    const outgoing = tileEffect(from.id);
+    const effect = outgoing ?? tileEffect(to.id);
+    const initialOpacity = previous && effect
+      ? Number(node.style.getPropertyValue('--effect-opacity')) : Number(!!outgoing);
     previous?.cancel();
+    // Keep the strip playing through a fade, even if a second tap reversed it.
+    if (effect) node.classList.add(effect);
     const b = read(to, slot.body.mirrored);
     const start = performance.now() + (kind === 'reunion' ? 170 : 0);
     const duration = kind === 'flicker' ? flickerMs : kind === 'split' ? splitMs :
@@ -56,8 +61,9 @@ export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList) {
         if (active.get(slot) !== playback) return;
         active.delete(slot);
         canvas.remove();
-        node.classList.remove('morphing', 'afterglow');
-        if (sun) node.style.removeProperty('--sun-light');
+        node.classList.remove('morphing');
+        if (outgoing) node.classList.remove(outgoing);
+        if (effect) node.style.removeProperty('--effect-opacity');
       },
       draw(now) {
         const elapsed = Math.max(0, now - start);
@@ -71,18 +77,17 @@ export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList) {
         last = step;
         morphFrame(pixels, a, b, step);
         ctx.putImageData(frame, 0, 0);
-        if (sun) {
+        if (effect) {
           const t = step / steps;
-          const light = to.id === 'sun' ? initialLight + (1 - initialLight) * Math.max(0, 2 * t - 1)
-            : initialLight * Math.max(0, 1 - 2 * t);
-          node.style.setProperty('--sun-light', String(light));
+          const opacity = outgoing ? initialOpacity * Math.max(0, 1 - 2 * t)
+            : initialOpacity + (1 - initialOpacity) * Math.max(0, 2 * t - 1);
+          node.style.setProperty('--effect-opacity', String(opacity));
         }
       }
     };
     active.set(slot, playback);
     playback.draw(start);
     node.classList.add('morphing');
-    if (from.id === 'sun') node.classList.add('afterglow');
     node.append(canvas);
     return playback;
   }

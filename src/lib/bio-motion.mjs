@@ -9,8 +9,11 @@ const pitch = new Map([
 ]);
 
 export function tileScale(id, compact) {
+  const base = compact ? 0.9 : 1;
+  // Match the median painted area of the other portraits, keeping the cloud at its own size.
+  if (id === 'vladimir-mayakovsky') return base * 1.16;
   const extra = id === 'rosy-maple-moth' || id === 'japanese-silkmoth' ? 0.1 : 0;
-  return (compact ? 0.9 : 1) + extra;
+  return base + extra;
 }
 
 // Build the same body on arrival, transformation and layout changes.
