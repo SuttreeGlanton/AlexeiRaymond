@@ -10,6 +10,7 @@ type Controls = {
   split(body: Body): void;
   toggleFlag(body: Body): void;
   cancelMotion(body: Body): void;
+  releaseIntro(): void;
   wake(): void;
   settleOrWake(): void;
 };
@@ -43,6 +44,7 @@ export function createPortraitInput(layer: HTMLElement, world: ReturnType<typeof
       if (e.button !== 0 || world.grab || b.absent) return;
       e.preventDefault();
       button.setPointerCapture(e.pointerId);
+      controls.releaseIntro();
       toggleFlag(b);
       const p = point(e);
       // A drag that caused a merge must not count as the first tap on its result.
@@ -106,6 +108,7 @@ export function createPortraitInput(layer: HTMLElement, world: ReturnType<typeof
     button.addEventListener('click', (e) => {
       if (e.detail !== 0 || world.grab || b.absent) return;
       if (e.shiftKey && canDouble(b)) return split(b);
+      controls.releaseIntro();
       cancelMotion(b);
       toggleFlag(b);
       b.dropLeft = 0;

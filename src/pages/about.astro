@@ -67,7 +67,7 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
 >
   <div class="page-shell page-with-visual about-with-visual">
     <section class="page-hero page-hero--index text-page page-copy about-copy" aria-labelledby="about-title">
-      <h1 class="page-heading" id="about-title" data-title-shimmer>About</h1>
+      <h1 class="page-heading" id="about-title" aria-label="About" data-title-shimmer>Ab<button type="button" data-bio-remix aria-label="Remix biography and Commonplace passage" disabled>o</button>ut</h1>
       <figure class="page-visual about-visual">
         <Image
           src={aboutVisual}
@@ -205,6 +205,38 @@ const emailEncoded = site.emailEncoded || (site.email ? Buffer.from(site.email).
     -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  [data-bio-remix] {
+    position: relative;
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-bio-remix]:enabled { cursor: pointer; }
+  [data-bio-remix]:is(:active, :focus-visible) {
+    color: var(--initial-accent);
+    -webkit-text-fill-color: currentColor;
+  }
+  @media (hover: hover) {
+    [data-bio-remix]:enabled:hover {
+      color: var(--initial-accent);
+      -webkit-text-fill-color: currentColor;
+    }
+  }
+  @media (pointer: coarse) {
+    [data-bio-remix]::after {
+      content: '';
+      position: absolute;
+      inset: 0 -0.24em;
+    }
   }
 
   .about-copy :global(.bio-sprite-word) {

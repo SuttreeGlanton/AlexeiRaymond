@@ -6,6 +6,7 @@ import { createBioMotion, makePortraitBody, tileScale } from '../lib/bio-motion.
 import { beginDrop, createWorld, fitBody, placeOpen, separatePair, separateTrio, textWalls } from '../lib/critter-physics.mjs';
 import { createPortraitEffects } from './portrait-effects';
 import { createMorphs } from './portrait-morph';
+import { shoulderDrop } from './portrait-intro';
 import { createPortraitInput } from './portrait-input';
 import {
   animateSplit, loadTiles, markHeteronym, paintRabbit, paintTile, setTile, sheet, spriteFor, swoop,
@@ -61,7 +62,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   });
   const hits = createRabbitHits(world, (body: Body, column: number) => paintRabbit(slots[body.index]!.node, column));
   const input = createPortraitInput(layer, world, {
-    reduced, hits, split, toggleFlag, wake, settleOrWake,
+    reduced, hits, split, toggleFlag, releaseIntro, wake, settleOrWake,
     canDouble: body => effects.canActivate(body) || canSplit(body, pairs),
     cancelMotion: motion.cancel
   });
@@ -70,6 +71,20 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   let geometry = '';
   let pairs = reactionPairs(world.bodies);
   let hasRabbit = false;
+  let intro: ReturnType<typeof shoulderDrop> | undefined;
+
+  function releaseIntro() {
+    if (!intro) return;
+    intro = undefined;
+    const body = slots[0]!.body;
+    fitBody(world, body);
+    // Start a gentle slide on a tap. A grab or toss takes over immediately.
+    if (!reduced.matches) {
+      body.vx = -70;
+      body.vy = 46;
+    }
+    settleOrWake();
+  }
 
   function rosterChanged() {
     pairs = reactionPairs(world.bodies);
@@ -149,6 +164,13 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     frame = 0;
     owed = Math.min(0.05, owed + (now - last) / 1000);
     last = now;
+    if (intro) {
+      const falling = intro.advance(owed);
+      owed = 0;
+      draw();
+      if (falling) frame = requestAnimationFrame(tick);
+      return;
+    }
     let moving = true;
     let dirty = false;
     while (moving) {
@@ -165,7 +187,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   function wake() {
     world.quiet = 0;
-    motion.sync(visible && !document.hidden);
+    motion.sync(!intro && visible && !document.hidden);
     if (frame || !visible || document.hidden || !world.bodies.length) return;
     last = performance.now();
     owed = 0;
@@ -179,7 +201,8 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
       motion.sync(false);
       cancelAnimationFrame(frame);
       frame = 0;
-      for (let i = 0; i < 1200 && step(); i++) { /* skip to rest */ }
+      if (intro) intro.advance(Infinity);
+      else for (let i = 0; i < 1200 && step(); i++) { /* skip to rest */ }
       draw();
     } else wake();
   }
@@ -218,6 +241,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
       b.y *= sy;
       fitBody(world, b);
     }
+    intro?.layout(world.width, world.height);
     if (resized) effects.reset();
     draw();
     settleOrWake();
@@ -318,16 +342,22 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   });
 
   function add(value: string, source: 'word' | 'intro') {
+    if (source === 'word') releaseIntro();
     const plan = choose(value, source, world.bodies, capacity(), world.grab?.body);
     if (!plan) return;
     const { sprite, outgoing } = plan;
     if (outgoing >= 0) remove(outgoing);
-    drop(sprite);
+    // A word activated before the intro has already started ordinary play.
+    if (source === 'intro' && !slots.length) {
+      intro = shoulderDrop(createSprite(sprite, true), photo);
+      intro.layout(world.width, world.height);
+    } else drop(sprite);
     draw();
     settleOrWake();
   }
 
   function multiplyRabbits() {
+    releaseIntro();
     const { count, evict } = rabbitPlan(world.bodies, capacity(), world.grab?.body);
     if (!count) return;
     const sprite = spriteFor(rabbit);

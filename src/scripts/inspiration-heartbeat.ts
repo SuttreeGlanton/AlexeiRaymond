@@ -50,7 +50,7 @@ function locations(names: string[], current: string | null, opening = false) {
 
 const isDrink = (name: string | null) => name === 'sake' || name === 'soju';
 
-function rotateWord(ticker: Ticker) {
+function rotateWord(ticker: Ticker, outgoing?: Set<string | null>) {
   const { credit, slots, nextSlot, queue, venues } = ticker;
   if (credit.hasAttribute('data-location-heartbeat')) {
     const slot = slots[nextSlot]!;
@@ -58,14 +58,14 @@ function rotateWord(ticker: Ticker) {
     slot.textContent = queue.shift()!;
     return;
   }
-  // The outgoing word is already faded out. Only the other two stay on screen.
+  // For a full remix, only slots already filled with new words stay on screen.
   const keepDrink = credit.hasAttribute('data-love-heartbeat') &&
-    slots.some((slot, i) => i !== nextSlot && isDrink(slot.textContent));
+    slots.some((slot, i) => (outgoing ? i < nextSlot : i !== nextSlot) && isDrink(slot.textContent));
   const fits = (name: string) => !keepDrink || !isDrink(name);
 
   // If only a blocked drink remains, keep it first in line across the refill.
   if (!queue.some(fits)) {
-    const excluded = new Set([...slots.map(slot => slot.textContent), ...queue]);
+    const excluded = new Set([...slots.map(slot => slot.textContent), ...queue, ...(outgoing ?? [])]);
     queue.push(...shuffled(venues.filter(name => !excluded.has(name))));
   }
   const pick = queue.findIndex(fits);
@@ -158,7 +158,28 @@ function sync() {
   if (running() && !timer && !activeTicker) timer = window.setTimeout(beat, openingDelay);
 }
 
+function remix() {
+  stop();
+  nextTicker = 0;
+  for (const ticker of tickers) {
+    // Keep the existing queues, including paired places and deferred drinks.
+    // A refill partway through a trio must exclude all three outgoing words.
+    const outgoing = new Set(ticker.slots.map(slot => slot.textContent));
+    for (const index of ticker.slots.keys()) {
+      ticker.nextSlot = index;
+      rotateWord(ticker, outgoing);
+    }
+    ticker.nextSlot = 0;
+  }
+  sync();
+}
+
 if (tickers.length) {
+  const button = document.querySelector<HTMLButtonElement>('[data-bio-remix]');
+  if (button) {
+    button.addEventListener('click', remix);
+    button.disabled = false;
+  }
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       const ticker = tickers.find((item) => item.credit === entry.target);

@@ -18,6 +18,9 @@ function setup({ reduced = false, unsupported = [], loves, locations, random = M
   const later = (callback, delay) => { const key = ++id; timers.set(key, { time: now + delay, callback }); return key; };
   const document = new EventTarget(), window = new EventTarget();
   document.hidden = false;
+  const button = new EventTarget();
+  document.querySelector = selector => selector === '[data-bio-remix]' ? button : null;
+  const remix = () => button.dispatchEvent(new Event('click'));
   const media = new Map(['(prefers-reduced-motion: reduce)', 'print'].map(query => [query, Object.assign(new EventTarget(), { matches: false })]));
   media.get('(prefers-reduced-motion: reduce)').matches = reduced;
   const roots = kinds.map(kind => {
@@ -66,7 +69,7 @@ function setup({ reduced = false, unsupported = [], loves, locations, random = M
     now = end; await flush();
   };
   const preference = (query, value) => { const signal = media.get(query); signal.matches = value; signal.dispatchEvent(new Event('change')); };
-  return { roots, writes, starts, timers, active, document, window, visible, advance, preference, maxActive: () => maxActive };
+  return { remix, roots, writes, starts, timers, active, document, window, visible, advance, preference, maxActive: () => maxActive };
 }
 
 test('locale, one love and one inspiration alternate without overlapping, with a pause after each fade', async () => {
@@ -178,5 +181,42 @@ test('sake and soju never share a trio, including across refills in either order
     assert.equal(state.writes[2].value, drinks[0]);
     assert.equal(state.writes[5].value, drinks[1]);
     assert.deepEqual(new Set(state.writes.map(change => change.value)), new Set(loves));
+  }
+});
+
+test('remixing during a fade replaces all seven slots and restarts one clock in reading order', async () => {
+  const state = setup();
+  state.visible();
+  await state.advance(2650);
+  state.remix();
+  await state.advance(1000);
+  state.remix();
+  await state.advance(2599);
+  assert.equal(state.writes.length, 14);
+  assert.equal(state.active.size, 0);
+  assert.equal(state.timers.size, 1);
+  await state.advance(2600 * 3);
+  assert.deepEqual(state.writes.slice(14).map(({ kind, index }) => [kind, index]),
+    [['location', 0], ['love', 0], ['inspiration', 0]]);
+  assert.equal(state.maxActive(), 1);
+});
+
+test('manual remixes work offscreen and with reduced motion, without recycling a visible word', () => {
+  const loves = ['cats', 'dogs', 'rabbits', 'monkeys', 'apes', 'sake', 'soju'];
+  for (const roll of [0, 0.999]) {
+    const state = setup({ reduced: true, loves, random: () => roll });
+    const read = () => state.roots.map(root => root.slots.map(slot => slot.textContent));
+    for (let i = 0; i < 50; i++) {
+      const before = read();
+      state.remix();
+      const after = read();
+      for (const [index, values] of after.entries()) {
+        assert.equal(new Set(values).size, values.length);
+        assert.ok(values.every(word => !before[index].includes(word)));
+      }
+      assert.ok(!after[1].includes('sake') || !after[1].includes('soju'));
+    }
+    assert.equal(state.timers.size, 0);
+    assert.equal(state.starts.length, 0);
   }
 });

@@ -143,6 +143,8 @@ function initCommonplace(root: HTMLElement) {
   }
   previous.addEventListener('click', () => move(-1));
   next.addEventListener('click', () => move(1));
+  // Share the shuffled reading order, history and fold reset with the arrows.
+  document.querySelector('[data-bio-remix]')?.addEventListener('click', () => move(1));
 
   const swipeLayout = matchMedia('(max-width: 1080px) and (any-pointer: coarse)');
   const corner = root.querySelector<SVGSVGElement>('.commonplace-page-corner')!;
