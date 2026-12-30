@@ -190,6 +190,7 @@
 /* The photo and the rest of the page remain live; only the sprite layer
    (including detached rays, scarf and cage fragments) becomes monochrome. */
 .portrait-critters.time-frozen { filter: grayscale(1); }
+.portrait-critters.is-suspended :is(.sunlit, .windy, .disco)::after,
 .portrait-critters.time-frozen *,
 .portrait-critters.time-frozen *::before,
 .portrait-critters.time-frozen *::after {

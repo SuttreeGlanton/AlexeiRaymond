@@ -1,12 +1,13 @@
 import animals from '../data/critters.json';
 import additions from '../data/bio-sprites.json';
 import atlas from '../assets/page-visuals/Objects of Love.png?url';
-import { coats, freedSpirit, pocketWatch, rushdie, tileMirrored, wordIdentity } from '../lib/bio-sprites.mjs';
+import { coats, freedSpirit, pocketWatch, rabbit, rushdie, tileMirrored, wordIdentity } from '../lib/bio-sprites.mjs';
 import { atlasLayout, splitMs } from '../lib/tile-morph.mjs';
 import { freedSpiritInfo } from '../lib/iron-spirit.mjs';
 import type { makeBody } from '../lib/critter-physics.mjs';
 
 const size = 60;
+const originalCoat = coats.findIndex(coat => coat.name === 'white');
 const reunionMs = 270;
 export const sheet = [...animals, ...additions];
 export const { cells } = atlasLayout(sheet);
@@ -19,13 +20,10 @@ export function spriteFor(id: string): Sprite {
   return sheet.find(item => item.id === id)!;
 }
 
-export async function loadTiles(layer: HTMLElement) {
-  // Decode once for the introduction or an earlier manual activation.
-  const art = new Image();
+export async function loadTiles(layer: HTMLElement, art: HTMLImageElement) {
   art.src = atlas;
   await art.decode();
   layer.style.setProperty('--bio-sprite-sheet', `url("${atlas}")`);
-  return art;
 }
 
 // The retiring portraits ride on the selected button, so their paths follow
@@ -89,6 +87,14 @@ export function paintTile(slot: Slot, sprite: Sprite) {
   slot.node.setAttribute('aria-label', 'Toss ' + sprite.name);
   slot.node.classList.toggle('liberated', sprite.id === freedSpirit);
   if (sprite.id === freedSpirit) return; // Drawn by the live light, with no atlas cell.
+  // The white column is the original rabbit at native resolution. The intro
+  // and its offspring can use it without fetching the entire sprite sheet.
+  if (sprite.id === rabbit) {
+    slot.node.dataset.coat = 'original';
+    slot.node.style.backgroundPosition = `${-originalCoat * size}px 0px`;
+    return;
+  }
+  delete slot.node.dataset.coat;
   const cell = cells[sheet.indexOf(sprite)]!;
   const scale = size / cell.size;
   slot.node.classList.toggle('detailed', scale === 1);

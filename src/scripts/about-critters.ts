@@ -1,6 +1,7 @@
-export {};
+// All three biography components share a single rotation and entry point.
+import './inspiration-heartbeat';
 
-type Portrait = Awaited<ReturnType<typeof import('./portrait-critters').mount>>;
+type Portrait = ReturnType<typeof import('./portrait-critters').mount>;
 
 function enhance(copy: HTMLElement, layer: HTMLElement, photo: HTMLElement) {
   let pending: Promise<Portrait> | undefined;
@@ -40,7 +41,7 @@ function enhance(copy: HTMLElement, layer: HTMLElement, photo: HTMLElement) {
       pending = undefined;
       return;
     }
-    portrait.add(value, source);
+    await portrait.add(value, source);
   }
 
   function bind(word: HTMLElement, action: () => void) {
@@ -54,15 +55,35 @@ function enhance(copy: HTMLElement, layer: HTMLElement, photo: HTMLElement) {
     });
   }
 
-  // Each visit gets one introduction. An earlier manual rabbit counts.
-  const intro = window.setTimeout(() => void activate('rabbits', 'intro'), 1500);
+  // A reader who goes straight to Commonplace need not load the simulation.
+  // Keep the original deadline and start on return if the portrait was away.
+  let inView = false;
+  let due = false;
+  const observer = new IntersectionObserver(([entry]) => {
+    inView = entry!.isIntersecting;
+    introduce();
+  });
+  const intro = window.setTimeout(() => { due = true; introduce(); }, 1500);
+  function cancelIntro() {
+    due = false;
+    window.clearTimeout(intro);
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', introduce);
+  }
+  function introduce() {
+    if (!due || !inView || document.hidden) return;
+    cancelIntro();
+    void activate('rabbits', 'intro');
+  }
+  observer.observe(photo);
+  document.addEventListener('visibilitychange', introduce);
   for (const word of loveWords) bind(word, () => portrait?.multiplyRabbits());
   for (const word of copy.querySelectorAll<HTMLElement>('[data-heartbeat-location], [data-heartbeat-love], [data-inspiration-name]')) {
     enable(word, true);
     bind(word, () => {
       // Capture before the lazy import. A beat can change the word in flight.
       const value = word.textContent;
-      if (value === 'rabbits') window.clearTimeout(intro);
+      if (value === 'rabbits') cancelIntro();
       void activate(value, 'word');
     });
   }

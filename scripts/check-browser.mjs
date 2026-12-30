@@ -28,6 +28,12 @@ try {
     await page.evaluate(() => document.fonts.ready.then(() => true));
   };
 
+  const spriteRequests = [];
+  page.on('request', request => {
+    if (!request.url().startsWith(origin + '/')) return;
+    const path = decodeURI(new URL(request.url()).pathname);
+    if (path.includes('/Objects of Love.') || path.includes('/portrait-clock.')) spriteRequests.push(path);
+  });
   await open('/?hero=day');
   await page.locator('[data-color-reveal]').hover();
   await page.locator('.hero.is-color-reveal-active').waitFor();
@@ -45,9 +51,16 @@ try {
   assert.equal(await tiles.count(), before.length * 3);
   assert.equal(await strip.locator('.tile[aria-hidden="true"][tabindex="-1"]').count(), before.length * 2);
 
+  assert.deepEqual(spriteRequests, [], 'homepage loaded About assets');
   await open('/about/');
+  const rabbit = page.locator('.portrait-critters .bio-sprite[aria-label="Toss Rabbit"]');
+  await rabbit.waitFor({ state: 'visible' });
+  assert.ok(await rabbit.evaluate(node => getComputedStyle(node, '::before').backgroundImage.includes('data:image/png')),
+    'the opening rabbit should use its embedded coat');
+  assert.equal(spriteRequests.some(path => path.includes('/Objects of Love.')), false, 'intro fetched the sprite sheet');
   await page.locator('[data-heartbeat-location].bio-sprite-word').first().click();
-  await page.locator('.portrait-critters .bio-sprite').first().waitFor({ state: 'attached' });
+  await page.locator('.portrait-critters .bio-sprite').nth(1).waitFor({ state: 'attached' });
+  assert.ok(spriteRequests.some(path => path.includes('/Objects of Love.')), 'missing sprite sheet on first word');
   const passage = page.locator('.commonplace-current');
   const previous = await passage.textContent();
   await page.locator('.commonplace-turn').click();

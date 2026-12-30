@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { beginScoop, canSplit, isBrother, pessoa, rabbitPlan, reactionPairs, rushdie, splitResult, wordGroup, wordIdentity } from '../src/lib/bio-sprites.mjs';
+import sharp from 'sharp';
+import { beginScoop, canSplit, coats, isBrother, pessoa, rabbitPlan, reactionPairs, rushdie, splitResult, wordGroup, wordIdentity } from '../src/lib/bio-sprites.mjs';
+import { rabbitStrip } from '../src/lib/rabbit-coats.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, separateTrio, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
 import { atlasLayout } from '../src/lib/tile-morph.mjs';
 
@@ -23,7 +25,7 @@ test('the sprite sheet covers all rotating words and preserves the original anim
     const i = regular++;
     assert.deepEqual(cells[index], { x: i % 5 * 30, y: Math.floor(i / 5) * 30, size: 30 });
   }
-  for (const [index, sprite] of animals.entries()) {
+  for (const index of animals.keys()) {
     assert.deepEqual(cells[index], { x: index % 5 * 30, y: Math.floor(index / 5) * 30, size: 30 });
   }
   assert.deepEqual(sprites.filter(s => s.detailed).map(s => s.id), [
@@ -63,6 +65,16 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   assert.equal(additions.find(s => s.group === 'Disco Elysium').name, 'Harry Du Bois');
   assert.equal(additions.find(s => s.group === 'the Middle East.').name, 'Dove with an olive branch');
   assert.ok(site.bio.includes('giandujotti') && site.bioLoves.includes('giandujotti'));
+});
+
+test('the inline white coat matches every pixel of the opening rabbit', async () => {
+  const { x, y, size } = atlasLayout(sprites).cells[sprites.findIndex(s => s.id === 'rabbit')];
+  const atlas = sharp('src/assets/page-visuals/Objects of Love.png');
+  const original = await atlas.extract({ left: x, top: y, width: size, height: size }).ensureAlpha().raw().toBuffer();
+  const strip = Buffer.from((await rabbitStrip()).split(',')[1].slice(0, -1), 'base64');
+  const left = coats.findIndex(coat => coat.name === 'white') * size;
+  const rabbit = await sharp(strip).extract({ left, top: 0, width: size, height: size }).ensureAlpha().raw().toBuffer();
+  assert.deepEqual(rabbit, original);
 });
 
 test('rabbits and John Updike swap on the lowest tenth of word rolls in either direction', () => {

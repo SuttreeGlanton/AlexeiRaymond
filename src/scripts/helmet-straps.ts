@@ -18,8 +18,8 @@ export function attachHelmet({ node, body, tile }: Slot, atlas: HTMLImageElement
   const leather = straps.getContext('2d')!;
   const cell = cells[sheet.indexOf(tile)]!;
   ctx.drawImage(atlas, cell.x, cell.y, 60, 60, 0, 0, 60, 60);
-  const source = ctx.getImageData(0, 0, 60, 60);
   const fixed = ctx.getImageData(0, 0, 60, 60);
+  const data = fixed.data.slice();
   cutHelmetStraps(fixed.data);
   ctx.putImageData(fixed, 0, 0);
   node.classList.add('helmet-dynamic');
@@ -33,7 +33,11 @@ export function attachHelmet({ node, body, tile }: Slot, atlas: HTMLImageElement
   }
 
   function draw() {
-    const isStatic = reduced.matches || node.classList.contains('morphing');
+    // During a morph only the final pose of each rendered frame matters.
+    // Keep the initial strap pixels until the ordinary portrait is revealed.
+    const morphing = node.classList.contains('morphing');
+    if (morphing) links = makeHelmetStraps(body);
+    const isStatic = reduced.matches || morphing;
     const angles = links.map(link => isStatic ? 0 : helmetStrapAngle(link, body));
     // Translation and body rotation already come from the button's own
     // transform; repaint only when one of the straps actually swings.
@@ -42,7 +46,6 @@ export function attachHelmet({ node, body, tile }: Slot, atlas: HTMLImageElement
     leather.clearRect(0, 0, 100, 100);
     links.forEach((link, i) => paintHelmetStrap(link.spec, angles[i]!, (x: number, y: number, sx: number, sy: number) => {
       const pixel = 4 * (sy * 60 + sx);
-      const data = source.data;
       if (!data[pixel + 3]) return;
       leather.fillStyle = `rgba(${data[pixel]},${data[pixel + 1]},${data[pixel + 2]},${data[pixel + 3]! / 255})`;
       leather.fillRect(x + 20, y + 20, 1, 1);
@@ -52,8 +55,7 @@ export function attachHelmet({ node, body, tile }: Slot, atlas: HTMLImageElement
   return {
     body, draw,
     step(dt: number) {
-      if (node.classList.contains('morphing')) reset();
-      else advanceHelmetStraps(links, body, dt);
+      if (!node.classList.contains('morphing')) advanceHelmetStraps(links, body, dt);
     },
     moving: () => node.classList.contains('morphing') || helmetStrapsMoving(links, body),
     reset,

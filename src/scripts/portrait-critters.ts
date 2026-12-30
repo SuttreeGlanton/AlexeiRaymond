@@ -5,7 +5,7 @@ import {
 import { createBioMotion, makePortraitBody, tileScale } from '../lib/bio-motion.mjs';
 import { createPortraitClock } from '../lib/portrait-clock.mjs';
 import { createFrozenWatchWorld } from '../lib/frozen-watch.mjs';
-import { createSpriteFreeze } from './portrait-freeze';
+import { createSpriteFreeze, timeControl } from './portrait-freeze';
 import { swapMs } from '../lib/tile-morph.mjs';
 import { beginDrop, createWorld, fitBody, placeOpen, separatePair, separateTrio, textWalls } from '../lib/critter-physics.mjs';
 import { createPortraitEffects } from './portrait-effects';
@@ -50,13 +50,14 @@ function measureWords(copy: HTMLElement, frame: DOMRect) {
   return rows;
 }
 
-export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChange: (active: boolean) => void) {
-  const art = await loadTiles(layer);
+export function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChange: (active: boolean) => void) {
+  const art = new Image();
+  let loading: Promise<void> | undefined;
   const world = createWorld();
   const slots: Slot[] = [];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clock = createPortraitClock();
-  const frozenArt = createSpriteFreeze(layer);
+  const frozenArt = createSpriteFreeze(layer, slots);
   const effects = createPortraitEffects(layer, reduced, world, liberate, art, clock.now);
   const morphs = createMorphs(art, reduced, clock.now);
   const choose = createWordRotation(sheet);
@@ -74,72 +75,28 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     cancelMotion: motion.cancel
   });
   let frame = 0, last = 0, owed = 0;
-  let visible = true;
+  let visible = true, pageActive = true;
+  const onScreen = () => pageActive && visible && !document.hidden;
   let geometry = '';
   let pairs = reactionPairs(world.bodies);
   let hasRabbit = false;
   let intro: ReturnType<typeof shoulderDrop> | undefined;
   let reducedAtFreeze = reduced.matches;
   let stoppedWatch: { slot: Slot; world: ReturnType<typeof createFrozenWatchWorld> } | undefined;
-  let watchFrame = 0, watchLast = 0, watchOwed = 0;
 
-  function watchDraw() {
-    if (stoppedWatch) position(stoppedWatch.slot);
+  function stopFrame() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    owed = 0;
   }
 
-  function watchStep(dt?: number) {
-    if (!stoppedWatch) return false;
-    const { slot, world: isolated } = stoppedWatch;
-    isolated.grab = world.grab?.body === slot.body ? world.grab : null;
-    return isolated.step(dt);
-  }
-
-  function watchTick(now: number) {
-    watchFrame = 0;
-    if (!clock.frozen || !stoppedWatch || !visible || document.hidden) return;
-    watchOwed = Math.min(0.05, watchOwed + Math.max(0, now - watchLast) / 1000);
-    watchLast = now;
-    let moving = true;
-    while (moving) {
-      const dt = stoppedWatch.world.stepSize;
-      if (watchOwed < dt) break;
-      moving = watchStep(dt);
-      watchOwed -= dt;
-    }
-    watchDraw();
-    if (moving) watchFrame = requestAnimationFrame(watchTick);
-  }
-
-  function wakeWatch() {
-    if (!stoppedWatch || !clock.frozen) return;
-    stoppedWatch.world.grab = world.grab?.body === stoppedWatch.slot.body ? world.grab : null;
-    stoppedWatch.world.quiet = 0;
-    if (watchFrame || !visible || document.hidden) return;
-    watchLast = performance.now();
-    watchOwed = 0;
-    watchFrame = requestAnimationFrame(watchTick);
-  }
-
-  function stopWatchFrame() {
-    cancelAnimationFrame(watchFrame);
-    watchFrame = 0;
-    watchOwed = 0;
-  }
-
-  function settleWatch() {
-    if (!stoppedWatch) return;
-    stoppedWatch.world.drift = !reduced.matches;
-    stoppedWatch.world.resetContacts();
-    if (reduced.matches && !world.grab) {
-      stopWatchFrame();
-      for (let i = 0; i < 1200 && watchStep(); i++) { /* same reduced-motion rest policy */ }
-      watchDraw();
-    } else wakeWatch();
-  }
-
-  function announceTime(frozen: boolean) {
-    document.body.classList.toggle('about-time-frozen', frozen);
-    document.dispatchEvent(new CustomEvent('about-time-stop', { detail: frozen }));
+  // Only the watch accepts a grab during a freeze. Keep the two worlds'
+  // contact caches independent, but use the same scheduler for both.
+  function activeWorld() {
+    if (!stoppedWatch) return world;
+    const isolated = stoppedWatch.world;
+    isolated.grab = world.grab?.body === stoppedWatch.slot.body ? world.grab : null;
+    return isolated;
   }
 
   function releaseIntro() {
@@ -169,12 +126,13 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   }
 
   function draw() {
-    if (clock.frozen) return;
+    if (stoppedWatch) return position(stoppedWatch.slot);
     for (const slot of slots) position(slot);
     effects.draw();
   }
 
   function step(dt?: number) {
+    if (stoppedWatch) return stoppedWatch.world.step(dt);
     const moving = motion.step(dt);
     effects.step(dt);
     hits.step();
@@ -273,8 +231,8 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   function tick(real: number) {
     frame = 0;
-    if (clock.frozen) return;
-    const now = clock.now(real);
+    if (!onScreen()) return;
+    const now = stoppedWatch ? real : clock.now(real);
     owed = Math.min(0.05, owed + Math.max(0, now - last) / 1000);
     last = now;
     if (intro) {
@@ -287,35 +245,36 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     let moving = true;
     let dirty = false;
     while (moving) {
-      const dt = motion.stepSize;
+      const dt = stoppedWatch ? stoppedWatch.world.stepSize : motion.stepSize;
       if (owed < dt) break;
       moving = step(dt);
       owed -= dt;
       dirty = true;
     }
     if (dirty) draw();
-    const changing = morphs.pulse(now);
-    if (effects.pulse(now) || moving || changing) frame = requestAnimationFrame(tick);
+    if (!stoppedWatch) {
+      const changing = morphs.pulse(now);
+      moving = effects.pulse(now) || moving || changing;
+    }
+    if (moving) frame = requestAnimationFrame(tick);
   }
 
   function wake() {
-    if (clock.frozen) return wakeWatch();
-    world.quiet = 0;
-    motion.sync(!intro && visible && !document.hidden);
-    if (frame || !visible || document.hidden || !world.bodies.length) return;
-    last = clock.now();
+    activeWorld().quiet = 0;
+    if (!stoppedWatch) motion.sync(!intro && onScreen());
+    if (frame || !onScreen() || !world.bodies.length) return;
+    last = stoppedWatch ? performance.now() : clock.now();
     owed = 0;
     frame = requestAnimationFrame(tick);
   }
 
   function settleOrWake() {
-    if (clock.frozen) return settleWatch();
-    world.drift = !reduced.matches;
-    world.resetContacts();
-    if (reduced.matches && !world.grab) {
-      motion.sync(false);
-      cancelAnimationFrame(frame);
-      frame = 0;
+    const active = activeWorld();
+    active.drift = !reduced.matches;
+    active.resetContacts();
+    if (reduced.matches && !active.grab) {
+      if (!stoppedWatch) motion.sync(false);
+      stopFrame();
       if (intro) intro.advance(Infinity);
       else for (let i = 0; i < 1200 && step(); i++) { /* skip to rest */ }
       draw();
@@ -364,37 +323,24 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     settleOrWake();
   }
 
-  function timeControl(slot: Slot) {
-    const frozen = clock.frozen;
-    slot.node.setAttribute('aria-pressed', String(frozen));
-    slot.node.setAttribute('aria-label', frozen ? 'Pocket watch: resume time' : 'Pocket watch: stop time');
-    slot.node.removeAttribute('title');
-  }
-
   function freezeTime(slot: Slot) {
     // The user's resume control must look like a watch, even during a rapid
     // series of taps. Wait until its opening morph is drawn.
     if (slot.node.classList.contains('morphing')) return;
     reducedAtFreeze = reduced.matches;
     clock.pause();
-    cancelAnimationFrame(frame);
-    frame = 0;
+    stopFrame();
     input.cancelGrab(true);
     stoppedWatch = { slot, world: createFrozenWatchWorld(world, slot.body) };
     // No motion.sync(false): that would cancel a current flicker or twirl.
     effects.sync(false);
-    frozenArt.pause();
-    for (const member of slots) {
-      if (member !== slot) member.node.setAttribute('aria-disabled', 'true');
-    }
-    timeControl(slot);
-    announceTime(true);
-    settleWatch();
+    frozenArt.pause(slot);
+    settleOrWake();
   }
 
   function resumeTime(reflow = true) {
     if (!clock.frozen) return;
-    stopWatchFrame();
+    stopFrame();
     stoppedWatch = undefined;
     input.cancelGrab(true);
     // The watch changed position during the pause. Discard stale contact
@@ -402,16 +348,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     world.resetContacts();
     clock.resume();
     frozenArt.resume();
-    for (const member of slots) {
-      member.node.removeAttribute('aria-disabled');
-      if (member.body.id === pocketWatch) timeControl(member);
-    }
-    // Resume with a fresh RAF timestamp so a long wall-clock pause never
-    // becomes a long physics step. The dial may show current local time.
-    last = clock.now();
-    owed = 0;
-    effects.sync(visible && !document.hidden);
-    announceTime(false);
+    effects.sync(onScreen());
     if (reflow) {
       trimCapacity();
       layout();
@@ -527,9 +464,20 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   }
   compact.addEventListener('change', () => { trimCapacity(); layout(); });
 
-  function add(value: string, source: 'word' | 'intro') {
+  async function add(value: string, source: 'word' | 'intro') {
     if (clock.frozen) return;
     if (source === 'word') releaseIntro();
+    // Preserve tap order even if the intro falls during the first decode.
+    // Resolve the roster and eviction against the live bodies after loading.
+    if (source === 'word' || loading) {
+      try {
+        await (loading ??= loadTiles(layer, art));
+      } catch {
+        loading = undefined; // A later tap can retry without mounting twice.
+        if (source === 'word') return;
+      }
+      if (clock.frozen) return;
+    }
     const plan = choose(value, source, world.bodies, capacity(), world.grab?.body);
     if (!plan) return;
     const { sprite, outgoing } = plan;
@@ -584,26 +532,20 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   }
 
   function sync() {
-    if (clock.frozen) {
-      if (visible && !document.hidden) wakeWatch();
-      else {
-        stopWatchFrame();
-        input.cancelGrab(true);
-      }
+    const active = onScreen();
+    layer.classList.toggle('is-suspended', !active);
+    if (!stoppedWatch) effects.sync(active);
+    if (active) {
+      if (!reduced.matches) wake();
       return;
     }
-    effects.sync(visible && !document.hidden);
-    if (visible && !document.hidden) {
-      if (!reduced.matches) wake();
-    } else {
-      effects.reset();
-      morphs.reset();
-      input.cancelGrab();
-      hits.clear();
-      motion.sync(false);
-      cancelAnimationFrame(frame);
-      frame = 0;
-    }
+    stopFrame();
+    input.cancelGrab(true);
+    if (stoppedWatch) return; // Keep the suspended playheads for the watch.
+    effects.reset();
+    morphs.reset();
+    hits.clear();
+    motion.sync(false);
   }
   const resize = new ResizeObserver(layout);
   resize.observe(photo);
@@ -612,33 +554,27 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   document.fonts.addEventListener('loadingdone', layout);
   document.addEventListener('visibilitychange', sync);
   reduced.addEventListener('change', () => {
-    if (clock.frozen) return settleWatch();
+    if (clock.frozen) return settleOrWake();
     effects.reset(); morphs.reset(); settleOrWake();
   });
   // The desktop right inset still changes after the photo reaches its width cap.
   window.addEventListener('resize', () => {
     // A desktop-to-mobile resize can leave the old frozen layer outside the
     // new viewport. Thaw rather than trap the visitor with an unreachable watch.
-    if (clock.frozen) {
-      const watch = slots.find(slot => slot.body.id === pocketWatch);
-      const rect = watch?.node.getBoundingClientRect();
-      const bounds = layer.getBoundingClientRect();
-      const width = document.documentElement.clientWidth;
-      if (!rect || rect.right <= 0 || rect.left >= width || bounds.left < -1 || bounds.right > width + 1) resumeTime();
-    }
+    if (stoppedWatch && !frozenArt.reachable(stoppedWatch.slot)) resumeTime();
     layout();
   });
   window.addEventListener('pagehide', () => {
-    if (!clock.frozen) return;
+    pageActive = false;
     resumeTime(false);
-    effects.sync(false);
-    motion.sync(false);
-    morphs.reset();
-    effects.reset();
-    cancelAnimationFrame(frame);
-    frame = 0;
+    sync();
   });
-  window.addEventListener('pageshow', () => { layout(); sync(); });
+  window.addEventListener('pageshow', () => {
+    pageActive = true;
+    trimCapacity();
+    layout();
+    sync();
+  });
   layout();
   return { add, layout, multiplyRabbits };
 }
