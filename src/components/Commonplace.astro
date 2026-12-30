@@ -153,6 +153,7 @@ const curlFrames = [
     [data-browsable] .commonplace-curl {
       animation: commonplace-page-turn 2.8s steps(1, end) infinite;
     }
+    :global(.about-time-frozen) [data-browsable] .commonplace-curl { animation-play-state: paused; }
     @keyframes commonplace-page-turn {
       0%, 100% { transform: translateY(0); }
       24%, 86% { transform: translateY(-28px); }

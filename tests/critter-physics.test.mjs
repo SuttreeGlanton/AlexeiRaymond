@@ -35,13 +35,13 @@ test('the sprite sheet covers all rotating words and preserves the original anim
     'rushdie-horns', 'rushdie-halo', 'j-r-r-tolkien', 'sun', 'iron-cage',
     'vladimir-mayakovsky', 'a-cloud-in-trousers', 'harry-du-bois', 'disco-ball',
     'adam-curtis', 'the-century-of-the-self',
-    'kazuo-ishiguro', 'vladimir-nabokov', 'william-faulkner'
+    'kazuo-ishiguro', 'vladimir-nabokov', 'william-faulkner', 'pocket-watch', 'stahlhelm'
   ]);
   const places = site.bioLocations.map(place => place.endsWith('.') ? place : place + '.');
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 91);
+  assert.equal(sprites.length, 93);
   assert.deepEqual(sprites.filter(s => s.group === 'insects').map(s => s.id), [
     'rose-chafer', 'honey-bee', 'bumblebee', 'praying-mantis', 'red-ant', 'ladybug',
     'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth'
@@ -52,7 +52,7 @@ test('the sprite sheet covers all rotating words and preserves the original anim
     'yugoslavia-flag', 'ussr-flag', 'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov',
     'pavel-smerdyakov', 'rodion-raskolnikov', 'plum', 'rushdie-horns', 'rushdie-halo',
     'napoleon', 'patrick-bateman', 'sun', 'horse', 'greenfinch', 'iron-cage', 'a-cloud-in-trousers',
-    'disco-ball', 'the-century-of-the-self'
+    'disco-ball', 'the-century-of-the-self', 'pocket-watch', 'stahlhelm'
   ]);
   for (const drink of ['sake', 'soju']) {
     assert.ok(site.bioLoves.includes(drink));
@@ -177,7 +177,8 @@ test('author transformations return to the same word without consuming another s
     ['vladimir-mayakovsky', 'a-cloud-in-trousers'],
     ['harry-du-bois', 'disco-ball'],
     ['adam-curtis', 'the-century-of-the-self'],
-    ['bret-easton-ellis', 'patrick-bateman']
+    ['bret-easton-ellis', 'patrick-bateman'],
+    ['erich-maria-remarque', 'stahlhelm']
   ]) {
     assert.ok(portraits.some(s => s.id === author));
     assert.equal(sprites.find(s => s.id === alternate).group, null);
@@ -187,6 +188,13 @@ test('author transformations return to the same word without consuming another s
       assert.deepEqual(splitResult(id, () => assert.fail('unexpected roll')), [next]);
     }
   }
+  // Faulkner has a dedicated time toggle instead of a reverse transformation.
+  assert.equal(wordIdentity('pocket-watch'), 'william-faulkner');
+  assert.equal(sprites.find(s => s.id === 'pocket-watch').group, null);
+  assert.deepEqual(splitResult('william-faulkner'), ['pocket-watch']);
+  assert.ok(canSplit({ id: 'william-faulkner' }, []));
+  assert.deepEqual(splitResult('pocket-watch'), []);
+  assert.ok(!canSplit({ id: 'pocket-watch' }, []));
 });
 
 test('both trios belong to one author and any brother can scoop the other two in either order', () => {

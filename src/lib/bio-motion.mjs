@@ -1,4 +1,4 @@
-import { dove, pessoa, rushdie, wordIdentity } from './bio-sprites.mjs';
+import { dove, pessoa, rushdie, tileMirrored, wordIdentity } from './bio-sprites.mjs';
 import { makeBody } from './critter-physics.mjs';
 
 const turn = 2 * Math.PI;
@@ -19,7 +19,9 @@ export function tileScale(id, compact) {
 
 // Build the same body on arrival, transformation and layout changes.
 export function makePortraitBody(sprite, index, mirrored, compact) {
-  const body = makeBody(sprite, index, mirrored, tileScale(sprite.id, compact));
+  const body = makeBody(sprite, index, tileMirrored(sprite.id, mirrored), tileScale(sprite.id, compact));
+  // Remember the author's original orientation for the return morph.
+  body.mirrored = mirrored;
   body.drifts = !pitch.has(sprite.id);
   return body;
 }
@@ -118,6 +120,7 @@ export function advanceMotion(m, dt) {
   }
 }
 
+/** @param {{ setTimeout: (fn: () => void, delay: number) => any, clearTimeout: (id: any) => void }} [clock] */
 export function createBioMotion(world, { wake, split, flicker }, clock = globalThis, random = Math.random) {
   let enabled = false;
   let timer, current;

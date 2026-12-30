@@ -1,3 +1,5 @@
+import { createPortraitClock } from '../lib/portrait-clock.mjs';
+
 const title = document.querySelector<HTMLElement>('[data-title-shimmer]');
 
 if (
@@ -8,25 +10,47 @@ if (
   const displayEffects = window.matchMedia(
     'screen and (prefers-reduced-motion: no-preference) and (forced-colors: none)'
   );
+  const clock = createPortraitClock();
   let visible = false;
   let timer = 0;
 
   const sweep = () => {
     title.setAttribute('data-cherry-sweeping', '');
-    timer = window.setTimeout(sweep, 30_000);
+    timer = clock.setTimeout(sweep, 30_000);
   };
 
   const stopSweep = () => title.removeAttribute('data-cherry-sweeping');
 
+  const canSweep = () => visible && !document.hidden && displayEffects.matches;
+
   const schedule = () => {
-    window.clearTimeout(timer);
+    if (clock.frozen) return;
+    clock.clearTimeout(timer);
+    timer = 0;
     stopSweep();
-    if (visible && !document.hidden && displayEffects.matches) {
-      timer = window.setTimeout(sweep, 5_000);
+    if (canSweep()) {
+      timer = clock.setTimeout(sweep, 5_000);
     }
   };
 
-  title.addEventListener('animationend', stopSweep);
+  title.addEventListener('animationend', () => {
+    if (!clock.frozen) stopSweep();
+  });
+
+  // The stopwatch only controls the About page, not headings on other pages.
+  if (title.id === 'about-title') {
+    document.addEventListener('about-time-stop', event => {
+      if ((event as CustomEvent<boolean>).detail) {
+        clock.pause();
+      } else {
+        clock.resume();
+        // Reconcile visibility/reduced motion only after thawing.
+        if (!canSweep() || !timer) schedule();
+        else if (title.hasAttribute('data-cherry-sweeping') &&
+          !title.getAnimations().some(animation => (animation.playState !== 'finished' && animation.playState !== 'idle') || animation.pending)) stopSweep();
+      }
+    });
+  }
   displayEffects.addEventListener('change', schedule);
   document.addEventListener('visibilitychange', schedule);
 

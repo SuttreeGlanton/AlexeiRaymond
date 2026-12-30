@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { createPortraitClock } from '../src/lib/portrait-clock.mjs';
 
 // Exercise the real rotation controller with a clock and cancellable animations.
 const source = ts.transpileModule(readFileSync(new URL('../src/scripts/inspiration-heartbeat.ts', import.meta.url), 'utf8'), {
@@ -37,7 +38,18 @@ function setup({ reduced = false, unsupported = [], loves, locations, random = M
           let resolve, reject, pending = true;
           const animation = { finished: new Promise((yes, no) => { resolve = yes; reject = no; }) };
           active.add(animation); maxActive = Math.max(maxActive, active.size);
-          const key = later(() => { pending = false; active.delete(animation); resolve(); }, options.duration);
+          let key, remaining = options.duration, startedAt = now;
+          const arm = () => {
+            startedAt = now;
+            animation.playState = 'running';
+            key = later(() => { pending = false; animation.playState = 'finished'; active.delete(animation); resolve(); }, remaining);
+          };
+          arm();
+          animation.pause = () => {
+            if (animation.playState !== 'running') return;
+            timers.delete(key); remaining -= now - startedAt; animation.playState = 'paused';
+          };
+          animation.play = () => { if (animation.playState === 'paused') arm(); };
           animation.cancel = () => { timers.delete(key); active.delete(animation); if (pending) { pending = false; reject(new Error('Cancelled')); } };
           return animation;
         },
@@ -54,7 +66,11 @@ function setup({ reduced = false, unsupported = [], loves, locations, random = M
     constructor(callback) { observer = callback; }
     observe() {}
   }
-  vm.runInNewContext(source, { exports: {}, document, window, IntersectionObserver, Math: Object.assign(Object.create(Math), { random }) });
+  const require = name => {
+    assert.equal(name, '../lib/portrait-clock.mjs');
+    return { createPortraitClock: () => createPortraitClock(() => now, window) };
+  };
+  vm.runInNewContext(source, { exports: {}, require, document, window, IntersectionObserver, Math: Object.assign(Object.create(Math), { random }) });
   writes.length = 0;
   const visible = (values = Object.fromEntries(kinds.map(kind => [kind, true]))) => {
     observer(Object.entries(values).map(([kind, isIntersecting]) => ({ target: roots.find(root => root.kind === kind), isIntersecting })));
@@ -69,7 +85,8 @@ function setup({ reduced = false, unsupported = [], loves, locations, random = M
     now = end; await flush();
   };
   const preference = (query, value) => { const signal = media.get(query); signal.matches = value; signal.dispatchEvent(new Event('change')); };
-  return { remix, roots, writes, starts, timers, active, document, window, visible, advance, preference, maxActive: () => maxActive };
+  const hold = detail => document.dispatchEvent(Object.assign(new Event('about-time-stop'), { detail }));
+  return { remix, roots, writes, starts, timers, active, button, hold, document, window, visible, advance, preference, maxActive: () => maxActive };
 }
 
 test('locale, one love and one inspiration alternate without overlapping, with a pause after each fade', async () => {
@@ -219,4 +236,38 @@ test('manual remixes work offscreen and with reduced motion, without recycling a
     assert.equal(state.timers.size, 0);
     assert.equal(state.starts.length, 0);
   }
+});
+
+
+test('the watch freezes pending rotation, in-progress fades, and manual remix until released', async () => {
+  const state = setup(); state.visible();
+  await state.advance(1000);
+  state.hold(true); state.remix();
+  await state.advance(20000);
+  assert.equal(state.button.disabled, true);
+  assert.equal(state.starts.length, 0);
+  assert.equal(state.writes.length, 0);
+  state.hold(false);
+  assert.equal(state.button.disabled, false);
+  await state.advance(1599);
+  assert.equal(state.starts.length, 0);
+  await state.advance(51);
+  assert.equal(state.starts.length, 1);
+  state.hold(true);
+  assert.equal([...state.active][0].playState, 'paused');
+  await state.advance(20000);
+  assert.equal(state.writes.length, 0);
+  state.hold(false);
+  await state.advance(129);
+  assert.equal(state.writes.length, 0);
+  await state.advance(1);
+  assert.deepEqual(state.writes.map(item => item.kind), ['location']);
+  await state.advance(100);
+  state.hold(true);
+  await state.advance(20000);
+  assert.equal(state.writes.length, 1);
+  state.hold(false);
+  await state.advance(2420);
+  assert.equal(state.starts.at(-1).kind, 'love');
+  assert.equal(state.maxActive(), 1);
 });

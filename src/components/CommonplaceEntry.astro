@@ -159,6 +159,9 @@ const paragraphs = displayText.split('\n\n').map(paragraph => {
     .commonplace-expand[aria-expanded="false"]:not([hidden]) .heart-beats path {
       animation: var(--beat, pixel-beat) 1.2s ease-out var(--delay, 0ms) infinite both;
     }
+    :global(.about-time-frozen) .commonplace-expand[aria-expanded="false"]:not([hidden]) .heart-beats path {
+      animation-play-state: paused;
+    }
     .commonplace-expand path:nth-child(2) { --delay: 50ms; }
     .commonplace-expand path:nth-child(3) { --delay: 100ms; }
     .commonplace-expand path:nth-child(4) { --delay: 150ms; }

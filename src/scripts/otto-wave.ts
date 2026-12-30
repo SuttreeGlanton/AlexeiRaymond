@@ -8,7 +8,7 @@ const duration = 1720;
 // One canvas pixel per atlas pixel. The portrait's own clock drives the
 // expanding edge, so the pulse needs no separate timer or animation loop.
 export function startWave(layer: HTMLElement, { node, body }: Slot, world: ReturnType<typeof createWorld>,
-  intercept: Parameters<typeof createWavefront>[2]) {
+  intercept: Parameters<typeof createWavefront>[2], start = performance.now()) {
   const canvas = document.createElement('canvas');
   canvas.className = 'otto-wave';
   canvas.setAttribute('aria-hidden', 'true');
@@ -17,7 +17,6 @@ export function startWave(layer: HTMLElement, { node, body }: Slot, world: Retur
   canvas.height = Math.ceil(world.height / size);
   const ctx = canvas.getContext('2d')!;
   const x = Math.floor(body.x / size), y = Math.floor(body.y / size);
-  const start = performance.now();
   const advance = createWavefront(world, body, intercept);
   let field: ReturnType<typeof createSunField> | undefined;
   layer.append(canvas);

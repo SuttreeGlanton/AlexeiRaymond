@@ -5,6 +5,7 @@ export const pessoa = 'fernando-pessoa';
 export const dove = 'dove-with-an-olive-branch';
 export const rushdie = 'salman-rushdie';
 export const freedSpirit = 'iron-spirit';
+export const pocketWatch = 'pocket-watch';
 const horns = 'rushdie-horns', halo = 'rushdie-halo';
 // Both sides use the same slot and reserve the original author's word.
 const alternates = new Map([
@@ -16,9 +17,16 @@ const alternates = new Map([
   ['vladimir-mayakovsky', ['a-cloud-in-trousers']],
   ['harry-du-bois', ['disco-ball']],
   ['adam-curtis', ['the-century-of-the-self']],
-  ['cormac-mccarthy', ['horse', 'greenfinch']]
+  ['cormac-mccarthy', ['horse', 'greenfinch']],
+  ['william-faulkner', [pocketWatch]],
+  ['erich-maria-remarque', ['stahlhelm']]
 ]);
 const authors = new Map([...alternates].flatMap(([author, choices]) => choices.map(id => [id, author])));
+// A watch dial has a fixed clockwise reading, unlike a portrait.
+export function tileMirrored(id, mirrored) {
+  return id !== pocketWatch && mirrored;
+}
+
 export const dostoevsky = 'fyodor-dostoevsky';
 const raskolnikov = 'rodion-raskolnikov';
 const brothers = new Set(['dmitri-karamazov', 'pavel-smerdyakov', 'ivan-karamazov', 'alyosha-karamazov']);
@@ -99,7 +107,7 @@ export function reactionPairs(bodies) {
 }
 
 export function canSplit(body, pairs) {
-  if (body.id === freedSpirit) return false;
+  if (body.id === freedSpirit || body.id === pocketWatch) return false;
   const id = wordIdentity(body.id);
   if (id === pessoa || id === rushdie) return !pairs.some(pair => pair.result === id);
   return id === yugoslavia || alternates.has(id) || id === dostoevsky;
@@ -107,6 +115,7 @@ export function canSplit(body, pairs) {
 
 // Roll only once the gesture is complete. A shift reuses the existing slot.
 export function splitResult(id, random = Math.random) {
+  if (id === pocketWatch) return []; // It stops the world instead of changing back.
   const choices = alternates.get(id);
   if (choices) return [choices.length === 1 ? choices[0] : choices[Math.floor(random() * choices.length)]];
   const author = authors.get(id);

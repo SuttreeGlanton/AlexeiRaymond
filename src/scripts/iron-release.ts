@@ -6,8 +6,7 @@ type Direction = Parameters<typeof ironRelease>[2];
 
 // Keep the live light between the two layers until the iron opens. Both
 // layers then stay at the last cage pose while the light flies off.
-export function shedIron({ node, body }: Slot, mode: Mode, away: Direction, light: Direction) {
-  const start = performance.now();
+export function shedIron({ node, body }: Slot, mode: Mode, away: Direction, light: Direction, start = performance.now()) {
   const effect = ironRelease(mode, body, away, light);
   const margin = mode === 'blast' ? 80 : 39;
   const side = 60 + margin * 2;

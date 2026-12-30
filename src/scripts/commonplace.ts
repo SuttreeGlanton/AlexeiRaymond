@@ -59,6 +59,9 @@ function initCommonplace(root: HTMLElement) {
   let cursor = 0;
   let expanded = false;
   let sizeAnimation: Animation | undefined;
+  let held = false;
+  let needsFit = false;
+  const paused = new Set<Animation>();
 
   function draw() {
     if (nextIndex === round.length) {
@@ -69,6 +72,7 @@ function initCommonplace(root: HTMLElement) {
   }
 
   function fitPassage() {
+    if (held) { needsFit = true; return; }
     const figure = current.querySelector('figure')!;
     const quote = figure.querySelector('blockquote')!;
     quote.querySelector('[data-preview]')?.remove();
@@ -135,7 +139,7 @@ function initCommonplace(root: HTMLElement) {
   root.toggleAttribute('data-browsable', !nav.hidden);
   showPassage();
   function move(step: number) {
-    if (entries.length < 2 || cursor + step < 0) return;
+    if (held || entries.length < 2 || cursor + step < 0) return;
     cursor += step;
     transition(showPassage, true);
     status.textContent = current.querySelector('blockquote p')!.textContent!.trim().split(/\s+/).slice(0, 8).join(' ')
@@ -165,7 +169,7 @@ function initCommonplace(root: HTMLElement) {
   let swipe: { id: number; x: number; y: number } | undefined;
   view.addEventListener('touchstart', event => {
     swipe = undefined;
-    if (!swipeLayout.matches || entries.length < 2 || event.touches.length !== 1 ||
+    if (held || !swipeLayout.matches || entries.length < 2 || event.touches.length !== 1 ||
         (event.target instanceof Element && event.target.closest('button, a'))) return;
     const touch = event.touches[0];
     swipe = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
@@ -183,9 +187,33 @@ function initCommonplace(root: HTMLElement) {
   }, { passive: true });
 
   view.addEventListener('click', event => {
-    if (!(event.target instanceof Element) || !event.target.closest('.commonplace-expand')) return;
+    if (held || !(event.target instanceof Element) || !event.target.closest('.commonplace-expand')) return;
     expanded = !expanded;
     transition(fitPassage, false);
+  });
+
+  // CSS holds the repeating page corner and heart, including after a layout
+  // change. Retain the playheads of in-flight passage fades and size changes.
+  document.addEventListener('about-time-stop', event => {
+    const frozen = (event as CustomEvent<boolean>).detail;
+    if (held === frozen) return;
+    held = frozen;
+    swipe = undefined;
+    if (held) {
+      for (const animation of root.getAnimations({ subtree: true })) {
+        // The repeating CSS animations are controlled by the frozen body class.
+        if (animation instanceof CSSAnimation) continue;
+        if (animation.playState !== 'running' && !animation.pending) continue;
+        animation.pause();
+        paused.add(animation);
+      }
+    } else {
+      for (const animation of paused) {
+        if (animation.playState === 'paused') animation.play();
+      }
+      paused.clear();
+      if (needsFit) { needsFit = false; fitPassage(); }
+    }
   });
 
   // The reserve tracks wrapping width and responsive line height, and

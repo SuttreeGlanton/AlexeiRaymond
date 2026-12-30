@@ -53,6 +53,52 @@ try {
   await page.locator('.commonplace-turn').click();
   await page.waitForFunction(text => document.querySelector('.commonplace-current').textContent !== text, previous);
 
+  // A folded passage and the corner must hold their current animation phases,
+  // not disappear or restart. Spawn the watch through the real biography binding.
+  const fold = page.locator('.commonplace-expand');
+  const passageCount = await page.locator('#commonplace template').count();
+  for (let i = 0; i < passageCount && !(await fold.isVisible()); i++) {
+    await page.locator('.commonplace-turn').click();
+  }
+  await fold.waitFor({ state: 'visible' });
+  await page.evaluate(() => {
+    const name = document.querySelector('[data-inspiration-name]');
+    name.textContent = 'William Faulkner';
+    name.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  const faulkner = page.locator('.bio-sprite[aria-label="Toss William Faulkner"]');
+  await faulkner.waitFor({ state: 'attached' });
+  await faulkner.dispatchEvent('dblclick');
+  const watch = page.locator('.time-watch:not(.morphing)');
+  await watch.waitFor({ state: 'attached' });
+  assert.equal(await watch.getAttribute('title'), null, 'watch must have no hover hint');
+  await watch.dispatchEvent('dblclick');
+  await page.locator('body.about-time-frozen').waitFor();
+  await page.waitForFunction(() => {
+    const paths = document.querySelectorAll('.commonplace-expand .heart-beats path');
+    return paths.length && [...paths, document.querySelector('.commonplace-curl')]
+      .every(node => node.getAnimations().length && node.getAnimations().every(a => a.playState === 'paused' && !a.pending));
+  });
+  const phases = () => page.evaluate(() =>
+    [...document.querySelectorAll('.commonplace-curl, .commonplace-expand .heart-beats path')]
+      .flatMap(node => node.getAnimations().map(a => a.currentTime)));
+  const held = await phases();
+  const text = await passage.textContent();
+  await page.locator('.commonplace-turn').dispatchEvent('click');
+  await fold.dispatchEvent('click');
+  await page.waitForTimeout(350);
+  assert.deepEqual(await phases(), held, 'Commonplace animations advanced during time stop');
+  assert.equal(await passage.textContent(), text, 'passage changed during time stop');
+  assert.equal(await fold.getAttribute('aria-expanded'), 'false');
+  assert.equal(await watch.getAttribute('title'), null, 'watch gained a frozen hover hint');
+  await watch.dispatchEvent('dblclick');
+  await page.locator('body.about-time-frozen').waitFor({ state: 'detached' });
+  await page.waitForFunction(() => document.querySelector('.commonplace-curl').getAnimations()[0].playState === 'running');
+  await page.waitForTimeout(200);
+  assert.notDeepEqual(await phases(), held, 'Commonplace animations did not resume');
+  assert.equal(await watch.getAttribute('title'), null);
+
+
   await open('/selected/');
   const clips = page.locator('[data-reading-kind="excerpt"][data-reading-ready]');
   for (const index of [0, 1]) {

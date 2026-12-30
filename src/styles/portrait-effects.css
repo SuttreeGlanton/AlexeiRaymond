@@ -1,4 +1,16 @@
 /* Decoration only. The original button remains the sole pointer target. */
+.portrait-critters .pocket-watch-hands {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+/* Reveal the hands only when the ordinary portrait morph is complete. */
+.portrait-critters .morphing .pocket-watch-hands { visibility: hidden; }
+
 .portrait-critters .bio-sprite.morphing::before { visibility: hidden; }
 
 .portrait-critters .tile-warp {
@@ -150,3 +162,41 @@
   pointer-events: none;
   image-rendering: pixelated;
 }
+
+/* Keep the original artwork through the portrait morph; replace it with the
+   identical shell and two independently swinging leather tails afterwards. */
+.portrait-critters .helmet-dynamic::before { visibility: hidden; }
+.portrait-critters .helmet-dynamic :is(.helmet-shell, .helmet-straps) {
+  position: absolute;
+  pointer-events: none;
+  image-rendering: pixelated;
+  max-width: none;
+}
+.portrait-critters .helmet-shell {
+  inset: 0;
+  width: 60px;
+  height: 60px;
+}
+.portrait-critters .helmet-straps {
+  left: -20px;
+  top: -20px;
+  width: 100px;
+  height: 100px;
+}
+.portrait-critters .mirrored :is(.helmet-shell, .helmet-straps) { transform: scaleX(-1); }
+.portrait-critters .morphing :is(.helmet-shell, .helmet-straps) { visibility: hidden; }
+
+
+/* The photo and the rest of the page remain live; only the sprite layer
+   (including detached rays, scarf and cage fragments) becomes monochrome. */
+.portrait-critters.time-frozen { filter: grayscale(1); }
+.portrait-critters.time-frozen *,
+.portrait-critters.time-frozen *::before,
+.portrait-critters.time-frozen *::after {
+  animation-play-state: paused !important;
+}
+.portrait-critters.time-frozen .bio-sprite:not(.time-watch) {
+  pointer-events: none;
+}
+.portrait-critters.time-frozen .time-watch { cursor: grab; }
+.portrait-critters.time-frozen .time-watch:active { cursor: grabbing; }

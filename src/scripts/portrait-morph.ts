@@ -1,5 +1,5 @@
 import { describeTile, flickerMs, flickerStep, morphFrame, resizeTile, splitMs, steps, swapMs } from '../lib/tile-morph.mjs';
-import { rabbit, rushdie, wordIdentity } from '../lib/bio-sprites.mjs';
+import { rabbit, rushdie, tileMirrored, wordIdentity } from '../lib/bio-sprites.mjs';
 import { cells, sheet, spriteFor, tileEffect, type Slot, type Sprite } from './portrait-tiles';
 
 type Kind = 'swap' | 'split' | 'reunion' | 'flicker';
@@ -7,12 +7,13 @@ type Playback = { pixels: Uint32Array; cancel(): void; draw(now: number): void; 
 
 // Only the artwork changes. The button retains its pointer capture, motion,
 // keyboard focus and collision identity throughout the transition.
-export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList) {
+export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList, time = () => performance.now()) {
   const active = new Map<Slot, Playback>();
   const tiles = new Map<number, ReturnType<typeof describeTile>>();
   let source: CanvasRenderingContext2D | undefined;
 
   function read(sprite: Sprite, mirrored: boolean) {
+    mirrored = tileMirrored(sprite.id, mirrored);
     const cell = sheet.indexOf(sprite);
     const key = 2 * cell + Number(mirrored);
     if (tiles.has(key)) return tiles.get(key)!;
@@ -53,7 +54,7 @@ export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList) {
     previous?.cancel();
     // Keep the strip playing through a fade, even if a second tap reversed it.
     if (effect) node.classList.add(effect);
-    const start = performance.now() + (kind === 'reunion' ? 170 : 0);
+    const start = time() + (kind === 'reunion' ? 170 : 0);
     const duration = kind === 'flicker' ? flickerMs : kind === 'split' ? splitMs :
       from.id.endsWith('-flag') ? 240 : swapMs;
     let last = -1;

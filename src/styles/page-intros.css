@@ -69,6 +69,11 @@
   }
 }
 
+/* The About watch is the only moving sprite while the biography is held. */
+.about-time-frozen #about-title[data-cherry-sweeping] {
+  animation-play-state: paused;
+}
+
 @keyframes title-cherry-sweep {
   from { background-position: 110% 50%; }
   to { background-position: -10% 50%; }

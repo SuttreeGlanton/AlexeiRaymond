@@ -4,6 +4,8 @@ import { beamOrigin, fireBeams } from '../lib/donne-beams.mjs';
 import { startWave } from './otto-wave';
 import { attachScarf } from './strand-scarf';
 import { attachIronSpirit } from './iron-cage';
+import { attachWatch } from './pocket-watch';
+import { attachHelmet } from './helmet-straps';
 import type { Slot } from './portrait-tiles';
 
 type Body = Slot['body'];
@@ -50,13 +52,16 @@ function eyeBeams({ columns, width, height }: Omit<ReturnType<typeof fireBeams>,
 }
 
 export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryList, world: ReturnType<typeof createWorld>,
-  liberate: (slot: Slot, flight: Flight, impulse: Vector) => void) {
+  liberate: (slot: Slot, flight: Flight, impulse: Vector) => void, atlas: HTMLImageElement, time = () => performance.now()) {
   // Word rotation guarantees one slot per author, including while Otto is away.
   let scarf: ReturnType<typeof attachScarf> | undefined;
   let wave: ReturnType<typeof startWave> | undefined;
   let spirit: ReturnType<typeof attachIronSpirit> | undefined;
   let shot: HTMLElement | undefined;
   let sunrise: Slot | undefined;
+  let watch: ReturnType<typeof attachWatch> | undefined;
+  let helmet: ReturnType<typeof attachHelmet> | undefined;
+  let watchActive = !document.hidden;
 
   function endWave() {
     wave?.remove();
@@ -82,6 +87,16 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
   }
 
   function track(slot: Slot) {
+    if (slot.body.id === 'stahlhelm') {
+      helmet?.remove();
+      helmet = attachHelmet(slot, atlas, reduced);
+      helmet.draw();
+    }
+    if (slot.body.id === 'pocket-watch') {
+      watch?.remove();
+      watch = attachWatch(slot, reduced);
+      watch.sync(watchActive);
+    }
     // Only a new sunrise reaches a cage that is already present. Use the
     // sun's actual position when its ordinary portrait morph finishes.
     if (slot.body.id === 'sun' && spirit?.body.id === 'iron-cage' && !spirit.opening()) {
@@ -90,11 +105,19 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
     }
     if (slot.body.id !== 'iron-cage') return;
     spirit?.remove();
-    spirit = attachIronSpirit(slot);
+    spirit = attachIronSpirit(slot, time);
     spirit.draw();
   }
 
   function forget(body: Body) {
+    if (helmet?.body === body) {
+      helmet.remove();
+      helmet = undefined;
+    }
+    if (watch?.body === body) {
+      watch.remove();
+      watch = undefined;
+    }
     if (sunrise?.body === body || spirit?.body === body) sunrise = undefined;
     if (spirit?.body === body) {
       spirit.remove();
@@ -127,8 +150,8 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
         node.animate([{ opacity: 1 }, { opacity: 0.25 }, { opacity: 1 }], 300);
       } else {
         wave = startWave(layer, slot, world, (target, impulse) =>
-          target === spirit?.body && release('blast', impulse));
-        wave.draw(performance.now());
+          target === spirit?.body && release('blast', impulse), time());
+        wave.draw(time());
       }
     }
   }
@@ -157,14 +180,19 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
   return {
     canActivate: (b: Body) => b.id === 'mark-strand' || b.id === 'rudolf-otto' || b.id === 'john-donne',
     activate, track, forget,
+    sync(active: boolean) {
+      watchActive = active;
+      watch?.sync(active);
+    },
     opening: (b: Body) => b === spirit?.body && spirit.opening(),
-    settling: () => !reduced.matches && (!!spirit || !!scarf?.moving()),
+    settling: () => !reduced.matches && (!!spirit || !!scarf?.moving() || !!helmet?.moving()),
     step(dt?: number) {
       if (!dt || reduced.matches) return;
       scarf?.step(dt);
+      helmet?.step(dt);
       spirit?.step(dt);
     },
-    draw() { scarf?.draw(); spirit?.draw(); },
+    draw() { scarf?.draw(); spirit?.draw(); helmet?.draw(); },
     pulse(now: number) {
       shine();
       spirit?.pulse(now);
@@ -180,7 +208,10 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
       shot?.remove();
       shot = undefined;
       scarf?.reset();
+      helmet?.reset();
+      helmet?.draw();
       spirit?.reset();
+      watch?.refresh();
     }
   };
 }

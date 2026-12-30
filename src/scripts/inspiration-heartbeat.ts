@@ -1,4 +1,4 @@
-export {};
+import { createPortraitClock } from '../lib/portrait-clock.mjs';
 
 type Ticker = {
   credit: HTMLElement;
@@ -95,6 +95,7 @@ for (const credit of selectors.flatMap((selector) => [...document.querySelectorA
   }
 }
 
+const clock = createPortraitClock();
 let nextTicker = 0;
 let timer = 0;
 let activeTicker: Ticker | undefined;
@@ -102,11 +103,11 @@ let activeAnimation: Animation | undefined;
 let generation = 0;
 let pageActive = true;
 
-const running = () => pageActive && !document.hidden && !reducedMotion.matches && !print.matches
+const running = () => !clock.frozen && pageActive && !document.hidden && !reducedMotion.matches && !print.matches
   && tickers.some((ticker) => ticker.visible);
 
 function stop() {
-  window.clearTimeout(timer);
+  clock.clearTimeout(timer);
   timer = 0;
   generation++;
   activeAnimation?.cancel();
@@ -150,15 +151,19 @@ async function beat() {
   activeAnimation?.cancel();
   activeAnimation = undefined;
   activeTicker = undefined;
-  if (running()) timer = window.setTimeout(beat, pause);
+  if (running()) timer = clock.setTimeout(beat, pause);
 }
 
 function sync() {
+  // Scroll and font/visibility changes may happen during the held frame.
+  // Do not cancel its animation or spend a turn until the watch releases it.
+  if (clock.frozen) return;
   if (!running() || (activeTicker && !activeTicker.visible)) stop();
-  if (running() && !timer && !activeTicker) timer = window.setTimeout(beat, openingDelay);
+  if (running() && !timer && !activeTicker) timer = clock.setTimeout(beat, openingDelay);
 }
 
 function remix() {
+  if (clock.frozen) return;
   stop();
   nextTicker = 0;
   for (const ticker of tickers) {
@@ -180,6 +185,19 @@ if (tickers.length) {
     button.addEventListener('click', remix);
     button.disabled = false;
   }
+  document.addEventListener('about-time-stop', event => {
+    const held = (event as CustomEvent<boolean>).detail;
+    if (held === clock.frozen) return;
+    if (held) {
+      clock.pause();
+      activeAnimation?.pause();
+    } else {
+      clock.resume();
+      if (activeAnimation && (activeAnimation.playState === 'paused' || activeAnimation.pending)) activeAnimation.play();
+      sync();
+    }
+    if (button) button.disabled = held;
+  });
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       const ticker = tickers.find((item) => item.credit === entry.target);

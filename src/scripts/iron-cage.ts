@@ -21,7 +21,7 @@ function frontBars() {
 
 // Decoration stays inside the existing button's stacking context and never
 // takes pointer input. The foreground ironwork matches the atlas source tile.
-export function attachIronSpirit(slot: Slot) {
+export function attachIronSpirit(slot: Slot, time = () => performance.now()) {
   const { node, body } = slot;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = side;
@@ -93,7 +93,7 @@ export function attachIronSpirit(slot: Slot) {
       pending = liberate;
       node.classList.add('liberated');
       if (reduced) return escape();
-      iron = shedIron(slot, mode, away, spirit);
+      iron = shedIron(slot, mode, away, spirit, time());
       last = '';
       draw();
     },

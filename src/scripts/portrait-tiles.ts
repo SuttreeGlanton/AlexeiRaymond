@@ -1,7 +1,7 @@
 import animals from '../data/critters.json';
 import additions from '../data/bio-sprites.json';
 import atlas from '../assets/page-visuals/Objects of Love.png?url';
-import { coats, freedSpirit, rushdie, wordIdentity } from '../lib/bio-sprites.mjs';
+import { coats, freedSpirit, pocketWatch, rushdie, tileMirrored, wordIdentity } from '../lib/bio-sprites.mjs';
 import { atlasLayout, splitMs } from '../lib/tile-morph.mjs';
 import { freedSpiritInfo } from '../lib/iron-spirit.mjs';
 import type { makeBody } from '../lib/critter-physics.mjs';
@@ -70,7 +70,8 @@ export function setTile(slot: Slot, sprite: Sprite) {
   if (slot.node.childElementCount) slot.node.querySelectorAll('.bio-echo').forEach(echo => echo.remove());
   // A merge may retain the blue portrait's button during a drag.
   slot.node.classList.remove('heteronym', 'sunlit', 'windy', 'disco');
-  slot.node.classList.toggle('mirrored', body.mirrored);
+  slot.node.classList.toggle('mirrored', tileMirrored(sprite.id, body.mirrored));
+  slot.node.classList.toggle('time-watch', sprite.id === pocketWatch);
   const effect = tileEffect(sprite.id);
   if (effect) slot.node.classList.add(effect);
   const tinted = wordIdentity(sprite.id) === rushdie;
