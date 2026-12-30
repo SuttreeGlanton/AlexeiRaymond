@@ -34,13 +34,14 @@ test('the sprite sheet covers all rotating words and preserves the original anim
     'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov', 'pavel-smerdyakov',
     'rushdie-horns', 'rushdie-halo', 'j-r-r-tolkien', 'sun', 'iron-cage',
     'vladimir-mayakovsky', 'a-cloud-in-trousers', 'harry-du-bois', 'disco-ball',
-    'adam-curtis', 'the-century-of-the-self'
+    'adam-curtis', 'the-century-of-the-self',
+    'kazuo-ishiguro', 'vladimir-nabokov', 'william-faulkner'
   ]);
   const places = site.bioLocations.map(place => place.endsWith('.') ? place : place + '.');
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 88);
+  assert.equal(sprites.length, 91);
   assert.deepEqual(sprites.filter(s => s.group === 'insects').map(s => s.id), [
     'rose-chafer', 'honey-bee', 'bumblebee', 'praying-mantis', 'red-ant', 'ladybug',
     'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth'
@@ -57,7 +58,7 @@ test('the sprite sheet covers all rotating words and preserves the original anim
     assert.ok(site.bioLoves.includes(drink));
     assert.equal(sprites.find(s => s.group === drink)?.id, drink);
   }
-  assert.equal(portraits.length, 22);
+  assert.equal(portraits.length, 25);
   assert.deepEqual(new Set(portraits.map(s => s.group)), new Set(site.inspirations));
   assert.equal(additions.find(s => s.group === 'Disco Elysium').name, 'Harry Du Bois');
   assert.equal(additions.find(s => s.group === 'the Middle East.').name, 'Dove with an olive branch');
