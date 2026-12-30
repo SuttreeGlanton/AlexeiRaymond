@@ -1,6 +1,12 @@
 export const serbia = 'serbia-flag', bosnia = 'bosnia-and-herzegovina-flag';
 export const yugoslavia = 'yugoslavia-flag', russia = 'russia-flag', ussr = 'ussr-flag';
 export const rabbit = 'rabbit';
+export const alpha = 'saddleback-dog';
+
+// Roll once for an empty portrait's shoulder introduction.
+export function openingSprite(random = Math.random) {
+  return random() < 0.2 ? alpha : rabbit;
+}
 export const pessoa = 'fernando-pessoa';
 export const dove = 'dove-with-an-olive-branch';
 export const rushdie = 'salman-rushdie';
@@ -63,6 +69,11 @@ export function createWordRotation(sheet) {
   const next = new Map();
 
   return function choose(value, source, bodies, limit, held, random = Math.random) {
+    if (source === 'intro' && !bodies.length) {
+      const id = openingSprite(random);
+      const sprite = rotation.find(item => item.id === id);
+      if (sprite) return { sprite, outgoing: -1 };
+    }
     const group = source === 'word' ? wordGroup(value, random) : value;
     const swapped = group !== value;
     const options = rotation.filter((item) => item.group === group);

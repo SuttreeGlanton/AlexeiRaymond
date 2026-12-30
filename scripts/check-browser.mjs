@@ -52,7 +52,21 @@ try {
   assert.equal(await strip.locator('.tile[aria-hidden="true"][tabindex="-1"]').count(), before.length * 2);
 
   assert.deepEqual(spriteRequests, [], 'homepage loaded About assets');
-  await open('/about/');
+  // Pin the opening roll for each of the two intro branches. Restore normal
+  // randomness as soon as the first sprite is inserted.
+  await page.addInitScript(() => {
+    const intro = new URLSearchParams(location.search).get('check-intro');
+    if (!intro) return;
+    const random = Math.random;
+    Math.random = () => intro === 'alpha' ? 0.1 : 0.5;
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.portrait-critters .bio-sprite')) return;
+      Math.random = random;
+      observer.disconnect();
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  await open('/about/?check-intro=rabbit');
   const rabbit = page.locator('.portrait-critters .bio-sprite[aria-label="Toss Rabbit"]');
   await rabbit.waitFor({ state: 'visible' });
   assert.ok(await rabbit.evaluate(node => getComputedStyle(node, '::before').backgroundImage.includes('data:image/png')),
@@ -111,6 +125,28 @@ try {
   assert.notDeepEqual(await phases(), held, 'Commonplace animations did not resume');
   assert.equal(await watch.getAttribute('title'), null);
 
+
+  for (const size of [desktop, phone]) {
+    await open('/about/?check-intro=alpha', size);
+    // The mobile portrait may start below the fold.
+    await page.locator('.about-visual').scrollIntoViewIfNeeded();
+    const alpha = page.locator('.portrait-critters .bio-sprite[aria-label="Toss Alpha"]');
+    await alpha.waitFor({ state: 'visible' });
+    assert.equal(await rabbit.count(), 0);
+    assert.ok(await alpha.evaluate(node => decodeURI(getComputedStyle(node, '::before').backgroundImage).includes('Objects of Love')),
+      'Alpha must have a decoded atlas tile');
+    await page.waitForTimeout(1000);
+    const pose = await alpha.evaluate(node => node.style.transform);
+    await page.waitForTimeout(250);
+    assert.equal(await alpha.evaluate(node => node.style.transform), pose, 'Alpha should remain seated');
+    await page.evaluate(() => {
+      const word = document.querySelector('[data-heartbeat-love]');
+      word.textContent = 'dogs';
+      word.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await page.locator('.portrait-critters .bio-sprite').nth(1).waitFor({ state: 'attached' });
+    assert.equal(await alpha.count(), 1, 'dogs cannot duplicate the opening Alpha');
+  }
 
   await open('/selected/');
   const clips = page.locator('[data-reading-kind="excerpt"][data-reading-ready]');

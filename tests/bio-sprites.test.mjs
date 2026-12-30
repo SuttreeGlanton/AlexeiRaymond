@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import animals from '../src/data/critters.json' with { type: 'json' };
 import additions from '../src/data/bio-sprites.json' with { type: 'json' };
-import { createWordRotation, oldestRemovable, wordIdentity } from '../src/lib/bio-sprites.mjs';
+import { alpha, createWordRotation, oldestRemovable, openingSprite, wordIdentity } from '../src/lib/bio-sprites.mjs';
 
 const sheet = [...animals, ...additions];
 const roster = (...ids) => ids.map((id, index) => ({ id, index }));
@@ -85,11 +85,28 @@ test('a transformed tile still reserves its original word', () => {
   }
 });
 
-test('the introduction never swaps, a surprise rabbit can join it and a held Updike cannot be replaced', () => {
+test('the empty shoulder introduction chooses Alpha one fifth of the time and never consumes the dogs rotation', () => {
+  assert.equal(sheet.find(item => item.id === alpha).name, 'Alpha');
+  const choose = createWordRotation(sheet);
+  for (const [roll, id] of [[0, alpha], [0.199999, alpha], [0.2, 'rabbit'], [0.999999, 'rabbit']]) {
+    let calls = 0;
+    const random = () => { calls++; return roll; };
+    assert.equal(choose('rabbits', 'intro', [], 6, undefined, random).sprite.id, id);
+    assert.equal(calls, 1);
+    assert.equal(openingSprite(() => roll), id);
+  }
+  assert.equal(choose('rabbits', 'intro', roster('bull-terrier'), 6, undefined, () => 0).sprite.id, 'rabbit');
+  assert.equal(choose('dogs', 'word', [], 6, undefined, () => 0).sprite.id, 'bull-terrier');
+  const otherDogs = sheet.filter(s => s.group === 'dogs' && s.id !== alpha).map(s => s.id);
+  assert.equal(choose('dogs', 'word', roster(...otherDogs), 6, undefined, () => 0).sprite.id, alpha);
+  assert.equal(choose('dogs', 'word', roster(...otherDogs, alpha), 6, undefined, () => 0), undefined);
+});
+
+test('the rabbit introduction never swaps with Updike, a surprise rabbit can join it and a held Updike cannot be replaced', () => {
   const choose = createWordRotation(sheet);
   const bodies = roster('rabbit', 'john-updike');
   const roll = () => 0;
-  assert.equal(choose('rabbits', 'intro', [], 6, undefined, roll).sprite.id, 'rabbit');
+  assert.equal(choose('rabbits', 'intro', [], 6, undefined, () => 0.5).sprite.id, 'rabbit');
   const extra = choose('John Updike', 'word', bodies, 6, undefined, roll);
   assert.equal(extra.sprite.id, 'rabbit');
   assert.equal(extra.outgoing, -1);

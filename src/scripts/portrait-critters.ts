@@ -1,5 +1,5 @@
 import {
-  canSplit, createRabbitHits, createWordRotation, freedSpirit, isBrother, oldestRemovable, pessoa, pocketWatch, rabbit, rabbitPlan,
+  canSplit, createRabbitHits, createWordRotation, freedSpirit, isBrother, oldestRemovable, openingSprite, pessoa, pocketWatch, rabbit, rabbitPlan,
   reactionPairs, reunionPartner, rushdie, russia, splitResult, ussr, wordIdentity
 } from '../lib/bio-sprites.mjs';
 import { createBioMotion, makePortraitBody, tileScale } from '../lib/bio-motion.mjs';
@@ -469,18 +469,25 @@ export function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChange: (a
   async function add(value: string, source: 'word' | 'intro') {
     if (clock.frozen) return;
     if (source === 'word') releaseIntro();
-    // Preserve tap order even if the intro falls during the first decode.
+    // The rabbit needs no atlas download. Only the rare Alpha introduction
+    // loads it ahead of the first word. Keep that single roll through decode.
+    let introRoll = source === 'intro' && !slots.length ? Math.random() : 0.5;
+    const introRandom = () => introRoll;
     // Resolve the roster and eviction against the live bodies after loading.
-    if (source === 'word' || loading) {
+    if (source === 'word' || loading || openingSprite(introRandom) !== rabbit) {
       try {
         await (loading ??= loadTiles(layer, art));
       } catch {
         loading = undefined; // A later tap can retry without mounting twice.
         if (source === 'word') return;
+        introRoll = 0.5; // The rabbit remains available if the atlas cannot load.
       }
       if (clock.frozen) return;
     }
-    const plan = choose(value, source, world.bodies, capacity(), world.grab?.body);
+    // A word may have arrived while an Alpha introduction was decoding.
+    if (source === 'word') releaseIntro();
+    const plan = choose(value, source, world.bodies, capacity(), world.grab?.body,
+      source === 'intro' ? introRandom : Math.random);
     if (!plan) return;
     const { sprite, outgoing } = plan;
     if (outgoing >= 0) remove(outgoing);
