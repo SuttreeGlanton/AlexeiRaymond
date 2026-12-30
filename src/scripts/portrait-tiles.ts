@@ -1,8 +1,9 @@
 import animals from '../data/critters.json';
 import additions from '../data/bio-sprites.json';
 import atlas from '../assets/page-visuals/Objects of Love.png?url';
-import { coats, rushdie, wordIdentity } from '../lib/bio-sprites.mjs';
+import { coats, freedSpirit, rushdie, wordIdentity } from '../lib/bio-sprites.mjs';
 import { atlasLayout, splitMs } from '../lib/tile-morph.mjs';
+import { freedSpiritInfo } from '../lib/iron-spirit.mjs';
 import type { makeBody } from '../lib/critter-physics.mjs';
 
 const size = 60;
@@ -13,7 +14,8 @@ export type Sprite = typeof sheet[number];
 type Body = ReturnType<typeof makeBody>;
 export type Slot = { node: HTMLButtonElement; body: Body; tile: Sprite; flipped?: boolean };
 
-export function spriteFor(id: string) {
+export function spriteFor(id: string): Sprite {
+  if (id === freedSpirit) return freedSpiritInfo;
   return sheet.find(item => item.id === id)!;
 }
 
@@ -83,11 +85,13 @@ export function setTile(slot: Slot, sprite: Sprite) {
 
 export function paintTile(slot: Slot, sprite: Sprite) {
   slot.tile = sprite;
+  slot.node.setAttribute('aria-label', 'Toss ' + sprite.name);
+  slot.node.classList.toggle('liberated', sprite.id === freedSpirit);
+  if (sprite.id === freedSpirit) return; // Drawn by the live light, with no atlas cell.
   const cell = cells[sheet.indexOf(sprite)]!;
   const scale = size / cell.size;
   slot.node.classList.toggle('detailed', scale === 1);
   slot.node.style.backgroundPosition = `${-cell.x * scale}px ${-cell.y * scale}px`;
-  slot.node.setAttribute('aria-label', 'Toss ' + sprite.name);
 }
 
 // If the blue twin survived eviction, the new portrait already has the original palette.

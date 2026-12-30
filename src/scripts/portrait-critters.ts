@@ -1,5 +1,5 @@
 import {
-  canSplit, createRabbitHits, createWordRotation, dostoevsky, isBrother, oldestRemovable, pessoa, rabbit, rabbitPlan,
+  canSplit, createRabbitHits, createWordRotation, dostoevsky, freedSpirit, isBrother, oldestRemovable, pessoa, rabbit, rabbitPlan,
   reactionPairs, rushdie, russia, splitResult, ussr, wordIdentity
 } from '../lib/bio-sprites.mjs';
 import { createBioMotion, makePortraitBody, tileScale } from '../lib/bio-motion.mjs';
@@ -52,7 +52,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
   const world = createWorld();
   const slots: Slot[] = [];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const effects = createPortraitEffects(layer, reduced, world);
+  const effects = createPortraitEffects(layer, reduced, world, liberate);
   const morphs = createMorphs(art, reduced);
   const choose = createWordRotation(sheet);
   const motion = createBioMotion(world, {
@@ -96,10 +96,12 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     }
   }
 
+  function position({ node, body: b }: Slot) {
+    node.style.transform = `translate(${b.x - b.cx}px, ${b.y - b.cy}px) rotate(${b.angle}rad) scale(${b.scale})`;
+  }
+
   function draw() {
-    for (const { node, body: b } of slots) {
-      node.style.transform = `translate(${b.x - b.cx}px, ${b.y - b.cy}px) rotate(${b.angle}rad) scale(${b.scale})`;
-    }
+    for (const slot of slots) position(slot);
     effects.draw();
   }
 
@@ -159,12 +161,44 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     fitBody(world, body);
     setTile(slot, sprite);
     morphs.change(slot, from, kind);
+    effects.track(slot);
     // Ease out the old size on top of the moving button's live transform.
     if (scale !== body.scale && !reduced.matches) {
       slot.node.animate([
         { transform: `scale(${scale / body.scale})` }, { transform: 'scale(1)' }
       ], { duration: swapMs, composite: 'add', easing: 'ease-in-out' });
     }
+  }
+
+  // Preserve the original button and its captures. The moving light's
+  // position and velocity become those of the smaller collision body.
+  function liberate(slot: Slot, flight: { x: number; y: number; vx: number; vy: number },
+    impulse: { x: number; y: number }) {
+    const { body } = slot;
+    const { index, angle } = body;
+    const sprite = spriteFor(freedSpirit);
+    motion.cancel(body);
+    hits.forget(body);
+    morphs.forget(slot);
+    Object.assign(body, makePortraitBody(sprite, index, false, compact.matches), flight, { angle });
+    const grab = world.grab;
+    if (reduced.matches || grab?.body === body) {
+      body.vx = body.vy = 0;
+    } else {
+      body.vx += impulse.x;
+      body.vy += impulse.y;
+    }
+    fitBody(world, body);
+    if (grab?.body === body) {
+      const dx = grab.x - body.x, dy = grab.y - body.y;
+      const c = Math.cos(angle), s = Math.sin(angle);
+      grab.lx = c * dx + s * dy;
+      grab.ly = -s * dx + c * dy;
+    }
+    setTile(slot, sprite);
+    position(slot);
+    world.resetContacts();
+    rosterChanged();
   }
 
   function tick(now: number) {
@@ -256,7 +290,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
 
   function split(a: Body) {
     const slot = slots[a.index]!;
-    if (world.grab?.body === a || a.absent) return;
+    if (world.grab?.body === a || a.absent || effects.opening(a)) return;
     if (effects.canActivate(a)) {
       motion.cancel(a);
       effects.activate(slot);
@@ -394,6 +428,7 @@ export async function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChan
     node.type = 'button';
     node.className = 'bio-sprite';
     setTile(slot, sprite);
+    effects.track(slot);
     input.bind(node, b);
     layer.append(node);
     slots.push(slot);

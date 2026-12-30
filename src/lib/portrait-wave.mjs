@@ -1,6 +1,10 @@
 // The visible front and the shove use the same radius, even on a slow frame.
 // Capture object references, since a removal can renumber the remaining slots.
-export function createWavefront(world, source) {
+/**
+ * @param {(body: ReturnType<typeof import('./critter-physics.mjs').makeBody>,
+ *   impulse: { x: number, y: number }) => boolean} [intercept]
+ */
+export function createWavefront(world, source, intercept) {
   const { x, y, scale } = source;
   const reach = Math.hypot(Math.max(x, world.width - x), Math.max(y, world.height - y));
   const waiting = new Set(world.bodies.filter(b => b !== source));
@@ -15,10 +19,13 @@ export function createWavefront(world, source) {
       waiting.delete(b);
       // A transformation reuses the slot. Check the form at impact.
       if (b.id === 'sun') continue;
-      if (b === world.grab?.body || b.absent || !distance || !world.bodies.includes(b)) continue;
+      if (b.absent || !distance || !world.bodies.includes(b)) continue;
       // A short impulse lets the usual drag, walls and contacts do the rest.
       const strength = 1 - 0.35 * distance / reach;
       const impulse = 320 * strength * scale / distance;
+      // An intercepted hit replaces the ordinary shove. A held object
+      // still sees the edge, but the solver retains its grab.
+      if (intercept?.(b, { x: dx * impulse, y: dy * impulse }) || b === world.grab?.body) continue;
       b.vx += dx * impulse;
       b.vy += dy * impulse;
       b.spin += (dx < 0 ? -1 : 1) * strength;

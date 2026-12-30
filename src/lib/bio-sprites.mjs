@@ -4,6 +4,7 @@ export const rabbit = 'rabbit';
 export const pessoa = 'fernando-pessoa';
 export const dove = 'dove-with-an-olive-branch';
 export const rushdie = 'salman-rushdie';
+export const freedSpirit = 'iron-spirit';
 const horns = 'rushdie-horns', halo = 'rushdie-halo';
 // Both sides use the same slot and reserve the original author's word.
 const alternates = new Map([
@@ -25,6 +26,7 @@ export const isBrother = id => brothers.has(id);
 
 // A transformed portrait still occupies its author's place in the word rotation.
 export function wordIdentity(id) {
+  if (id === freedSpirit) return 'max-weber';
   if (id === horns || id === halo) return rushdie;
   if (id === raskolnikov || isBrother(id)) return dostoevsky;
   if (id === ussr) return russia;
@@ -97,6 +99,7 @@ export function reactionPairs(bodies) {
 }
 
 export function canSplit(body, pairs) {
+  if (body.id === freedSpirit) return false;
   const id = wordIdentity(body.id);
   if (id === pessoa || id === rushdie) return !pairs.some(pair => pair.result === id);
   return id === yugoslavia || alternates.has(id) || id === dostoevsky;

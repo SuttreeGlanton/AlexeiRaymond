@@ -84,3 +84,31 @@ test('a nearby sprite travels roughly a tile width before settling back to drift
     assert.ok(Math.hypot(near.vx, near.vy) <= 3);
   }
 });
+
+test('an intercepted cage hit uses the wave direction once without a second shove', () => {
+  for (const held of [false, true]) {
+    const { world, bodies: [origin, target, other, sun] } = setup();
+    sun.id = 'sun';
+    if (held) world.grab = { body: target };
+    const hits = [];
+    const advance = createWavefront(world, origin, (b, impulse) => {
+      hits.push({ b, impulse });
+      return b.id === 'iron-cage';
+    });
+    advance(0);
+    assert.equal(hits.length, 0);
+    target.id = 'iron-cage';
+    advance(0.3);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0].b, target);
+    assert.ok(hits[0].impulse.x > 0 && hits[0].impulse.y === 0);
+    assert.ok(!target.vx && !target.vy && !target.spin);
+    target.id = 'iron-spirit';
+    advance(1);
+    advance(1);
+    assert.equal(hits.length, 2);
+    assert.equal(hits[1].b, other);
+    assert.equal(other.vx, hits[1].impulse.x);
+    assert.ok(other.vx < 0 && !target.vx && !sun.vx);
+  }
+});

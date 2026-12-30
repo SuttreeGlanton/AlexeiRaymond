@@ -124,3 +124,29 @@
   transform-origin: 33px calc(100% - 33px);
   image-rendering: pixelated;
 }
+
+/* The 84px canvas follows the parent tile, including its mobile scale. Keep
+   the glimmers non-interactive and let the atlas alone drive the morph. */
+.portrait-critters .iron-spirit {
+  position: absolute;
+  width: 84px;
+  height: 84px;
+  left: -12px;
+  top: -12px;
+  max-width: none;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.portrait-critters .morphing:not(.liberated) > .iron-spirit { visibility: hidden; }
+
+/* During release the independent layers replace both halves of the atlas. */
+.portrait-critters .liberated > .tile-warp,
+.portrait-critters .bio-sprite.liberated::before { visibility: hidden; }
+.portrait-critters .shed-iron {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  pointer-events: none;
+  image-rendering: pixelated;
+}

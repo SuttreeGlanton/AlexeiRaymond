@@ -31,7 +31,8 @@ test('the sprite sheet covers all rotating words and preserves the original anim
     'cormac-mccarthy', 'don-delillo', 'fyodor-dostoevsky', 'bret-easton-ellis',
     'lev-tolstoy', 'erich-maria-remarque', 'salman-rushdie', 'brian-limond',
     'william-carlos-williams', 'mary-gaitskill', 'mark-strand', 'rudolf-otto', 'max-weber',
-    'rushdie-horns', 'rushdie-halo', 'j-r-r-tolkien',
+    'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov', 'pavel-smerdyakov',
+    'rushdie-horns', 'rushdie-halo', 'j-r-r-tolkien', 'sun', 'iron-cage',
     'vladimir-mayakovsky', 'a-cloud-in-trousers', 'harry-du-bois', 'disco-ball',
     'adam-curtis', 'the-century-of-the-self'
   ]);

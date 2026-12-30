@@ -1,10 +1,14 @@
+import type { spiritFlight } from '../lib/iron-spirit.mjs';
 import type { createWorld } from '../lib/critter-physics.mjs';
 import { beamOrigin, fireBeams } from '../lib/donne-beams.mjs';
 import { startWave } from './otto-wave';
 import { attachScarf } from './strand-scarf';
+import { attachIronSpirit } from './iron-cage';
 import type { Slot } from './portrait-tiles';
 
 type Body = Slot['body'];
+type Vector = { x: number; y: number };
+type Flight = ReturnType<typeof spiritFlight>;
 
 // Like the sun, use stepped bands and a sparse outer edge. Paint by
 // distance to the nearer strand so the halo never doubles at a crossing.
@@ -45,18 +49,57 @@ function eyeBeams({ columns, width, height }: Omit<ReturnType<typeof fireBeams>,
   return rays;
 }
 
-export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryList, world: ReturnType<typeof createWorld>) {
+export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryList, world: ReturnType<typeof createWorld>,
+  liberate: (slot: Slot, flight: Flight, impulse: Vector) => void) {
   // Word rotation guarantees one slot per author, including while Otto is away.
   let scarf: ReturnType<typeof attachScarf> | undefined;
   let wave: ReturnType<typeof startWave> | undefined;
+  let spirit: ReturnType<typeof attachIronSpirit> | undefined;
   let shot: HTMLElement | undefined;
+  let sunrise: Slot | undefined;
 
   function endWave() {
     wave?.remove();
     wave = undefined;
   }
 
+  function release(mode: 'blast' | 'melt', away: Vector) {
+    if (spirit?.body.id !== 'iron-cage') return false;
+    sunrise = undefined;
+    if (spirit.opening()) return true;
+    const { slot } = spirit;
+    // Gravity affects the liquid, never the heat front. A small lift
+    // separates the white light from the falling metal.
+    const impulse = mode === 'blast' ? away : { x: 0, y: -110 * spirit.body.scale };
+    spirit.release(mode, away, reduced.matches, flight => liberate(slot, flight, impulse));
+    return true;
+  }
+
+  function shine(finish = false) {
+    if (!sunrise || !spirit || (!finish && sunrise.node.classList.contains('morphing'))) return;
+    const sun = sunrise.body;
+    release('melt', { x: spirit.body.x - sun.x, y: spirit.body.y - sun.y });
+  }
+
+  function track(slot: Slot) {
+    // Only a new sunrise reaches a cage that is already present. Use the
+    // sun's actual position when its ordinary portrait morph finishes.
+    if (slot.body.id === 'sun' && spirit?.body.id === 'iron-cage' && !spirit.opening()) {
+      sunrise = slot;
+      shine();
+    }
+    if (slot.body.id !== 'iron-cage') return;
+    spirit?.remove();
+    spirit = attachIronSpirit(slot);
+    spirit.draw();
+  }
+
   function forget(body: Body) {
+    if (sunrise?.body === body || spirit?.body === body) sunrise = undefined;
+    if (spirit?.body === body) {
+      spirit.remove();
+      spirit = undefined;
+    }
     if (wave?.body === body) endWave();
     if (scarf?.body === body) {
       scarf.remove();
@@ -80,9 +123,11 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
       }
     } else if (body.id === 'rudolf-otto' && !body.absent) {
       if (reduced.matches) {
+        release('blast', { x: 0, y: 0 });
         node.animate([{ opacity: 1 }, { opacity: 0.25 }, { opacity: 1 }], 300);
       } else {
-        wave = startWave(layer, slot, world);
+        wave = startWave(layer, slot, world, (target, impulse) =>
+          target === spirit?.body && release('blast', impulse));
         wave.draw(performance.now());
       }
     }
@@ -111,23 +156,31 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
 
   return {
     canActivate: (b: Body) => b.id === 'mark-strand' || b.id === 'rudolf-otto' || b.id === 'john-donne',
-    activate, forget,
-    settling: () => !reduced.matches && !!scarf?.moving(),
+    activate, track, forget,
+    opening: (b: Body) => b === spirit?.body && spirit.opening(),
+    settling: () => !reduced.matches && (!!spirit || !!scarf?.moving()),
     step(dt?: number) {
-      if (scarf && dt && !reduced.matches) scarf.step(dt);
+      if (!dt || reduced.matches) return;
+      scarf?.step(dt);
+      spirit?.step(dt);
     },
-    draw() { scarf?.draw(); },
+    draw() { scarf?.draw(); spirit?.draw(); },
     pulse(now: number) {
+      shine();
+      spirit?.pulse(now);
       if (!wave) return false;
       if (wave.draw(now)) return true;
       endWave();
       return true; // Give the returning body a physics step.
     },
     reset() {
+      // A hidden tab or a change to reduced motion can finish a pending morph.
+      shine(true);
       endWave();
       shot?.remove();
       shot = undefined;
       scarf?.reset();
+      spirit?.reset();
     }
   };
 }
