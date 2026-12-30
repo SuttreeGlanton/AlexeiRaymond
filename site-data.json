@@ -108,6 +108,7 @@
     "headerCover": "covers/header.jpg",
     "socialCard": "social-card.jpg",
     "featured": [
+      "Vice Verses",
       "Glassdom",
       "Last Sight of Her",
       "Mothhead",
@@ -115,8 +116,7 @@
       "God Underground",
       "The Mountains Have Fallen",
       "Clothesline Divorce",
-      "Marry Me?",
-      "Red, They Are Cherry Red"
+      "Marry Me?"
     ],
     "emailEncoded": "dGFsdXRvbEBnbWFpbC5jb20="
   },
@@ -1074,12 +1074,11 @@
         "The Real"
       ],
       "publication": "Hobart",
-      "date": null,
+      "date": "30/12/2026",
       "tags": [
-        "Online",
-        "Upcoming"
+        "Online"
       ],
-      "link": "",
+      "link": "https://www.hobartpulp.com/web_features/vice-verses",
       "cover": "covers/pieces/vice-verses.webp",
       "excerpt": "I’m free, I’m not sick, and I’m in love, yes, love.",
       "excerptItalics": [
