@@ -45,18 +45,20 @@ test('the sprite sheet covers all rotating words and keeps coarse tiles distinct
     'vladimir-mayakovsky', 'a-cloud-in-trousers', 'harry-du-bois', 'disco-ball',
     'adam-curtis', 'the-century-of-the-self',
     'kazuo-ishiguro', 'vladimir-nabokov', 'william-faulkner', 'pocket-watch', 'stahlhelm',
-    'red-admiral', 'english-shepherd'
+    'red-admiral', 'english-shepherd', 'saddleback-dog'
   ]);
   const places = site.bioLocations.map(place => place.endsWith('.') ? place : place + '.');
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 95);
+  assert.equal(sprites.length, 96);
   assert.deepEqual(sprites.filter(s => s.group === 'insects').map(s => s.id), [
     'rose-chafer', 'honey-bee', 'bumblebee', 'praying-mantis', 'red-ant', 'ladybug',
     'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth', 'red-admiral'
   ]);
-  assert.equal(sprites.find(s => s.id === 'greyhound')?.group, 'dogs');
+  assert.deepEqual(sprites.filter(s => s.group === 'dogs').map(s => s.id), [
+    'bull-terrier', 'cocker-spaniel', 'greyhound', 'english-shepherd', 'saddleback-dog'
+  ]);
   assert.equal(sprites.find(s => s.id === 'gecko')?.group, 'lizards');
   assert.deepEqual(sprites.filter(s => !s.group).map(s => s.id), [
     'yugoslavia-flag', 'ussr-flag', 'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov',
@@ -78,7 +80,7 @@ test('the sprite sheet covers all rotating words and keeps coarse tiles distinct
 test('all refreshed animal tiles have native pixel ink and cover it with their convex collision hull', async () => {
   const ids = new Set([...animals.map(s => s.id), 'dove-with-an-olive-branch', 'ladybug',
     'horse', 'greenfinch', 'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth',
-    'red-admiral', 'english-shepherd']);
+    'red-admiral', 'english-shepherd', 'saddleback-dog']);
   const atlas = sharp('src/assets/page-visuals/Objects of Love.png');
   const { cells } = atlasLayout(sprites);
   for (const [index, sprite] of sprites.entries()) {
