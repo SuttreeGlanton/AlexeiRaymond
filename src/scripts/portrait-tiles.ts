@@ -33,9 +33,10 @@ export function swoop(slot: Slot, other: Slot) {
   const { body: sibling } = other;
   const echo = document.createElement('span');
   echo.className = 'bio-echo';
-  for (const style of ['mirrored', 'detailed', 'heteronym']) {
+  for (const style of ['mirrored', 'detailed', 'heteronym', 'tinted']) {
     echo.classList.toggle(style, other.node.classList.contains(style));
   }
+  if (other.node.dataset.rushdie) echo.dataset.rushdie = other.node.dataset.rushdie;
   echo.setAttribute('aria-hidden', 'true');
   echo.style.backgroundPosition = other.node.style.backgroundPosition;
   echo.style.transformOrigin = `${sibling.cx}px ${sibling.cy}px`;
@@ -62,10 +63,13 @@ export function tileEffect(id: string) {
   if (id === 'disco-ball') return 'disco';
 }
 
+function clearSwoops(node: HTMLButtonElement) {
+  if (node.childElementCount) node.querySelectorAll('.bio-echo').forEach(echo => echo.remove());
+}
+
 export function setTile(slot: Slot, sprite: Sprite) {
   const { body } = slot;
-  // A quick repeat may split Dostoevsky before the previous swoop ends.
-  if (slot.node.childElementCount) slot.node.querySelectorAll('.bio-echo').forEach(echo => echo.remove());
+  clearSwoops(slot.node);
   // A merge may retain the blue portrait's button during a drag.
   slot.node.classList.remove('heteronym', 'sunlit', 'windy', 'disco');
   slot.node.classList.toggle('mirrored', tileMirrored(sprite.id, body.mirrored));
@@ -117,6 +121,8 @@ export function paintRabbit(node: HTMLButtonElement, column: number) {
 }
 
 export function animateSplit(node: HTMLButtonElement, dx: number, dy: number) {
+  // Pessoa can split again mid-flight without changing the original tile.
+  clearSwoops(node);
   node.animate([
     { translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }
   ], { duration: node.classList.contains('morphing') ? splitMs : 140, easing: 'ease-out' });

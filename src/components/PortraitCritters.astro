@@ -77,7 +77,7 @@ import { coats } from '../lib/bio-sprites.mjs';
 
   /* The injured eye is behind the opaque viewer-left lens of the
      unflipped portrait. The ornaments have different face positions. */
-  .portrait-critters :global(.bio-sprite.tinted)::after {
+  .portrait-critters :global(.tinted)::after {
     --lens-x: 20px;
     --lens-y: 25px;
     content: '';
@@ -92,12 +92,12 @@ import { coats } from '../lib/bio-sprites.mjs';
     background-repeat: no-repeat;
   }
 
-  .portrait-critters :global(.bio-sprite[data-rushdie="rushdie-horns"])::after {
+  .portrait-critters :global([data-rushdie="rushdie-horns"])::after {
     --lens-x: 22px;
     --lens-y: 27px;
   }
 
-  .portrait-critters :global(.bio-sprite[data-rushdie="rushdie-halo"])::after {
+  .portrait-critters :global([data-rushdie="rushdie-halo"])::after {
     --lens-x: 22px;
     --lens-y: 29px;
   }

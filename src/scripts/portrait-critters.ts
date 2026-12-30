@@ -1,6 +1,6 @@
 import {
-  canSplit, createRabbitHits, createWordRotation, dostoevsky, freedSpirit, isBrother, oldestRemovable, pessoa, pocketWatch, rabbit, rabbitPlan,
-  reactionPairs, rushdie, russia, splitResult, ussr, wordIdentity
+  canSplit, createRabbitHits, createWordRotation, freedSpirit, isBrother, oldestRemovable, pessoa, pocketWatch, rabbit, rabbitPlan,
+  reactionPairs, reunionPartner, rushdie, russia, splitResult, ussr, wordIdentity
 } from '../lib/bio-sprites.mjs';
 import { createBioMotion, makePortraitBody, tileScale } from '../lib/bio-motion.mjs';
 import { createPortraitClock } from '../lib/portrait-clock.mjs';
@@ -71,7 +71,8 @@ export function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChange: (a
   const input = createPortraitInput(layer, world, {
     reduced, hits, split, toggleFlag, releaseIntro, wake, settleOrWake,
     frozen: () => clock.frozen,
-    canDouble: body => body.id === pocketWatch || (!clock.frozen && (effects.canActivate(body) || canSplit(body, pairs))),
+    canDouble: body => body.id === pocketWatch || (!clock.frozen &&
+      (effects.canActivate(body) || canSplit(body, pairs) || !!reunionPartner(body, pairs))),
     cancelMotion: motion.cancel
   });
   let frame = 0, last = 0, owed = 0;
@@ -148,10 +149,11 @@ export function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChange: (a
     return moving || effects.settling();
   }
 
-  function reunite(keep: Body) {
+  function reunite(keep: Body, partner?: Body) {
     const slot = slots[keep.index]!;
-    const others = world.bodies.filter(b => b !== keep && isBrother(b.id));
-    transformBody(keep, dostoevsky, others.length ? 'reunion' : 'swap');
+    const others = partner ? [partner] : world.bodies.filter(b => b !== keep && isBrother(b.id));
+    if (world.grab && others.includes(world.grab.body)) return;
+    transformBody(keep, wordIdentity(keep.id), others.length ? 'reunion' : 'swap');
     for (const other of others) {
       if (!reduced.matches) swoop(slot, slots[other.index]!);
       remove(other.index);
@@ -374,14 +376,14 @@ export function mount(layer: HTMLElement, photo: HTMLElement, onRabbitChange: (a
       settleOrWake();
       return;
     }
-    if (!canSplit(a, pairs)) return;
-    if (isBrother(a.id)) {
-      if (world.grab && isBrother(world.grab.body.id)) return;
-      reunite(a);
+    const partner = reunionPartner(a, pairs);
+    if (partner || isBrother(a.id)) {
+      reunite(a, partner);
       draw();
       settleOrWake();
       return;
     }
+    if (!canSplit(a, pairs)) return;
     const result = splitResult(a.id);
     if (!result.length) return;
     // One-to-one shifts need no eviction. A trio may need two openings.

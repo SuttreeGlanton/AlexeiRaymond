@@ -106,6 +106,16 @@ export function reactionPairs(bodies) {
   return pairs;
 }
 
+// Only the two split portraits can call their partner in from a distance.
+// Match the actual body, since both Pessoas have the same sprite ID.
+export function reunionPartner(body, pairs) {
+  for (const { a, b, result } of pairs) {
+    if (result !== pessoa && result !== rushdie) continue;
+    if (body === a) return b;
+    if (body === b) return a;
+  }
+}
+
 export function canSplit(body, pairs) {
   if (body.id === freedSpirit || body.id === pocketWatch) return false;
   const id = wordIdentity(body.id);

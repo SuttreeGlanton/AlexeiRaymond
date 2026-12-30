@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
-import { beginScoop, canSplit, coats, isBrother, pessoa, rabbitPlan, reactionPairs, rushdie, splitResult, wordGroup, wordIdentity } from '../src/lib/bio-sprites.mjs';
+import { beginScoop, canSplit, coats, isBrother, pessoa, rabbitPlan, reactionPairs, reunionPartner, rushdie, splitResult, wordGroup, wordIdentity } from '../src/lib/bio-sprites.mjs';
 import { rabbitStrip } from '../src/lib/rabbit-coats.mjs';
 import { beginDrop, createWorld, fitBody, makeBody, placeOpen, separatePair, separateTrio, textWalls, SPEED_MAX } from '../src/lib/critter-physics.mjs';
 import { atlasLayout } from '../src/lib/tile-morph.mjs';
@@ -129,6 +129,20 @@ test('only the matching flag pairs react, independent of spawn order', () => {
     ]);
   }
   assert.deepEqual(reactionPairs(bodies.slice(1, 4)), []);
+});
+
+test('either aspect can call back its own partner without summoning flags or an evicted twin', () => {
+  const [a, b] = splitResult(pessoa).map(id => ({ id }));
+  const [horns, halo] = splitResult(rushdie).map(id => ({ id }));
+  const flags = [{ id: 'serbia-flag' }, { id: 'bosnia-and-herzegovina-flag' }];
+  const pairs = reactionPairs([halo, a, ...flags, b, horns]);
+  for (const [first, second] of [[a, b], [horns, halo]]) {
+    assert.equal(reunionPartner(first, pairs), second);
+    assert.equal(reunionPartner(second, pairs), first);
+    assert.equal(reunionPartner({ ...first }, pairs), undefined);
+    assert.equal(reunionPartner(first, reactionPairs([first, ...flags])), undefined);
+  }
+  for (const flag of flags) assert.equal(reunionPartner(flag, pairs), undefined);
 });
 
 test('either lone Pessoa can split again and only two distinct Pessoas can merge', () => {
