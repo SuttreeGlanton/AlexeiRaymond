@@ -19,7 +19,9 @@ const alternates = new Map([
   ['adam-curtis', ['the-century-of-the-self']],
   ['cormac-mccarthy', ['horse', 'greenfinch']],
   ['william-faulkner', [pocketWatch]],
-  ['erich-maria-remarque', ['stahlhelm']]
+  ['erich-maria-remarque', ['stahlhelm']],
+  ['vladimir-nabokov', ['red-admiral']],
+  ['james-salter', ['english-shepherd']]
 ]);
 const authors = new Map([...alternates].flatMap(([author, choices]) => choices.map(id => [id, author])));
 // A watch dial has a fixed clockwise reading, unlike a portrait.
@@ -65,11 +67,12 @@ export function createWordRotation(sheet) {
     const swapped = group !== value;
     const options = rotation.filter((item) => item.group === group);
     if (!options.length) return;
+    // Dual-use animal tiles also reserve their author identity, in either direction.
     // Both eras share one place. Draw afresh even when the last flag is still on screen.
     const reroll = group === 'Uzbekistan.';
     const start = next.get(group) ?? Math.floor(random() * options.length);
     const sprite = reroll ? options[start] : [...options.slice(start), ...options.slice(0, start)]
-      .find((item) => swapped || !bodies.some((body) => wordIdentity(body.id) === item.id));
+      .find((item) => swapped || !bodies.some((body) => wordIdentity(body.id) === wordIdentity(item.id)));
     if (!sprite) return;
     // A surprise rabbit can join the opening rabbit. Re-drop Updike instead of cloning him.
     const existing = reroll ? bodies.find(b => b.group === group) :

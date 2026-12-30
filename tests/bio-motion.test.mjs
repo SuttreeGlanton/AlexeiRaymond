@@ -35,10 +35,10 @@ test('the reflected artwork, pivot and hull agree and mass properties stay uncha
 
 const flyers = [
   'bumblebee', 'honey-bee', dove, 'greenfinch',
-  'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth'
+  'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth', 'red-admiral'
 ];
 
-test('only bees, moths, the dove and greenfinch fly, and no action steers a new drop, throw or grab', () => {
+test('only bees, moths, the red admiral, the dove and greenfinch fly, and no action steers a new drop, throw or grab', () => {
   for (const { id } of sprites) {
     const world = portrait(id);
     const b = world.bodies[0];
@@ -77,7 +77,7 @@ test('flight follows the drawn head after mirroring and rotation, without a full
     world.bodies.push(b);
     fitBody(world, b);
     const m = chooseMotion(world, () => 0.65);
-    const topView = id === 'rosy-maple-moth' || id === 'deaths-head-hawkmoth';
+    const topView = id === 'rosy-maple-moth' || id === 'deaths-head-hawkmoth' || id === 'red-admiral';
     const nose = topView ? -Math.PI / 2 : mirrored ? 0 : Math.PI;
     while (m.elapsed < m.duration) {
       advanceMotion(m, 1 / 60);

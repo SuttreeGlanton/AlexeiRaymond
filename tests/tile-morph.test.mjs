@@ -25,7 +25,9 @@ test('morphs reshape the silhouette with only ink from the two tiles and land on
     ['greenfinch', 'cormac-mccarthy'], ['max-weber', 'iron-cage'], ['iron-cage', 'max-weber'],
     ['vladimir-mayakovsky', 'a-cloud-in-trousers'], ['a-cloud-in-trousers', 'vladimir-mayakovsky'],
     ['harry-du-bois', 'disco-ball'], ['disco-ball', 'harry-du-bois'],
-    ['adam-curtis', 'the-century-of-the-self'], ['the-century-of-the-self', 'adam-curtis']
+    ['adam-curtis', 'the-century-of-the-self'], ['the-century-of-the-self', 'adam-curtis'],
+    ['vladimir-nabokov', 'red-admiral'], ['red-admiral', 'vladimir-nabokov'],
+    ['james-salter', 'english-shepherd'], ['english-shepherd', 'james-salter']
   ]) {
     const source = await read(from), target = await read(to);
     const size = Math.max(source.size, target.size);
@@ -67,12 +69,13 @@ test('a reversal resumes at the painted intermediate frame at either resolution'
 });
 
 test('mixed-resolution endpoints retain exact visible 2× pixel blocks', async () => {
-  const rabbit = await read('rabbit');
-  assert.equal(rabbit.size, 30);
-  const expanded = resizeTile(rabbit, 60);
+  const coarse = await read('plum');
+  assert.equal(coarse.size, 30);
+  assert.equal((await read('rabbit')).size, 60);
+  const expanded = resizeTile(coarse, 60);
   for (let y = 0; y < 60; y++) {
     for (let x = 0; x < 60; x++) {
-      assert.equal(expanded.pixels[y * 60 + x], rabbit.pixels[Math.floor(y / 2) * 30 + Math.floor(x / 2)]);
+      assert.equal(expanded.pixels[y * 60 + x], coarse.pixels[Math.floor(y / 2) * 30 + Math.floor(x / 2)]);
     }
   }
 });

@@ -14,7 +14,7 @@ const { site } = JSON.parse(readFileSync(new URL('../site-data.json', import.met
 const sprites = [...animals, ...additions];
 const portraits = sprites.filter(s => site.inspirations.includes(s.group));
 
-test('the sprite sheet covers all rotating words and preserves the original animal grid', () => {
+test('the sprite sheet covers all rotating words and keeps coarse tiles distinct from full-resolution tiles', () => {
   const png = readFileSync(new URL('../src/assets/page-visuals/Objects of Love.png', import.meta.url));
   const { cells, width, height } = atlasLayout(sprites);
   assert.equal(png.readUInt32BE(16), width);
@@ -25,28 +25,36 @@ test('the sprite sheet covers all rotating words and preserves the original anim
     const i = regular++;
     assert.deepEqual(cells[index], { x: i % 5 * 30, y: Math.floor(i / 5) * 30, size: 30 });
   }
-  for (const index of animals.keys()) {
-    assert.deepEqual(cells[index], { x: index % 5 * 30, y: Math.floor(index / 5) * 30, size: 30 });
+  let detailed = 0;
+  const top = Math.ceil(regular / 5) * 30;
+  for (const [index, sprite] of sprites.entries()) {
+    if (!sprite.detailed) continue;
+    const i = detailed++;
+    assert.deepEqual(cells[index], { x: i % 2 * 60, y: top + Math.floor(i / 2) * 60, size: 60 });
   }
+  assert.ok(animals.every(s => s.detailed));
   assert.deepEqual(sprites.filter(s => s.detailed).map(s => s.id), [
+    ...animals.map(s => s.id), 'dove-with-an-olive-branch',
     'john-updike', 'fernando-pessoa', 'james-salter', 'philip-roth', 'john-donne',
     'cormac-mccarthy', 'don-delillo', 'fyodor-dostoevsky', 'bret-easton-ellis',
     'lev-tolstoy', 'erich-maria-remarque', 'salman-rushdie', 'brian-limond',
     'william-carlos-williams', 'mary-gaitskill', 'mark-strand', 'rudolf-otto', 'max-weber',
-    'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov', 'pavel-smerdyakov',
-    'rushdie-horns', 'rushdie-halo', 'j-r-r-tolkien', 'sun', 'iron-cage',
+    'ladybug', 'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov', 'pavel-smerdyakov',
+    'rushdie-horns', 'rushdie-halo', 'j-r-r-tolkien', 'sun', 'horse', 'greenfinch', 'iron-cage',
+    'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth',
     'vladimir-mayakovsky', 'a-cloud-in-trousers', 'harry-du-bois', 'disco-ball',
     'adam-curtis', 'the-century-of-the-self',
-    'kazuo-ishiguro', 'vladimir-nabokov', 'william-faulkner', 'pocket-watch', 'stahlhelm'
+    'kazuo-ishiguro', 'vladimir-nabokov', 'william-faulkner', 'pocket-watch', 'stahlhelm',
+    'red-admiral', 'english-shepherd'
   ]);
   const places = site.bioLocations.map(place => place.endsWith('.') ? place : place + '.');
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 93);
+  assert.equal(sprites.length, 95);
   assert.deepEqual(sprites.filter(s => s.group === 'insects').map(s => s.id), [
     'rose-chafer', 'honey-bee', 'bumblebee', 'praying-mantis', 'red-ant', 'ladybug',
-    'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth'
+    'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth', 'red-admiral'
   ]);
   assert.equal(sprites.find(s => s.id === 'greyhound')?.group, 'dogs');
   assert.equal(sprites.find(s => s.id === 'gecko')?.group, 'lizards');
@@ -67,6 +75,33 @@ test('the sprite sheet covers all rotating words and preserves the original anim
   assert.ok(site.bio.includes('giandujotti') && site.bioLoves.includes('giandujotti'));
 });
 
+test('all refreshed animal tiles have native pixel ink and cover it with their convex collision hull', async () => {
+  const ids = new Set([...animals.map(s => s.id), 'dove-with-an-olive-branch', 'ladybug',
+    'horse', 'greenfinch', 'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth',
+    'red-admiral', 'english-shepherd']);
+  const atlas = sharp('src/assets/page-visuals/Objects of Love.png');
+  const { cells } = atlasLayout(sprites);
+  for (const [index, sprite] of sprites.entries()) {
+    if (!ids.has(sprite.id)) continue;
+    const { x, y, size } = cells[index];
+    assert.equal(size, 60, sprite.id);
+    const pixels = await atlas.clone().extract({ left: x, top: y, width: size, height: size })
+      .ensureAlpha().raw().toBuffer();
+    let ink = 0;
+    for (let row = 0; row < size; row++) for (let col = 0; col < size; col++) {
+      const alpha = pixels[(row * size + col) * 4 + 3];
+      assert.ok(alpha === 0 || alpha === 255, sprite.id);
+      if (!alpha) continue;
+      ink++;
+      for (const [i, [ax, ay]] of sprite.shape.entries()) {
+        const [bx, by] = sprite.shape[(i + 1) % sprite.shape.length];
+        assert.ok((bx - ax) * (row + 0.5 - ay) - (by - ay) * (col + 0.5 - ax) >= 0, sprite.id);
+      }
+    }
+    assert.ok(ink > 500, sprite.id);
+  }
+});
+
 test('the inline white coat matches every pixel of the opening rabbit', async () => {
   const { x, y, size } = atlasLayout(sprites).cells[sprites.findIndex(s => s.id === 'rabbit')];
   const atlas = sharp('src/assets/page-visuals/Objects of Love.png');
@@ -75,6 +110,22 @@ test('the inline white coat matches every pixel of the opening rabbit', async ()
   const left = coats.findIndex(coat => coat.name === 'white') * size;
   const rabbit = await sharp(strip).extract({ left, top: 0, width: size, height: size }).ensureAlpha().raw().toBuffer();
   assert.deepEqual(rabbit, original);
+  // The native-resolution coloured rabbits must still recolour fur only.
+  for (const [column, coat] of coats.entries()) {
+    if (coat.name === 'white') continue;
+    const coloured = await sharp(strip).extract({ left: column * size, top: 0, width: size, height: size })
+      .ensureAlpha().raw().toBuffer();
+    let changes = 0;
+    for (let i = 0; i < original.length; i += 4) {
+      assert.equal(coloured[i + 3], original[i + 3], coat.name);
+      const [r, g, , a] = original.subarray(i, i + 4);
+      if (!a || r < 110 || r - g > 70) {
+        assert.deepEqual(coloured.subarray(i, i + 4), original.subarray(i, i + 4), coat.name);
+      }
+      if (!coloured.subarray(i, i + 3).equals(original.subarray(i, i + 3))) changes++;
+    }
+    assert.ok(changes > 500, coat.name);
+  }
 });
 
 test('rabbits and John Updike swap on the lowest tenth of word rolls in either direction', () => {
@@ -204,10 +255,13 @@ test('author transformations return to the same word without consuming another s
     ['harry-du-bois', 'disco-ball'],
     ['adam-curtis', 'the-century-of-the-self'],
     ['bret-easton-ellis', 'patrick-bateman'],
-    ['erich-maria-remarque', 'stahlhelm']
+    ['erich-maria-remarque', 'stahlhelm'],
+    ['vladimir-nabokov', 'red-admiral'],
+    ['james-salter', 'english-shepherd']
   ]) {
     assert.ok(portraits.some(s => s.id === author));
-    assert.equal(sprites.find(s => s.id === alternate).group, null);
+    assert.equal(sprites.find(s => s.id === alternate).group,
+      alternate === 'red-admiral' ? 'insects' : alternate === 'english-shepherd' ? 'dogs' : null);
     for (const [id, next] of [[author, alternate], [alternate, author]]) {
       assert.equal(wordIdentity(id), author);
       assert.ok(canSplit({ id }, []));
@@ -432,7 +486,10 @@ test('every shape rebounds from overlapping copy and cannot enter a narrow gap',
       world.step();
       assert.ok(b.x >= 90, animal.id);
     }
-    assert.ok(b.vx > 0, animal.id);
+    // A wider or asymmetrical hull can glance off the paragraph corner
+    // instead of reversing horizontally. It must still lose the incoming
+    // horizontal speed and deflect clear of the gap.
+    assert.ok(b.vx > 0 || (b.vx > -SPEED_MAX / 4 && Math.abs(b.vy) > Math.abs(b.vx)), animal.id);
   }
 });
 

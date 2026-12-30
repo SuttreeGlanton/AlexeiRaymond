@@ -51,8 +51,28 @@ test('occupied tiles are skipped without losing the next turn or sharing it betw
   assert.equal(pick(roster(dogs[0])), dogs[1]);
   assert.equal(pick(roster(...dogs)), undefined);
   assert.equal(pick([], createWordRotation(sheet)), dogs[0]);
-  assert.equal(pick([]), dogs[2]);
+  for (const id of dogs.slice(2)) assert.equal(pick([]), id);
   assert.equal(pick([]), dogs[0]);
+});
+
+test('Hadji and the red admiral rotate in their animal groups and share their author slot', () => {
+  for (const [group, author, alternate] of [
+    ['dogs', 'james-salter', 'english-shepherd'],
+    ['insects', 'vladimir-nabokov', 'red-admiral']
+  ]) {
+    const choose = createWordRotation(sheet);
+    const ids = sheet.filter(item => item.group === group).map(item => item.id);
+    const authorWord = sheet.find(item => item.id === author).group;
+    const pick = (bodies, word = group) => choose(word, 'word', bodies, 8, undefined, () => 0)?.sprite.id;
+    assert.ok(ids.includes(alternate));
+    const otherAnimals = ids.filter(id => id !== alternate);
+    assert.equal(pick(roster(...otherAnimals)), alternate);
+    assert.equal(pick(roster(...ids)), undefined);
+    assert.equal(pick(roster(...otherAnimals, author)), undefined);
+    assert.equal(pick(roster(alternate), authorWord), undefined);
+    assert.equal(pick([], authorWord), author);
+    assert.notEqual(pick(roster(alternate)), alternate);
+  }
 });
 
 test('a transformed tile still reserves its original word', () => {

@@ -5,7 +5,7 @@ const turn = 2 * Math.PI;
 // Pitch above the leftward horizontal in the unmirrored artwork, in degrees.
 const pitch = new Map([
   ['honey-bee', 28], ['bumblebee', 0], [dove, 18], ['greenfinch', 30],
-  ['rosy-maple-moth', 90], ['japanese-silkmoth', 25], ['deaths-head-hawkmoth', 90]
+  ['rosy-maple-moth', 90], ['japanese-silkmoth', 25], ['deaths-head-hawkmoth', 90], ['red-admiral', 90]
 ]);
 
 export function tileScale(id, compact) {
