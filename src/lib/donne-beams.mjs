@@ -20,7 +20,7 @@ function covers(body, x, y) {
 
 // Both legs begin at the same point in their own canvas, the first lit
 // pixel (16, 13). Only the second canvas turns about that point.
-function trace(world, source, skip, ox, oy, rotation) {
+function trace(world, source, skip, ox, oy, rotation, onHit) {
   const candidates = world.bodies.filter(b => b !== skip && !b.absent);
   const sign = source.mirrored ? -1 : 1;
   const c = 2 * source.scale * Math.cos(rotation), s = 2 * source.scale * Math.sin(rotation);
@@ -48,6 +48,7 @@ function trace(world, source, skip, ox, oy, rotation) {
         b.vy += impulse * dy;
         b.spin += 0.7 * ((px - b.x) * dy - (py - b.y) * dx) / b.radius;
       }
+      onHit?.(b, { x: dx, y: dy });
       return true;
     }
   }
@@ -69,15 +70,16 @@ function trace(world, source, skip, ox, oy, rotation) {
   return { beam: { columns, width, height: 30 + Math.ceil(width * slope) }, hit };
 }
 
-export function fireBeams(world, source) {
+/** @param {(target: ReturnType<typeof import("./critter-physics.mjs").makeBody>, direction: { x: number, y: number }) => void} [onHit] */
+export function fireBeams(world, source, onHit) {
   const [x, y] = beamOrigin;
   const u = (source.mirrored ? 60 - x : x) - source.cx, v = y - source.cy;
   const c = source.scale * Math.cos(source.angle), s = source.scale * Math.sin(source.angle);
-  const { beam, hit } = trace(world, source, source, source.x + c * u - s * v, source.y + s * u + c * v, source.angle);
+  const { beam, hit } = trace(world, source, source, source.x + c * u - s * v, source.y + s * u + c * v, source.angle, onHit);
   if (!hit || hit === true) return { ...beam, reflection: undefined };
 
   // A single bounce can strike the caster. Never push or re-hit the sun.
   const rotation = source.angle + (source.mirrored ? -hit.turn : hit.turn);
-  const reflected = trace(world, source, hit.shield, hit.px, hit.py, rotation);
+  const reflected = trace(world, source, hit.shield, hit.px, hit.py, rotation, onHit);
   return { ...beam, reflection: { x: hit.x, y: hit.y, turn: hit.turn, beam: reflected.beam } };
 }

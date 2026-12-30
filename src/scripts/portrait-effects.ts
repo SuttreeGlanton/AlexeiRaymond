@@ -58,7 +58,7 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
   let wave: ReturnType<typeof startWave> | undefined;
   let spirit: ReturnType<typeof attachIronSpirit> | undefined;
   let shot: HTMLElement | undefined;
-  let sunrise: Slot | undefined;
+  let sunlight: Slot | undefined;
   let watch: ReturnType<typeof attachWatch> | undefined;
   let helmet: ReturnType<typeof attachHelmet> | undefined;
   let watchActive = !document.hidden;
@@ -70,7 +70,6 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
 
   function release(mode: 'blast' | 'melt', away: Vector) {
     if (spirit?.body.id !== 'iron-cage') return false;
-    sunrise = undefined;
     if (spirit.opening()) return true;
     const { slot } = spirit;
     // Gravity affects the liquid, never the heat front. A small lift
@@ -81,8 +80,10 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
   }
 
   function shine(finish = false) {
-    if (!sunrise || !spirit || (!finish && sunrise.node.classList.contains('morphing'))) return;
-    const sun = sunrise.body;
+    if (!sunlight || spirit?.body.id !== 'iron-cage' || spirit.opening()) return;
+    // Wait for either portrait's ordinary morph to finish before melting.
+    if (!finish && [sunlight.node, spirit.slot.node].some(node => node.classList.contains('morphing'))) return;
+    const sun = sunlight.body;
     release('melt', { x: spirit.body.x - sun.x, y: spirit.body.y - sun.y });
   }
 
@@ -97,16 +98,15 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
       watch = attachWatch(slot, reduced);
       watch.sync(watchActive);
     }
-    // Only a new sunrise reaches a cage that is already present. Use the
-    // sun's actual position when its ordinary portrait morph finishes.
-    if (slot.body.id === 'sun' && spirit?.body.id === 'iron-cage' && !spirit.opening()) {
-      sunrise = slot;
-      shine();
+    // Keep tracking the sun even when no cage is present, so either arrival
+    // order (and later cages) can start the same directional melt.
+    if (slot.body.id === 'sun') sunlight = slot;
+    if (slot.body.id === 'iron-cage') {
+      spirit?.remove();
+      spirit = attachIronSpirit(slot, time);
+      spirit.draw();
     }
-    if (slot.body.id !== 'iron-cage') return;
-    spirit?.remove();
-    spirit = attachIronSpirit(slot, time);
-    spirit.draw();
+    shine();
   }
 
   function forget(body: Body) {
@@ -118,7 +118,7 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
       watch.remove();
       watch = undefined;
     }
-    if (sunrise?.body === body || spirit?.body === body) sunrise = undefined;
+    if (sunlight?.body === body) sunlight = undefined;
     if (spirit?.body === body) {
       spirit.remove();
       spirit = undefined;
@@ -158,7 +158,9 @@ export function createPortraitEffects(layer: HTMLElement, reduced: MediaQueryLis
 
   function fire({ node, body }: Slot) {
     shot?.remove();
-    const beam = fireBeams(world, body);
+    const beam = fireBeams(world, body, (target, direction) => {
+      if (target === spirit?.body) release('melt', direction);
+    });
     const rays = shot = document.createElement('span');
     rays.className = 'donne-rays';
     rays.setAttribute('aria-hidden', 'true');

@@ -77,7 +77,7 @@ try {
   assert.ok(spriteRequests.some(path => path.includes('/Objects of Love.')), 'missing sprite sheet on first word');
   const passage = page.locator('.commonplace-current');
   const previous = await passage.textContent();
-  await page.locator('.commonplace-turn').click();
+  await page.locator('.commonplace-turn').dispatchEvent('click');
   await page.waitForFunction(text => document.querySelector('.commonplace-current').textContent !== text, previous);
 
   // A folded passage and the corner must hold their current animation phases,
@@ -85,9 +85,11 @@ try {
   const fold = page.locator('.commonplace-expand');
   const passageCount = await page.locator('#commonplace template').count();
   for (let i = 0; i < passageCount && !(await fold.isVisible()); i++) {
-    await page.locator('.commonplace-turn').click();
+    await page.locator('.commonplace-turn').dispatchEvent('click');
   }
   await fold.waitFor({ state: 'visible' });
+  // The portrait simulation suspends when scrolled away from the photo.
+  await page.locator('.about-visual').scrollIntoViewIfNeeded();
   await page.evaluate(() => {
     const name = document.querySelector('[data-inspiration-name]');
     name.textContent = 'William Faulkner';
@@ -109,6 +111,7 @@ try {
   const phases = () => page.evaluate(() =>
     [...document.querySelectorAll('.commonplace-curl, .commonplace-expand .heart-beats path')]
       .flatMap(node => node.getAnimations().map(a => a.currentTime)));
+  assert.equal(await fold.locator('svg').evaluate(node => getComputedStyle(node).filter), 'grayscale(1)');
   const held = await phases();
   const text = await passage.textContent();
   await page.locator('.commonplace-turn').dispatchEvent('click');
@@ -121,6 +124,7 @@ try {
   await watch.dispatchEvent('dblclick');
   await page.locator('body.about-time-frozen').waitFor({ state: 'detached' });
   await page.waitForFunction(() => document.querySelector('.commonplace-curl').getAnimations()[0].playState === 'running');
+  assert.equal(await fold.locator('svg').evaluate(node => getComputedStyle(node).filter), 'none');
   await page.waitForTimeout(200);
   assert.notDeepEqual(await phases(), held, 'Commonplace animations did not resume');
   assert.equal(await watch.getAttribute('title'), null);
@@ -147,6 +151,38 @@ try {
     await page.locator('.portrait-critters .bio-sprite').nth(1).waitFor({ state: 'attached' });
     assert.equal(await alpha.count(), 1, 'dogs cannot duplicate the opening Alpha');
   }
+
+  // The same existing melt must run whether the cage or the sun arrives first,
+  // and in reduced motion the spirit must be freed without animation.
+  async function summonAuthor(name) {
+    await page.evaluate(name => {
+      const word = document.querySelector('[data-inspiration-name]');
+      word.textContent = name;
+      word.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }, name);
+    const author = page.locator(`.bio-sprite[aria-label="Toss ${name}"]`);
+    await author.waitFor({ state: 'attached' });
+    await author.dispatchEvent('dblclick');
+  }
+  for (const motion of ['no-preference', 'reduce']) {
+    await page.emulateMedia({ reducedMotion: motion });
+    for (const order of [['J. R. R. Tolkien', 'Max Weber'], ['Max Weber', 'J. R. R. Tolkien']]) {
+      await open('/about/');
+      await page.locator('.about-visual').scrollIntoViewIfNeeded();
+      await summonAuthor(order[0]);
+      await page.locator('.bio-sprite[aria-label="Toss ' +
+        (order[0] === 'Max Weber' ? 'Iron cage' : 'Sun') + '"]:not(.morphing)').waitFor({ state: 'attached' });
+      assert.equal(await page.locator('.bio-sprite[aria-label="Toss Freed spirit"]').count(), 0);
+      await summonAuthor(order[1]);
+      if (motion === 'no-preference') {
+        await page.locator('canvas.shed-iron[width="138"]').first().waitFor({ state: 'attached' });
+      }
+      await page.locator('.bio-sprite[aria-label="Toss Freed spirit"]').waitFor({ state: 'attached' });
+      assert.equal(await page.locator('.bio-sprite[aria-label="Toss Iron cage"]').count(), 0);
+      assert.equal(await page.locator('.bio-sprite[aria-label="Toss Sun"]').count(), 1);
+    }
+  }
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
 
   await open('/selected/');
   const clips = page.locator('[data-reading-kind="excerpt"][data-reading-ready]');

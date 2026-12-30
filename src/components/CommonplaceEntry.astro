@@ -152,6 +152,7 @@ const paragraphs = displayText.split('\n\n').map(paragraph => {
   }
   .commonplace-expand[aria-expanded="true"] svg { transform: rotate(180deg); }
   .heart-beats { display: none; }
+  :global(.about-time-frozen) .commonplace-expand svg { filter: grayscale(1); }
   @media (prefers-reduced-motion: no-preference) {
     .commonplace-expand svg { transition: transform 180ms ease; }
     .commonplace-expand[aria-expanded="false"] .heart-solid { display: none; }

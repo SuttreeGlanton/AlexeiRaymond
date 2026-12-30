@@ -31,7 +31,12 @@ test('both strands stop at the first hull and give just one light nudge in the f
       const near = add(330 + sign * 120, 275);
       const behind = add(330 - sign * 100, 275);
       const start = near.x;
-      const { width } = fireBeams(world, source);
+      const hits = [];
+      const { width } = fireBeams(world, source, (body, direction) => hits.push({ body, direction }));
+      assert.equal(hits.length, 1);
+      assert.equal(hits[0].body, near);
+      assert.equal(hits[0].direction.x, sign);
+      assert.ok(Math.abs(hits[0].direction.y) < 1e-8);
       assert.ok(width * scale * 2 < 155);
       assert.equal(near.vx, sign * 116 * scale);
       assert.ok(Math.abs(near.vy) < 1e-8);
@@ -104,7 +109,12 @@ test('the field turns a glancing shot onto the first sprite along the reflected 
       const behind = at(217, 2);
       const far = at(67, 198);
       const near = at(77, 102);
-      const { columns, reflection } = fireBeams(world, source);
+      const hits = [];
+      const { columns, reflection } = fireBeams(world, source, (body, direction) => hits.push({ body, direction }));
+      assert.equal(hits.length, 1);
+      assert.equal(hits[0].body, near);
+      assert.ok(Math.abs(hits[0].direction.x - near.vx / (116 * scale)) < 1e-8);
+      assert.ok(Math.abs(hits[0].direction.y - near.vy / (116 * scale)) < 1e-8);
       assert.ok(reflection);
       assert.equal(reflection.x, columns.at(-1).x);
       assert.ok([columns.at(-1).a, columns.at(-1).b].includes(reflection.y));
@@ -149,4 +159,37 @@ test('a nearer body can block the shield, and a miss outside the field never bou
   fitBody(world, sun);
   assert.equal(fireBeams(world, source).reflection, undefined);
   assert.ok(!sun.vx && !sun.vy && !sun.spin);
+});
+
+
+test('a real cage reports one directional hit even without motion, but a blocker or miss never hits it', () => {
+  const cage = sprites.find(s => s.id === 'iron-cage');
+  for (const mirror of [false, true]) {
+    const { world, source, add } = setup(1, mirror);
+    const sign = mirror ? -1 : 1;
+    const target = makeBody(cage, world.bodies.length, !mirror);
+    Object.assign(target, { x: 330 + sign * 160, y: 275 });
+    fitBody(world, target);
+    world.bodies.push(target);
+    world.drift = false;
+    const hits = [];
+    const report = (body, direction) => hits.push({ body, direction });
+    fireBeams(world, source, report);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0].body, target);
+    assert.equal(hits[0].direction.x, sign);
+    assert.ok(Math.abs(hits[0].direction.y) < 1e-8);
+    assert.ok(!target.vx && !target.vy);
+    const blocker = add(330 + sign * 80, 275);
+    hits.length = 0;
+    fireBeams(world, source, report);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0].body, blocker);
+    blocker.absent = true;
+    target.y += 110;
+    fitBody(world, target);
+    hits.length = 0;
+    fireBeams(world, source, report);
+    assert.deepEqual(hits, []);
+  }
 });
