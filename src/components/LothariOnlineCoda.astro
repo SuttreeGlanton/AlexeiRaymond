@@ -6,68 +6,101 @@ interface Props {
 const { variant = 'mobile' } = Astro.props;
 ---
 
-<div class={`lo-coda lo-coda--${variant}`} role="img" aria-label="AdamOne types: Hullo, I come in peace and curiosity, followed by an alien emoji.">
+<span class={`lo-coda lo-coda--${variant}`} role="img" aria-label="AdamOne types: Hullo, I come in peace and curiosity, followed by an alien emoji.">
   <span class="lo-coda-handle" aria-hidden="true">AdamOne:</span>
   <span class="lo-coda-entry" aria-hidden="true">
     <span class="lo-coda-measure">Hullo, I come in peace and curiosity 👽</span>
     <span class="lo-coda-live"><span data-lo-typing>Hullo, I come in peace and curiosity 👽</span></span>
   </span>
-</div>
+</span>
 
 <script>
-  /* Type, catch a typo, correct it, and try again. */
-  const lotharioTypingNodes = document.querySelectorAll<HTMLElement>('[data-lo-typing]');
+  // Use one clock for the visible copy, including the original tablet placement.
+  const mobileCoda = document.querySelector<HTMLElement>('.lo-coda--mobile');
+  const home = mobileCoda?.parentElement;
+  const slot = document.querySelector<HTMLElement>('[data-header-coda="typing"]');
+  const header = slot?.closest('[data-site-header]');
+  const desktop = document.querySelector<HTMLElement>('.lo-coda--desktop [data-lo-typing]');
+  const mobile = mobileCoda?.querySelector<HTMLElement>('[data-lo-typing]');
 
-  for (const lotharioTyping of lotharioTypingNodes) {
-    // Guard: never start a second typing loop on the same element,
-    // no matter how many times this script ends up executing.
-    if (lotharioTyping.dataset.loStarted === 'true') continue;
-    lotharioTyping.dataset.loStarted = 'true';
+  if (mobileCoda && home && desktop && mobile && !mobileCoda.dataset.loStarted) {
+    mobileCoda.dataset.loStarted = 'true';
+    const phone = window.matchMedia('screen and (max-width: 640px)');
+    const wide = window.matchMedia('(min-width: 861px)');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const finalMessage = mobile.textContent ?? '';
+    let active: HTMLElement | undefined;
+    let timer = 0;
 
-    const finalMessage = 'Hullo, I come in peace and curiosity \ud83d\udc7d';
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (reducedMotion) {
-      lotharioTyping.textContent = finalMessage;
-    } else {
-      const wait = (milliseconds: number) =>
-        new Promise<void>((resolve) => window.setTimeout(resolve, milliseconds));
-
-      const typeText = async (text: string, pace = 68) => {
+    // Each step yields the delay until the next keystroke or correction.
+    function* opener(entry: HTMLElement) {
+      function* type(text: string, pace = 68) {
         for (const character of text) {
-          lotharioTyping.textContent += character;
-          await wait(pace + Math.random() * 38);
+          entry.textContent += character;
+          yield pace + Math.random() * 38;
         }
-      };
+      }
 
-      const eraseText = async (count: number) => {
+      function* erase(count: number) {
         for (let index = 0; index < count; index += 1) {
-          lotharioTyping.textContent = (lotharioTyping.textContent ?? '').slice(0, -1);
-          await wait(105);
+          entry.textContent = (entry.textContent ?? '').slice(0, -1);
+          yield 105;
         }
-      };
+      }
 
-      const playOpener = async () => {
-        while (lotharioTyping.isConnected) {
-          lotharioTyping.textContent = '';
-          await wait(750);
-          await typeText('Hullo, I cmoe');
-          await wait(430);
-          await eraseText(3);
-          await typeText('ome');
-          await wait(240);
-          await typeText(' in peace and curiosoty');
-          await wait(520);
-          await eraseText(3);
-          await typeText('ity');
-          await wait(320);
-          await typeText(' \ud83d\udc7d', 105);
-          await wait(2700);
-        }
-      };
-
-      void playOpener();
+      while (entry.isConnected) {
+        entry.textContent = '';
+        yield 750;
+        yield* type('Hullo, I cmoe');
+        yield 430;
+        yield* erase(3);
+        yield* type('ome');
+        yield 240;
+        yield* type(' in peace and curiosoty');
+        yield 520;
+        yield* erase(3);
+        yield* type('ity');
+        yield 320;
+        yield* type(' 👽', 105);
+        yield 2700;
+      }
     }
+
+    const sync = () => {
+      const inHeader = phone.matches && slot && header && 'IntersectionObserver' in window;
+      const parent = inHeader ? slot : home;
+      if (mobileCoda.parentElement !== parent) parent.append(mobileCoda);
+
+      const hidden = document.hidden || (inHeader && !header.classList.contains('header-coda-on'));
+      const entry = wide.matches ? desktop : mobile;
+      const settled = reduced.matches || (inHeader && mobile.dataset.loComplete === 'true');
+      const next = settled || hidden ? undefined : entry;
+      if (settled && entry.textContent !== finalMessage) entry.textContent = finalMessage;
+      if (next === active) return;
+
+      window.clearTimeout(timer);
+      active = next;
+      if (!active) return;
+
+      const steps = opener(active);
+      const advance = () => {
+        const step = steps.next();
+        // Stop on the phone's final keystroke, even if the reader immediately
+        // scrolls back to the title or changes tabs. Desktop keeps looping.
+        if (entry === mobile && phone.matches && entry.textContent === finalMessage) {
+          mobile.dataset.loComplete = 'true';
+          active = undefined;
+          return;
+        }
+        if (!step.done) timer = window.setTimeout(advance, step.value);
+      };
+      advance();
+    };
+
+    if (header) new MutationObserver(sync).observe(header, { attributes: true, attributeFilter: ['class'] });
+    for (const query of [phone, wide, reduced]) query.addEventListener('change', sync);
+    document.addEventListener('visibilitychange', sync);
+    sync();
   }
 </script>
 
@@ -79,11 +112,9 @@ const { variant = 'mobile' } = Astro.props;
     width: min(100%, 43rem);
     min-height: 3.15rem;
     margin: clamp(2.75rem, 6vw, 4rem) 0 0;
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--border-strong);
-    border-radius: 8px;
+    border-radius: 16px;
     padding: 0.8rem 1rem;
-    background: rgba(255, 255, 255, 0.025);
+    background: #262626;
     color: var(--text-soft);
     font-family: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, 'Liberation Mono', monospace;
     font-size: clamp(0.78rem, 1.8vw, 0.94rem);
@@ -136,6 +167,54 @@ const { variant = 'mobile' } = Astro.props;
   @media (max-width: 640px) {
     .lo-coda {
       font-size: 0.7rem;
+    }
+  }
+
+  @media screen and (max-width: 640px) {
+    /* Let the real Menu / Close button set the available width. The hidden
+       brand still sizes the row, even as AdamOne types a second line. */
+    [data-header-coda-type="typing"] .header-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    [data-header-coda-type="typing"] .brand,
+    [data-header-coda-type="typing"] .header-coda-slot {
+      grid-area: 1 / 1 / 2 / 2;
+    }
+
+    [data-header-coda-type="typing"] .header-coda-slot {
+      right: 0;
+    }
+
+    [data-header-coda="typing"] {
+      width: min(100%, 22rem);
+      min-width: 0;
+    }
+
+    [data-header-coda="typing"] .lo-coda {
+      container-type: inline-size;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2px;
+      min-height: 0;
+      margin: 0;
+      padding: 6px 11px;
+      font-size: clamp(0.72rem, 3.4vw, 0.84rem);
+      line-height: 1.24;
+    }
+
+    [data-header-coda="typing"] [data-lo-complete] {
+      border-right-color: transparent;
+      animation: none;
+    }
+
+    /* Reserve the break after “and” before the next word starts. Otherwise
+       the live word jumps between lines and the alien can end up alone. */
+    @container (width < 40ch) {
+      [data-header-coda="typing"] .lo-coda-entry {
+        max-width: 26.5ch;
+      }
     }
   }
 

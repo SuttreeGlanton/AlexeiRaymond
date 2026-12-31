@@ -1,8 +1,10 @@
 // @ts-check
 
 export const HEADER_CODA_VARIANTS = /** @type {const} */ ([
+  'typing',
   'moon', 'counter', 'pills', 'eyes', 'clock',
   'rabbit', 'paws', 'ring', 'leaf', 'cacodemon', 'lizard', 'car',
+  'slack',
 ]);
 
 /** @typedef {(typeof HEADER_CODA_VARIANTS)[number]} HeaderCodaVariant */
@@ -66,7 +68,7 @@ export const STORY_PRESENTATIONS = {
   'clothesline-divorce': { afterText: [{ component: 'ClotheslineDivorceCoda' }] },
   deathwish: { beforeText: [{ component: 'DeathwishPresentation' }] },
   lotharionline: {
-    coverClass: 'lothario-cover-slot',
+    headerCoda: 'typing', coverClass: 'lothario-cover-slot',
     besideCover: [{ component: 'LothariOnlineCoda', props: { variant: 'desktop' } }],
     afterText: [{ component: 'LothariOnlineCoda', props: { variant: 'mobile' } }],
   },
@@ -98,6 +100,7 @@ export const STORY_PRESENTATIONS = {
     afterText: [{ component: 'TheTrailCoda', props: { variant: 'mobile' } }],
   },
   'red-they-are-cherry-red': {
+    headerCoda: 'slack',
     pageClass: 'archived-piece-page--red-cherry', coverClass: 'red-cherry-cover-slot', titleStyle: 'red-cherry',
     besideCover: [{ component: 'RedCherrySlack' }],
   },

@@ -71,12 +71,31 @@ const messages = [
       slackPanel.querySelectorAll<HTMLElement>('[data-rcr-slack-message]')
     );
     const desktopQuery = window.matchMedia('(min-width: 861px)');
-    const reducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
+    const phoneQuery = window.matchMedia('screen and (max-width: 640px)');
+    const slot = document.querySelector<HTMLElement>('[data-header-coda="slack"]');
+    const home = slackPanel.parentElement;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const initialScrollY = window.scrollY;
     let revealedCount = 0;
     let ticking = false;
+    let current: HTMLElement | undefined;
+
+    // Reuse the log and its avatar. Only the desktop log is a focus target.
+    const placePanel = () => {
+      if (!slot || !home) return;
+      current = undefined;
+      if (phoneQuery.matches) {
+        slackPanel.removeAttribute('tabindex');
+        slot.append(slackPanel);
+      } else if (slackPanel.parentElement !== home) {
+        home.append(slackPanel);
+        slackPanel.tabIndex = 0;
+        messages.forEach((message, index) => {
+          message.hidden = index >= revealedCount;
+          message.classList.toggle('is-visible', !message.hidden);
+        });
+      }
+    };
 
     const revealThrough = (targetCount: number) => {
       const cappedTarget = Math.min(targetCount, messages.length);
@@ -85,9 +104,10 @@ const messages = [
       while (revealedCount < cappedTarget) {
         const message = messages[revealedCount];
         const queueIndex = revealedCount - startingCount;
-        const delay = reducedMotion ? 0 : queueIndex * 240;
+        const delay = reducedMotion.matches ? 0 : queueIndex * 240;
 
         window.setTimeout(() => {
+          if (phoneQuery.matches) return;
           message.hidden = false;
 
           requestAnimationFrame(() => {
@@ -103,7 +123,7 @@ const messages = [
 
     const updateMessages = () => {
       ticking = false;
-      if (!desktopQuery.matches) return;
+      if (!desktopQuery.matches && !phoneQuery.matches) return;
 
       const rect = story.getBoundingClientRect();
       const storyTop = window.scrollY + rect.top;
@@ -118,7 +138,17 @@ const messages = [
       if (progress >= 0.5) targetCount = 2;
       if (progress >= 0.84) targetCount = 3;
 
-      revealThrough(targetCount);
+      if (phoneQuery.matches) {
+        // The shared title observer controls the first arrival. Keep each
+        // message readable until the next threshold, in either direction.
+        const next = messages[Math.max(1, targetCount) - 1];
+        if (next !== current) {
+          current = next;
+          for (const message of messages) message.hidden = message !== current;
+        }
+      } else {
+        revealThrough(targetCount);
+      }
     };
 
     const scheduleUpdate = () => {
@@ -127,13 +157,16 @@ const messages = [
       requestAnimationFrame(updateMessages);
     };
 
+    placePanel();
+    phoneQuery.addEventListener('change', () => {
+      placePanel();
+      updateMessages();
+    });
     updateMessages();
     window.addEventListener('scroll', scheduleUpdate, { passive: true });
     window.addEventListener('resize', scheduleUpdate);
 
-    if (typeof desktopQuery.addEventListener === 'function') {
-      desktopQuery.addEventListener('change', scheduleUpdate);
-    }
+    desktopQuery.addEventListener('change', scheduleUpdate);
   }
 </script>
 
@@ -222,7 +255,9 @@ const messages = [
     .rcr-slack__message:not(:first-child).is-visible {
       margin-top: 12px;
     }
+  }
 
+  @media (min-width: 861px), screen and (max-width: 640px) {
     .rcr-slack__avatar {
       display: block;
       width: 34px;
@@ -265,6 +300,81 @@ const messages = [
       line-height: 1.38;
       text-indent: 0;
     }
+  }
+
+  @media screen and (max-width: 640px) {
+    /* The notification shares the brand's grid cell. Menu always gets its
+       own column and the message never changes the height of the header. */
+    [data-header-coda-type="slack"] .header-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    [data-header-coda-type="slack"] .brand,
+    [data-header-coda-type="slack"] .header-coda-slot {
+      grid-area: 1 / 1 / 2 / 2;
+    }
+
+    [data-header-coda-type="slack"] .header-coda-slot {
+      right: 0;
+    }
+
+    [data-header-coda="slack"] {
+      width: min(100%, 21rem);
+      min-width: 0;
+    }
+
+    [data-header-coda="slack"] .rcr-slack {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .rcr-slack__message:not([hidden]) {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      align-items: center;
+      gap: 9px;
+      padding: 5px 9px;
+      background: #1a1d21;
+      border: 1px solid #30343a;
+      border-radius: 10px;
+    }
+
+    .rcr-slack__avatar {
+      width: 32px;
+      height: 32px;
+    }
+
+    .rcr-slack__identity strong,
+    .rcr-slack__message p {
+      font-size: clamp(0.76rem, 3.45vw, 0.9rem);
+    }
+
+    .rcr-slack__identity time {
+      font-size: 0.69rem;
+    }
+
+    .rcr-slack__message p {
+      margin-top: 1px;
+      line-height: 1.15;
+      text-wrap: balance;
+    }
+  }
+
+  @media screen and (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+    [data-header-coda-type="slack"]:not(.header-coda-on) .header-coda {
+      transform: translateY(-10px);
+    }
+
+    .rcr-slack__message:not([hidden]) {
+      animation: rcr-notification 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  @keyframes rcr-notification {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 
   @media (prefers-reduced-motion: reduce) {
