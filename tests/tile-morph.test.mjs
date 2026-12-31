@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import animals from '../src/data/critters.json' with { type: 'json' };
 import additions from '../src/data/bio-sprites.json' with { type: 'json' };
-import { atlasLayout, describeTile, flickerMs, flickerStep, morphFrame, resizeTile, steps } from '../src/lib/tile-morph.mjs';
+import { atlasLayout, describeTile, flickerMs, flickerStep, morphFrame, steps } from '../src/lib/tile-morph.mjs';
 
 const sheet = [...animals, ...additions];
 const { cells } = atlasLayout(sheet);
@@ -20,6 +20,7 @@ async function read(id) {
 
 test('morphs reshape the silhouette with only ink from the two tiles and land on exact endpoints', async () => {
   for (const [from, to] of [
+    ['lev-tolstoy', 'napoleon'], ['fyodor-dostoevsky', 'rodion-raskolnikov'], ['bret-easton-ellis', 'patrick-bateman'],
     ['william-carlos-williams', 'plum'], ['john-updike', 'rabbit'], ['j-r-r-tolkien', 'sun'],
     ['fyodor-dostoevsky', 'ivan-karamazov'], ['russia-flag', 'ussr-flag'], ['us-flag', 'dove-with-an-olive-branch'],
     ['greenfinch', 'cormac-mccarthy'], ['max-weber', 'iron-cage'], ['iron-cage', 'max-weber'],
@@ -29,9 +30,7 @@ test('morphs reshape the silhouette with only ink from the two tiles and land on
     ['vladimir-nabokov', 'red-admiral'], ['red-admiral', 'vladimir-nabokov'],
     ['james-salter', 'english-shepherd'], ['english-shepherd', 'james-salter']
   ]) {
-    const source = await read(from), target = await read(to);
-    const size = Math.max(source.size, target.size);
-    const a = resizeTile(source, size), b = resizeTile(target, size);
+    const a = await read(from), b = await read(to);
     const ink = new Set([0, ...a.pixels, ...b.pixels]);
     assert.equal(a.size, b.size);
     const out = new Uint32Array(a.pixels.length);
@@ -50,14 +49,15 @@ test('morphs reshape the silhouette with only ink from the two tiles and land on
   }
 });
 
-test('a reversal resumes at the painted intermediate frame at either resolution', async () => {
-  for (const [author, other, size] of [
-    ['william-carlos-williams', 'plum', 60], ['russia-flag', 'ussr-flag', 30], ['vladimir-mayakovsky', 'a-cloud-in-trousers', 60],
-    ['harry-du-bois', 'disco-ball', 60], ['adam-curtis', 'the-century-of-the-self', 60]
+test('a reversal resumes at the painted intermediate frame at native resolution', async () => {
+  for (const [author, other] of [
+    ['william-carlos-williams', 'plum'], ['russia-flag', 'ussr-flag'], ['vladimir-mayakovsky', 'a-cloud-in-trousers'],
+    ['harry-du-bois', 'disco-ball'], ['adam-curtis', 'the-century-of-the-self']
   ]) {
-    const source = await read(author), target = await read(other);
-    const writer = resizeTile(source, size), alternate = resizeTile(target, size);
-    assert.equal(Math.max(source.size, target.size), size);
+    const writer = await read(author), alternate = await read(other);
+    const size = 60;
+    assert.equal(writer.size, size);
+    assert.equal(alternate.size, size);
     const visible = new Uint32Array(size * size), reverse = new Uint32Array(size * size);
     morphFrame(visible, writer, alternate, 5);
     const paused = describeTile(visible);
@@ -68,15 +68,16 @@ test('a reversal resumes at the painted intermediate frame at either resolution'
   }
 });
 
-test('mixed-resolution endpoints retain exact visible 2× pixel blocks', async () => {
-  const coarse = await read('plum');
-  assert.equal(coarse.size, 30);
-  assert.equal((await read('rabbit')).size, 60);
-  const expanded = resizeTile(coarse, 60);
-  for (let y = 0; y < 60; y++) {
-    for (let x = 0; x < 60; x++) {
-      assert.equal(expanded.pixels[y * 60 + x], coarse.pixels[Math.floor(y / 2) * 30 + Math.floor(x / 2)]);
-    }
+test('every tile has detail within its 2×2 pixel blocks', async () => {
+  for (const { id } of sheet) {
+    const { pixels, size } = await read(id);
+    assert.equal(size, 60, id);
+    const native = pixels.some((pixel, i) => {
+      const row = Math.floor(i / size);
+      if (row % 2 || i % 2) return false;
+      return pixel !== pixels[i + 1] || pixel !== pixels[i + size] || pixel !== pixels[i + size + 1];
+    });
+    assert.ok(native, id);
   }
 });
 

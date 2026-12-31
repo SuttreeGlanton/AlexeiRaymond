@@ -1,26 +1,19 @@
 // Work at atlas resolution. Each scanline follows the outlines of both
 // drawings, so a narrow portrait can grow into a round fruit or a flag.
-export const side = 30;
+export const side = 60;
 export const steps = 12;
 export const swapMs = 360;
 export const splitMs = 270;
 export const flickerMs = 1500;
 
-// The original five-column grid stays intact. Full-resolution pairs occupy
-// their own rows below it. Both the CSS and canvas read these source boxes.
+// Both CSS and canvas use the manifest order. Keep the column count fixed
+// so appending a sprite does not move any existing cell.
 export function atlasLayout(sprites) {
-  const width = 5 * side;
-  const top = Math.ceil(sprites.filter(sprite => !sprite.detailed).length / 5) * side;
-  let normal = 0, detailed = 0;
-  const cells = sprites.map(sprite => {
-    const size = sprite.detailed ? 2 * side : side;
-    const index = sprite.detailed ? detailed++ : normal++;
-    const columns = Math.floor(width / size);
-    const x = (index % columns) * size;
-    const y = Math.floor(index / columns) * size + (sprite.detailed ? top : 0);
-    return { x, y, size };
-  });
-  return { cells, width, height: top + Math.ceil(detailed / 2) * 2 * side };
+  const columns = 12;
+  const cells = sprites.map((_, i) => ({
+    x: (i % columns) * side, y: Math.floor(i / columns) * side, size: side
+  }));
+  return { cells, width: columns * side, height: Math.ceil(sprites.length / columns) * side };
 }
 
 // Keep three distinct glimpses of the rabbit, with a slower final return.
@@ -49,20 +42,6 @@ export function describeTile(pixels) {
   return { pixels, rows, top, height: rows.length - top, size };
 }
 
-// Expand a coarse source without inventing intermediate colours. The canvas
-// works at the finer of the two endpoints, including an interrupted morph.
-export function resizeTile(tile, size) {
-  if (tile.size === size) return tile;
-  const pixels = new Uint32Array(size * size);
-  for (let y = 0; y < size; y++) {
-    const row = Math.floor(y * tile.size / size) * tile.size;
-    for (let x = 0; x < size; x++) {
-      pixels[y * size + x] = tile.pixels[row + Math.floor(x * tile.size / size)];
-    }
-  }
-  return describeTile(pixels);
-}
-
 // Stagger the change of colour in small clusters. Use only original ink,
 // including the transparent holes between ears, rays and outstretched wings.
 export function morphFrame(out, a, b, step) {
@@ -87,7 +66,7 @@ export function morphFrame(out, a, b, step) {
     const target = b.rows[b.top + Math.floor(v * b.height)];
     if (!source && !target) continue;
     const first = source || target, last = target || source;
-    const twist = Math.sin(v * 2 * Math.PI + 3 * (t - 0.5)) * 3.1 * pull * (size / side);
+    const twist = Math.sin(v * 2 * Math.PI + 3 * (t - 0.5)) * 6.2 * pull;
     const squeeze = 1 + Math.sin(v * Math.PI) * (0.09 * recoil - 0.42 * pull);
     const span = mix(first.width, last.width);
     const width = span * squeeze;

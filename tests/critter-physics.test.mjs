@@ -14,39 +14,16 @@ const { site } = JSON.parse(readFileSync(new URL('../site-data.json', import.met
 const sprites = [...animals, ...additions];
 const portraits = sprites.filter(s => site.inspirations.includes(s.group));
 
-test('the sprite sheet covers all rotating words and keeps coarse tiles distinct from full-resolution tiles', () => {
+test('the sprite sheet covers all rotating words in a single native 60px grid', () => {
   const png = readFileSync(new URL('../src/assets/page-visuals/Objects of Love.png', import.meta.url));
   const { cells, width, height } = atlasLayout(sprites);
   assert.equal(png.readUInt32BE(16), width);
   assert.equal(png.readUInt32BE(20), height);
-  let regular = 0;
-  for (const [index, sprite] of sprites.entries()) {
-    if (sprite.detailed) continue;
-    const i = regular++;
-    assert.deepEqual(cells[index], { x: i % 5 * 30, y: Math.floor(i / 5) * 30, size: 30 });
+  assert.equal(width, 12 * 60);
+  assert.equal(height, Math.ceil(sprites.length / 12) * 60);
+  for (const i of sprites.keys()) {
+    assert.deepEqual(cells[i], { x: i % 12 * 60, y: Math.floor(i / 12) * 60, size: 60 });
   }
-  let detailed = 0;
-  const top = Math.ceil(regular / 5) * 30;
-  for (const [index, sprite] of sprites.entries()) {
-    if (!sprite.detailed) continue;
-    const i = detailed++;
-    assert.deepEqual(cells[index], { x: i % 2 * 60, y: top + Math.floor(i / 2) * 60, size: 60 });
-  }
-  assert.ok(animals.every(s => s.detailed));
-  assert.deepEqual(sprites.filter(s => s.detailed).map(s => s.id), [
-    ...animals.map(s => s.id), 'dove-with-an-olive-branch',
-    'john-updike', 'fernando-pessoa', 'james-salter', 'philip-roth', 'john-donne',
-    'cormac-mccarthy', 'don-delillo', 'fyodor-dostoevsky', 'bret-easton-ellis',
-    'lev-tolstoy', 'erich-maria-remarque', 'salman-rushdie', 'brian-limond',
-    'william-carlos-williams', 'mary-gaitskill', 'mark-strand', 'rudolf-otto', 'max-weber',
-    'ladybug', 'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov', 'pavel-smerdyakov',
-    'rushdie-horns', 'rushdie-halo', 'j-r-r-tolkien', 'sun', 'horse', 'greenfinch', 'iron-cage',
-    'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth',
-    'vladimir-mayakovsky', 'a-cloud-in-trousers', 'harry-du-bois', 'disco-ball',
-    'adam-curtis', 'the-century-of-the-self',
-    'kazuo-ishiguro', 'vladimir-nabokov', 'william-faulkner', 'pocket-watch', 'stahlhelm',
-    'red-admiral', 'english-shepherd', 'saddleback-dog'
-  ]);
   const places = site.bioLocations.map(place => place.endsWith('.') ? place : place + '.');
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
@@ -77,14 +54,15 @@ test('the sprite sheet covers all rotating words and keeps coarse tiles distinct
   assert.ok(site.bio.includes('giandujotti') && site.bioLoves.includes('giandujotti'));
 });
 
-test('all refreshed animal tiles have native pixel ink and cover it with their convex collision hull', async () => {
+test('animals, food, flags and portrait alternates have crisp ink inside their collision hulls', async () => {
   const ids = new Set([...animals.map(s => s.id), 'dove-with-an-olive-branch', 'ladybug',
     'horse', 'greenfinch', 'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth',
-    'red-admiral', 'english-shepherd', 'saddleback-dog']);
+    'red-admiral', 'english-shepherd', 'saddleback-dog', 'napoleon', 'rodion-raskolnikov', 'patrick-bateman',
+    'cuberdons', 'giandujotti', 'blinchiki', 'pilmeni', 'churchkhelas', 'tteokbokki', 'sake', 'soju', 'plum']);
   const atlas = sharp('src/assets/page-visuals/Objects of Love.png');
   const { cells } = atlasLayout(sprites);
   for (const [index, sprite] of sprites.entries()) {
-    if (!ids.has(sprite.id)) continue;
+    if (!ids.has(sprite.id) && !sprite.id.endsWith('-flag')) continue;
     const { x, y, size } = cells[index];
     assert.equal(size, 60, sprite.id);
     const pixels = await atlas.clone().extract({ left: x, top: y, width: size, height: size })

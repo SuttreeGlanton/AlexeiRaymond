@@ -1,4 +1,4 @@
-import { describeTile, flickerMs, flickerStep, morphFrame, resizeTile, splitMs, steps, swapMs } from '../lib/tile-morph.mjs';
+import { describeTile, flickerMs, flickerStep, morphFrame, side, splitMs, steps, swapMs } from '../lib/tile-morph.mjs';
 import { rabbit, rushdie, tileMirrored, wordIdentity } from '../lib/bio-sprites.mjs';
 import { cells, sheet, spriteFor, tileEffect, type Slot, type Sprite } from './portrait-tiles';
 
@@ -20,7 +20,7 @@ export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList, t
     const { x, y, size } = cells[cell]!;
     if (!source) {
       const scratch = document.createElement('canvas');
-      scratch.width = scratch.height = 60;
+      scratch.width = scratch.height = side;
       source = scratch.getContext('2d', { willReadFrequently: true })!;
     }
     source.setTransform(mirrored ? -1 : 1, 0, 0, 1, mirrored ? size : 0, 0);
@@ -36,10 +36,8 @@ export function createMorphs(atlas: HTMLImageElement, reduced: MediaQueryList, t
     const { node } = slot;
     // A quick reverse starts at the visible frame, even halfway through a twist.
     const previous = active.get(slot);
-    const startTile = previous ? describeTile(previous.pixels) : read(from, mirrored);
-    const endTile = read(to, slot.body.mirrored);
-    const resolution = Math.max(startTile.size, endTile.size);
-    const a = resizeTile(startTile, resolution), b = resizeTile(endTile, resolution);
+    const a = previous ? describeTile(previous.pixels) : read(from, mirrored);
+    const b = read(to, slot.body.mirrored);
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = a.size;
     canvas.className = 'tile-warp';

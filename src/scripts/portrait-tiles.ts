@@ -2,11 +2,10 @@ import animals from '../data/critters.json';
 import additions from '../data/bio-sprites.json';
 import atlas from '../assets/page-visuals/Objects of Love.png?url';
 import { coats, freedSpirit, pocketWatch, rabbit, rushdie, tileMirrored, wordIdentity } from '../lib/bio-sprites.mjs';
-import { atlasLayout, splitMs } from '../lib/tile-morph.mjs';
+import { atlasLayout, side as size, splitMs } from '../lib/tile-morph.mjs';
 import { freedSpiritInfo } from '../lib/iron-spirit.mjs';
 import type { makeBody } from '../lib/critter-physics.mjs';
 
-const size = 60;
 const originalCoat = coats.findIndex(coat => coat.name === 'white');
 const reunionMs = 270;
 export const sheet = [...animals, ...additions];
@@ -33,7 +32,7 @@ export function swoop(slot: Slot, other: Slot) {
   const { body: sibling } = other;
   const echo = document.createElement('span');
   echo.className = 'bio-echo';
-  for (const style of ['mirrored', 'detailed', 'heteronym', 'tinted']) {
+  for (const style of ['mirrored', 'heteronym', 'tinted']) {
     echo.classList.toggle(style, other.node.classList.contains(style));
   }
   if (other.node.dataset.rushdie) echo.dataset.rushdie = other.node.dataset.rushdie;
@@ -100,9 +99,7 @@ export function paintTile(slot: Slot, sprite: Sprite) {
   }
   delete slot.node.dataset.coat;
   const cell = cells[sheet.indexOf(sprite)]!;
-  const scale = size / cell.size;
-  slot.node.classList.toggle('detailed', scale === 1);
-  slot.node.style.backgroundPosition = `${-cell.x * scale}px ${-cell.y * scale}px`;
+  slot.node.style.backgroundPosition = `${-cell.x}px ${-cell.y}px`;
 }
 
 // If the blue twin survived eviction, the new portrait already has the original palette.
