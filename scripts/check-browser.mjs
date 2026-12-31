@@ -125,10 +125,21 @@ try {
     for (let i = 0; i < await touchPage.locator('#commonplace template').count() && !(await heart.isVisible()); i++) {
       await swipe(text, -90, 0, true);
     }
-    await heart.tap();
-    assert.equal(await heart.getAttribute('aria-expanded'), 'true');
-    await heart.tap();
-    assert.equal(await heart.getAttribute('aria-expanded'), 'false');
+    // Use the same touch session as the swipes, allow scrolling and the
+    // browser's synthesized click to settle, then wait for the real state.
+    async function tapHeart(expanded) {
+      await heart.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await touchPage.waitForTimeout(350);
+      const box = await heart.boundingBox();
+      assert.ok(box, 'visible heart');
+      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1, radiusX: 6, radiusY: 6 };
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+      await touchPage.waitForTimeout(80);
+      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await touchPage.locator(`.commonplace-expand[aria-expanded="${expanded}"]`).waitFor({ state: 'visible' });
+    }
+    await tapHeart(true);
+    await tapHeart(false);
     await swipe('.commonplace-expand', -80, 0, true);
     assert.ok(!(await heart.isVisible()) || await heart.getAttribute('aria-expanded') === 'false',
       'a heart swipe must not expand the next passage');
