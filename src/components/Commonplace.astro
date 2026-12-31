@@ -137,9 +137,14 @@ const curlFrames = [
       width: 44px;
       height: 28px;
     }
-    [data-browsable] .commonplace-view { touch-action: pan-y pinch-zoom; }
+    /* Include the heading and side gutters without changing the text measure. */
+    .commonplace[data-browsable] {
+      width: min(728px, 100%);
+      padding-inline: 24px;
+      touch-action: pan-y pinch-zoom;
+    }
     .commonplace-nav:not([hidden]) { height: auto; justify-content: flex-end; }
-    /* Touch uses the passage itself. Keep the buttons accessible to assistive
+    /* Touch uses the whole reader section. Keep the buttons accessible to assistive
        technology and reveal them when someone tabs to them. */
     .commonplace-nav:not([hidden]):not(:focus-within) {
       position: absolute;

@@ -80,6 +80,62 @@ try {
   await page.locator('.commonplace-turn').dispatchEvent('click');
   await page.waitForFunction(text => document.querySelector('.commonplace-current').textContent !== text, previous);
 
+  // Use genuine touch input, rather than a viewport resize on the mouse context.
+  const touchContext = await browser.newContext({ baseURL: origin, viewport: phone,
+    isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  try {
+    await touchContext.route('**/*', route => new URL(route.request().url()).origin === origin
+      ? route.continue() : route.abort());
+    const touchPage = await touchContext.newPage();
+    await touchPage.goto('/about/');
+    await touchPage.locator('#commonplace[data-browsable]').waitFor();
+    await touchPage.evaluate(() => document.fonts.ready.then(() => true));
+    const client = await touchContext.newCDPSession(touchPage);
+    const current = touchPage.locator('.commonplace-current');
+    async function swipe(selector, dx, dy, shouldTurn, gutter = false) {
+      await touchPage.locator('#commonplace').evaluate(node =>
+        node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const box = await touchPage.locator(selector).boundingBox();
+      assert.ok(box, selector);
+      const x = gutter ? phone.width - 8 : box.x + box.width * 0.5;
+      const y = box.y + Math.min(box.height / 2, 20);
+      const text = await current.textContent();
+      const scroll = await touchPage.evaluate(() => scrollY);
+      const start = { x, y, id: 1, radiusX: 6, radiusY: 6 };
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+      for (let i = 1; i <= 8; i++) {
+        await client.send('Input.dispatchTouchEvent', { type: 'touchMove',
+          touchPoints: [{ ...start, x: x + dx * i / 8, y: y + dy * i / 8 }] });
+      }
+      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await touchPage.waitForTimeout(150);
+      assert.equal(await current.textContent() !== text, shouldTurn, selector + ' swipe');
+      if (Math.abs(dy) > Math.abs(dx)) assert.ok(await touchPage.evaluate(() => scrollY) > scroll,
+        'vertical scroll must still work');
+    }
+    const text = '.commonplace-current blockquote';
+    await swipe(text, -35, 0, true);
+    await swipe(text, -70, 50, true);
+    await swipe(text, -22, 0, false);
+    await swipe(text, -5, -100, false);
+    await swipe('.commonplace-heading', -90, 0, true);
+    await swipe(text, -90, 0, true, true);
+    await swipe(text, 90, 0, true);
+    const heart = touchPage.locator('.commonplace-expand');
+    for (let i = 0; i < await touchPage.locator('#commonplace template').count() && !(await heart.isVisible()); i++) {
+      await swipe(text, -90, 0, true);
+    }
+    await heart.tap();
+    assert.equal(await heart.getAttribute('aria-expanded'), 'true');
+    await heart.tap();
+    assert.equal(await heart.getAttribute('aria-expanded'), 'false');
+    await swipe('.commonplace-expand', -80, 0, true);
+    assert.ok(!(await heart.isVisible()) || await heart.getAttribute('aria-expanded') === 'false',
+      'a heart swipe must not expand the next passage');
+  } finally {
+    await touchContext.close();
+  }
+
   // A folded passage and the corner must hold their current animation phases,
   // not disappear or restart. Spawn the watch through the real biography binding.
   const fold = page.locator('.commonplace-expand');

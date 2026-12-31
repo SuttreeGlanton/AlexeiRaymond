@@ -167,24 +167,43 @@ function initCommonplace(root: HTMLElement) {
   turn.addEventListener('click', () => move(1));
 
   let swipe: { id: number; x: number; y: number } | undefined;
-  view.addEventListener('touchstart', event => {
+  // Start anywhere in the reader section, including the heading and heart.
+  root.addEventListener('touchstart', event => {
     swipe = undefined;
     if (held || !swipeLayout.matches || entries.length < 2 || event.touches.length !== 1 ||
-        (event.target instanceof Element && event.target.closest('button, a'))) return;
+        (event.target instanceof Element && event.target.closest('button:not(.commonplace-expand), a'))) return;
     const touch = event.touches[0];
     swipe = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
   }, { passive: true });
-  view.addEventListener('touchcancel', () => { swipe = undefined; }, { passive: true });
-  view.addEventListener('touchend', event => {
+  root.addEventListener('touchmove', event => {
+    if (!swipe) return;
+    const touch = event.touches[0];
+    if (event.touches.length !== 1 || touch.identifier !== swipe.id) {
+      swipe = undefined;
+      return;
+    }
+    // Once the gesture is clearly a vertical scroll, do not turn a passage
+    // if the thumb happens to drift sideways before lifting.
+    const dx = Math.abs(touch.clientX - swipe.x);
+    const dy = Math.abs(touch.clientY - swipe.y);
+    if (dy >= 16 && dy > dx) swipe = undefined;
+  }, { passive: true });
+  root.addEventListener('touchcancel', () => { swipe = undefined; }, { passive: true });
+  root.addEventListener('touchend', event => {
     const start = swipe;
     swipe = undefined;
-    if (!start || !swipeLayout.matches || event.touches.length || window.getSelection()?.type === 'Range') return;
+    if (!start || held || !swipeLayout.matches || event.touches.length || window.getSelection()?.type === 'Range') return;
     const touch = Array.from(event.changedTouches).find(touch => touch.identifier === start.id);
     if (!touch) return;
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    if (Math.abs(dx) >= 44 && Math.abs(dx) > 1.5 * Math.abs(dy)) move(dx < 0 ? 1 : -1);
-  }, { passive: true });
+    if (Math.abs(dx) >= 32 && Math.abs(dx) > 1.25 * Math.abs(dy)) {
+      // A swipe that starts over the heart is navigation, not an expand tap.
+      // Leave actual taps and vertical scrolling to the browser.
+      if (event.cancelable) event.preventDefault();
+      move(dx < 0 ? 1 : -1);
+    }
+  }, { passive: false });
 
   view.addEventListener('click', event => {
     if (held || !(event.target instanceof Element) || !event.target.closest('.commonplace-expand')) return;
