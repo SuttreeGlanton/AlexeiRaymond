@@ -28,7 +28,7 @@ test('the sprite sheet covers all rotating words in a single native 60px grid', 
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 96);
+  assert.equal(sprites.length, 97);
   assert.deepEqual(sprites.filter(s => s.group === 'insects').map(s => s.id), [
     'rose-chafer', 'honey-bee', 'bumblebee', 'praying-mantis', 'red-ant', 'ladybug',
     'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth', 'red-admiral'
@@ -47,17 +47,18 @@ test('the sprite sheet covers all rotating words in a single native 60px grid', 
     assert.ok(site.bioLoves.includes(drink));
     assert.equal(sprites.find(s => s.group === drink)?.id, drink);
   }
-  assert.equal(portraits.length, 25);
+  assert.equal(portraits.length, 26);
   assert.deepEqual(new Set(portraits.map(s => s.group)), new Set(site.inspirations));
   assert.equal(additions.find(s => s.group === 'Disco Elysium').name, 'Harry Du Bois');
   assert.equal(additions.find(s => s.group === 'the Middle East.').name, 'Dove with an olive branch');
   assert.ok(site.bio.includes('giandujotti') && site.bioLoves.includes('giandujotti'));
 });
 
-test('animals, food, flags and portrait alternates have crisp ink inside their collision hulls', async () => {
+test('animals, food, flags, portraits and alternates have crisp ink inside their collision hulls', async () => {
   const ids = new Set([...animals.map(s => s.id), 'dove-with-an-olive-branch', 'ladybug',
     'horse', 'greenfinch', 'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth',
     'red-admiral', 'english-shepherd', 'saddleback-dog', 'napoleon', 'rodion-raskolnikov', 'patrick-bateman',
+    'marcel-proust',
     'cuberdons', 'giandujotti', 'blinchiki', 'pilmeni', 'churchkhelas', 'tteokbokki', 'sake', 'soju', 'plum']);
   const atlas = sharp('src/assets/page-visuals/Objects of Love.png');
   const { cells } = atlasLayout(sprites);

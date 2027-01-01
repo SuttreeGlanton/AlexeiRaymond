@@ -337,7 +337,8 @@
       {
         "title": "Archangel",
         "passages": [
-          "Why do you turn away? Is not my song a stream of balm? My arms are heaped with apples and ancient books; there is no harm in me; no. Stay. Praise me. Your praise of me is praise of yourself; wait. Listen. I will begin again."
+          "Why do you turn away? Is not my song a stream of balm? My arms are heaped with apples and ancient books; there is no harm in me; no. Stay. Praise me. Your praise of me is praise of yourself; wait. Listen. I will begin again.",
+          "Certain moments, remembered or imagined, of childhood."
         ],
         "kind": "story",
         "collection": "The Early Stories"
@@ -643,6 +644,13 @@
         "passages": [
           "We reason, that is, our mind wanders, each time our courage fails to force us to pursue an intuition through all the successive stages which end in its fixation, in the expression of its own reality. The reality that must be expressed resides, I now realised, not in the appearance of the subject but in the degree of penetration of that intuition to a depth where that appearance matters little, as symbolised by the sound of the spoon upon the plate, the stiffness of the table-napkin, which were more precious for my spiritual renewal than many humanitarian, patriotic, international conversations."
         ]
+      },
+      {
+        "title": "Letter to Georges de Lauris",
+        "titleStyle": "plain",
+        "passages": [
+          "Tell yourself this, too, for it is a kind of pleasure to know that you will never love less, that you will never be consoled, that you will constantly remember more and more."
+        ]
       }
     ]
   },
@@ -738,6 +746,29 @@
         "title": "Stephen Hero",
         "passages": [
           "This triviality made him think of collecting many such moments together in a book of epiphanies. By an epiphany he meant a sudden spiritual manifestation, whether in the vulgarity of speech or of gesture or in a memorable phase of the mind itself. He believed that it was for the man of letters to record these epiphanies with extreme care, seeing that they themselves are the most delicate and evanescent of moments."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Fyodor Dostoevsky",
+    "works": [
+      {
+        "title": "The Brothers Karamazov",
+        "passages": [
+          "Love the animals. God has given them the rudiments of thought and joy untroubled. Don’t trouble it, don’t harass them, don’t deprive them of their happiness, don’t work against God’s intent."
+        ]
+      }
+    ]
+  },
+  {
+    "name": "William Ernest Henley",
+    "works": [
+      {
+        "title": "“Invictus”",
+        "titleStyle": "plain",
+        "passages": [
+          "Out of the night that covers me,\nBlack as the pit from pole to pole,\nI thank whatever gods may be\nFor my unconquerable soul."
         ]
       }
     ]
