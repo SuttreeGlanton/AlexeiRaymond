@@ -1,4 +1,4 @@
-import { shufflePassages } from '../lib/commonplace-shuffle.mjs';
+import { createPassageHistory } from '../lib/commonplace-shuffle.mjs';
 
 const previewLines = 6;
 
@@ -41,6 +41,7 @@ function fitOpening(quote: HTMLQuoteElement, limit: number) {
 function initCommonplace(root: HTMLElement) {
   const entries = Array.from(root.querySelectorAll('template'), template => ({
     author: template.dataset.author!,
+    continuation: template.hasAttribute('data-continuation'),
     template,
   }));
   const view = root.querySelector<HTMLElement>('.commonplace-view')!;
@@ -53,23 +54,13 @@ function initCommonplace(root: HTMLElement) {
   const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
   const status = root.querySelector<HTMLElement>('[role="status"]')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let round: typeof entries = [];
-  let nextIndex = 0;
-  const history: HTMLTemplateElement[] = [];
+  const passageAt = createPassageHistory(entries);
   let cursor = 0;
   let expanded = false;
   let sizeAnimation: Animation | undefined;
   let held = false;
   let needsFit = false;
   const paused = new Set<Animation>();
-
-  function draw() {
-    if (nextIndex === round.length) {
-      round = shufflePassages(entries, round);
-      nextIndex = 0;
-    }
-    return round[nextIndex++].template;
-  }
 
   function fitPassage() {
     if (held) { needsFit = true; return; }
@@ -114,8 +105,7 @@ function initCommonplace(root: HTMLElement) {
 
   function showPassage() {
     expanded = false;
-    if (cursor === history.length) history.push(draw());
-    current.replaceChildren(history[cursor].content.cloneNode(true));
+    current.replaceChildren(passageAt(cursor).template.content.cloneNode(true));
     if (cursor === 0 && document.activeElement === previous) next.focus({ preventScroll: true });
     previous.disabled = cursor === 0;
     const quote = current.querySelector('blockquote')!;
@@ -138,17 +128,18 @@ function initCommonplace(root: HTMLElement) {
   }
   root.toggleAttribute('data-browsable', !nav.hidden);
   showPassage();
-  function move(step: number) {
+  function move(step: number, remix = false) {
     if (held || entries.length < 2 || cursor + step < 0) return;
     cursor += step;
+    // A bio remix lands on an opening, even when replaying forward history.
+    if (remix) while (passageAt(cursor).continuation) cursor++;
     transition(showPassage, true);
     status.textContent = current.querySelector('blockquote p')!.textContent!.trim().split(/\s+/).slice(0, 8).join(' ')
       + '… ' + current.querySelector('figcaption')!.textContent!.trim();
   }
   previous.addEventListener('click', () => move(-1));
   next.addEventListener('click', () => move(1));
-  // Share the shuffled reading order, history and fold reset with the arrows.
-  document.querySelector('[data-bio-remix]')?.addEventListener('click', () => move(1));
+  document.querySelector('[data-bio-remix]')?.addEventListener('click', () => move(1, true));
 
   const swipeLayout = matchMedia('(max-width: 1080px) and (any-pointer: coarse)');
   const corner = root.querySelector<SVGSVGElement>('.commonplace-page-corner')!;

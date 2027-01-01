@@ -48,3 +48,32 @@ export function shufflePassages(entries, previousRound, random = Math.random) {
   }
   return round;
 }
+
+/**
+ * Shuffle a sequence as one choice, then store its individual pages in order.
+ * Looking back or replaying a page never consumes another draw.
+ * @template {{ author: string, continuation: boolean }} T
+ * @param {T[]} entries
+ * @param {() => number} [random]
+ */
+export function createPassageHistory(entries, random = Math.random) {
+  /** @type {{ author: string, pages: T[] }[]} */
+  const groups = [];
+  for (const entry of entries) {
+    const previous = groups.at(-1);
+    if (entry.continuation && previous) previous.pages.push(entry);
+    else groups.push({ author: entry.author, pages: [entry] });
+  }
+
+  /** @type {typeof groups} */
+  let round = [];
+  /** @type {T[]} */
+  const history = [];
+  return function passageAt(/** @type {number} */ index) {
+    if (index === history.length) {
+      round = shufflePassages(groups, round, random);
+      for (const group of round) history.push(...group.pages);
+    }
+    return history[index];
+  };
+}

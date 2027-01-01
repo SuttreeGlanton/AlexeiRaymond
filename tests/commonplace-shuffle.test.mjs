@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { shufflePassages } from '../src/lib/commonplace-shuffle.mjs';
+import { createPassageHistory, shufflePassages } from '../src/lib/commonplace-shuffle.mjs';
 
 function seededRandom(seed) {
   return () => {
@@ -63,6 +63,35 @@ test('tiny and author-heavy banks still exhaust each round and prefer a differen
       for (let j = 1; j < round.length; j++) {
         if (round[j - 1].author === round[j].author) {
           assert.ok(round.slice(j).every(entry => entry.author === round[j].author));
+        }
+      }
+    }
+  }
+});
+
+test('Lifeguard keeps its two pages together while the sea passage shuffles separately', () => {
+  const bank = JSON.parse(readFileSync(new URL('../src/data/commonplace.json', import.meta.url), 'utf8'));
+  const work = bank.find(a => a.name === 'John Updike').works.find(w => w.title === 'Lifeguard');
+  const [pair, sea] = work.passages;
+  assert.equal(pair.length, 2);
+  assert.match(pair[0], /^Lust stuns/);
+  assert.match(pair[1], /^You are offended/);
+  assert.match(sea, /^But from my chair/);
+  const entries = work.passages.flatMap(item => [item].flat().map((text, i) =>
+    ({ text, author: 'John Updike', continuation: i > 0 })));
+  entries.push({ author: 'A', continuation: false }, { author: 'B', continuation: false });
+  for (let seed = 0; seed < 32; seed++) {
+    const at = createPassageHistory(entries, seededRandom(seed));
+    for (let start = 0; start < 6 * entries.length; start += entries.length) {
+      const pages = entries.map((_, i) => at(start + i));
+      assert.deepEqual(new Set(pages), new Set(entries));
+      const first = pages.indexOf(entries[0]);
+      assert.equal(pages[first + 1], entries[1]);
+      assert.equal(at(start + first), entries[0]);
+      assert.equal(at(start + first + 1), entries[1]);
+      for (let i = 0; i < pages.length; i++) {
+        if (!pages[i].continuation && start + i > 0) {
+          assert.notEqual(pages[i].author, at(start + i - 1).author);
         }
       }
     }
