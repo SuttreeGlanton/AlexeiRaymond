@@ -45,6 +45,13 @@
   --card-rim-color: var(--initial-accent);
 }
 
+.has-card-rim:not(.has-award-rim) {
+  --rim-edge: color-mix(in srgb, var(--initial-accent) 64%, transparent);
+  --rim-light: color-mix(in srgb, var(--initial-accent) 48%, transparent);
+  --rim-glow: color-mix(in srgb, var(--accent-glow) 40%, transparent);
+  --rim-glint: var(--accent-glint);
+}
+
 .has-card-rim::before,
 .card-rim {
   position: absolute;
@@ -57,9 +64,9 @@
   content: '';
   display: var(--card-rim-display, none);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--card-rim-color) 32%, transparent),
-    0 0 12px color-mix(in srgb, var(--card-rim-color) 36%, transparent),
-    0 0 30px color-mix(in srgb, var(--card-rim-color) 22%, transparent);
+    0 0 0 1px var(--rim-edge, color-mix(in srgb, var(--card-rim-color) 32%, transparent)),
+    0 0 12px var(--rim-light, color-mix(in srgb, var(--card-rim-color) 36%, transparent)),
+    0 0 30px var(--rim-glow, color-mix(in srgb, var(--card-rim-color) 22%, transparent));
 }
 
 .card-rim {
@@ -75,6 +82,12 @@
     /* Keep the rim mask fixed as the gradient moves underneath. */
     mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     mask-composite: exclude;
+  }
+
+  .has-card-rim:not(.has-award-rim) > .card-rim::before {
+    background: linear-gradient(135deg,
+      transparent 38%, var(--accent-glow) 46%, var(--rim-glint) 50%,
+      var(--initial-accent) 54%, transparent 62%);
   }
 
   .card-rim::before {

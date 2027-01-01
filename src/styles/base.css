@@ -12,7 +12,9 @@
   --border-strong: #3a3a3a;
   --banner-divider: radial-gradient(circle, rgba(241, 239, 233, 0.38) 0.9px, transparent 1.45px) left top / 8px 3px repeat-x;
   --focus: #e8e4da;
-  --initial-accent: #ff4057;
+  --initial-accent: #ffbd00;
+  --accent-glow: #ff9100;
+  --accent-glint: #fff45a;
   --page-heading-offset: clamp(48px, 6vw, 64px);
   --page-heading-gap: clamp(12px, 2vw, 20px);
   --page-hero-tail: clamp(28px, 4vw, 52px);

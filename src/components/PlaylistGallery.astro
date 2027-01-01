@@ -71,7 +71,7 @@ const { playlists } = Astro.props;
   .playlist-cover.date-cover {
     position: absolute;
     inset: 0;
-    --date-accent: #ff4057;
+    --date-accent: var(--initial-accent);
   }
   .playlist-art { z-index: 1; position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
   .playlist-art::after {

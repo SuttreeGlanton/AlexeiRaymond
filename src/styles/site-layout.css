@@ -88,6 +88,30 @@
   color: var(--initial-accent);
 }
 
+/* The R slides when the name folds. Paint both glyphs in solid gold so
+   their visibility never depends on a clipped background during motion. */
+@media screen and (forced-colors: none) {
+  .site-header .brand .brand-initial {
+    text-shadow: 0 0 .35em color-mix(in srgb, var(--accent-glow) 25%, transparent);
+  }
+}
+
+/* Bright center and amber edges on the larger card initials. */
+@supports (background-clip: text) and (-webkit-text-fill-color: transparent) {
+  @media screen and (forced-colors: none) {
+    :is(.selected-piece-grid, .cycle-piece-carousel) .piece-card:is(:hover, :focus-within, .is-mobile-focus) .card-title .text-initial,
+    .latest-release-card:is(.is-mobile-focus, :has(.latest-release-read:is(:hover, :focus-visible))) .latest-release-title .text-initial {
+      background-image: linear-gradient(110deg,
+        var(--accent-glow) 5%, var(--initial-accent) 28%, var(--accent-glint) 51%,
+        var(--initial-accent) 72%, var(--accent-glow) 95%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 .35em color-mix(in srgb, var(--accent-glow) 25%, transparent);
+    }
+  }
+}
+
 /* Brand monogram accordion. The full name is always in the markup (screen
    readers announce it whole), but on the homepage — while the giant hero H1
    already says the name — the header folds down to the "AR" initials, keeping

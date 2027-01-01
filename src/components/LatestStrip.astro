@@ -234,7 +234,7 @@ const latestDateLabel = latest && parseDate(latest.date)?.toLocaleDateString('en
   .latest-release-card:is(.is-mobile-focus, :has(.latest-release-read:is(:hover, :focus-visible))) {
     --card-rim-display: block;
     border-color: color-mix(in srgb, var(--initial-accent) 38%, var(--border-strong));
-    box-shadow: 0 12px 24px -16px color-mix(in srgb, var(--initial-accent) 42%, transparent);
+    box-shadow: 0 12px 24px -16px color-mix(in srgb, var(--accent-glow) 42%, transparent);
 
     & .latest-release-media :global(img) {
       filter: grayscale(0) brightness(0.98);

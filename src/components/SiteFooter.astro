@@ -20,7 +20,7 @@ const footerLinks = [
 <footer class="site-footer">
   <div class="page-shell footer-inner">
     <div class="footer-mark">
-      <span>&copy; {year} {site.author}</span>
+      <span>&copy; <span data-copyright-year>{year}</span> {site.author}</span>
       <span class="footer-mark-divider" aria-hidden="true">·</span>
       <span class="footer-credits">
         <a class="footer-credit" href="https://astro.build/"><InitialText text="Built with Astro" capitalInitials /></a>
@@ -55,6 +55,15 @@ const footerLinks = [
     </nav>
   </div>
 </footer>
+
+<script>
+  // A static build can stay live across New Year's Day.
+  const yearLabel = document.querySelector('[data-copyright-year]');
+  const currentYear = new Date().getFullYear();
+  if (yearLabel && currentYear > Number(yearLabel.textContent)) {
+    yearLabel.textContent = String(currentYear);
+  }
+</script>
 
 <style>
   .footer-nav a:is(:hover, :focus-visible) .footer-top-arrow {

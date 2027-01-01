@@ -81,6 +81,10 @@
   --date-accent: #efac76;
 }
 
+.date-cover[data-publication-year='2027'] {
+  --date-accent: #ffbd00;
+}
+
 .date-cover[data-publication-year$='8'],
 .date-cover[data-publication-year$='3'] {
   --date-accent: #8d83cc;
