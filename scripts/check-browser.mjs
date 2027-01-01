@@ -125,21 +125,19 @@ try {
     for (let i = 0; i < await touchPage.locator('#commonplace template').count() && !(await heart.isVisible()); i++) {
       await swipe(text, -90, 0, true);
     }
-    // Use the same touch session as the swipes, allow scrolling and the
-    // browser's synthesized click to settle, then wait for the real state.
+    // Let Playwright check stability and hit testing before each real touch.
+    // Expanding a long passage can move the heart outside the viewport.
     async function tapHeart(expanded) {
-      await heart.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      await touchPage.waitForTimeout(350);
-      const box = await heart.boundingBox();
-      assert.ok(box, 'visible heart');
-      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1, radiusX: 6, radiusY: 6 };
-      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-      await touchPage.waitForTimeout(80);
-      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await heart.tap();
       await touchPage.locator(`.commonplace-expand[aria-expanded="${expanded}"]`).waitFor({ state: 'visible' });
     }
+    const quote = current.locator('blockquote');
+    const height = () => quote.evaluate(node => node.getBoundingClientRect().height);
+    const foldedHeight = await height();
     await tapHeart(true);
+    assert.ok(await height() > foldedHeight, 'heart tap did not reveal more text');
     await tapHeart(false);
+    assert.equal(await height(), foldedHeight, 'heart tap did not restore the folded passage');
     await swipe('.commonplace-expand', -80, 0, true);
     assert.ok(!(await heart.isVisible()) || await heart.getAttribute('aria-expanded') === 'false',
       'a heart swipe must not expand the next passage');

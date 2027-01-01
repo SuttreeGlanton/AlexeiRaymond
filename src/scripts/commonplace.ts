@@ -157,14 +157,25 @@ function initCommonplace(root: HTMLElement) {
   });
   turn.addEventListener('click', () => move(1));
 
-  let swipe: { id: number; x: number; y: number } | undefined;
+  function togglePassage() {
+    if (held) return;
+    expanded = !expanded;
+    transition(fitPassage, false);
+  }
+  toggle.addEventListener('click', togglePassage);
+
+  const tapSlop = 10;
+  let swipe: { id: number; x: number; y: number; heartTap: boolean; time: number } | undefined;
   // Start anywhere in the reader section, including the heading and heart.
   root.addEventListener('touchstart', event => {
     swipe = undefined;
     if (held || !swipeLayout.matches || entries.length < 2 || event.touches.length !== 1 ||
         (event.target instanceof Element && event.target.closest('button:not(.commonplace-expand), a'))) return;
     const touch = event.touches[0];
-    swipe = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
+    swipe = {
+      id: touch.identifier, x: touch.clientX, y: touch.clientY, time: event.timeStamp,
+      heartTap: event.target instanceof Node && toggle.contains(event.target),
+    };
   }, { passive: true });
   root.addEventListener('touchmove', event => {
     if (!swipe) return;
@@ -177,6 +188,7 @@ function initCommonplace(root: HTMLElement) {
     // if the thumb happens to drift sideways before lifting.
     const dx = Math.abs(touch.clientX - swipe.x);
     const dy = Math.abs(touch.clientY - swipe.y);
+    if (Math.hypot(dx, dy) >= tapSlop) swipe.heartTap = false;
     if (dy >= 16 && dy > dx) swipe = undefined;
   }, { passive: true });
   root.addEventListener('touchcancel', () => { swipe = undefined; }, { passive: true });
@@ -190,17 +202,17 @@ function initCommonplace(root: HTMLElement) {
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) >= 32 && Math.abs(dx) > 1.25 * Math.abs(dy)) {
       // A swipe that starts over the heart is navigation, not an expand tap.
-      // Leave actual taps and vertical scrolling to the browser.
       if (event.cancelable) event.preventDefault();
       move(dx < 0 ? 1 : -1);
+    } else if (start.heartTap && Math.hypot(dx, dy) < tapSlop && event.timeStamp - start.time < 500 &&
+        event.cancelable && !event.defaultPrevented &&
+        toggle.contains(document.elementFromPoint(touch.clientX, touch.clientY))) {
+      // Chrome can omit the click after a swipe. Consume a confirmed tap once,
+      // leaving non-cancelable touches, mouse and keyboard to native activation.
+      event.preventDefault();
+      togglePassage();
     }
   }, { passive: false });
-
-  view.addEventListener('click', event => {
-    if (held || !(event.target instanceof Element) || !event.target.closest('.commonplace-expand')) return;
-    expanded = !expanded;
-    transition(fitPassage, false);
-  });
 
   // CSS holds the repeating page corner and heart, including after a layout
   // change. Retain the playheads of in-flight passage fades and size changes.
