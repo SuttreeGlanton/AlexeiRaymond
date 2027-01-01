@@ -4,10 +4,15 @@ import { splitInitialText } from '../lib/initial-text';
 interface Props {
   text: string;
   capitalInitials?: boolean;
+  cardHighlight?: boolean;
 }
 
-const { text, capitalInitials } = Astro.props;
+const { text, capitalInitials, cardHighlight } = Astro.props;
 const parts = splitInitialText(text, capitalInitials);
 ---
 
-{parts.map(({ prefix, initial, rest }) => <>{prefix}{initial && <span class="text-initial">{initial}</span>}{rest}</>)}
+{parts.map(({ prefix, initial, rest }, index) => {
+  // A generated glyph would interrupt kerning after punctuation or inside a word.
+  const paint = cardHighlight && !prefix && (index === 0 || /\s$/u.test(parts[index - 1].rest ?? ''));
+  return <>{prefix}{initial && <span class="text-initial" data-card-initial={paint ? initial : undefined}>{initial}</span>}{rest}</>;
+})}

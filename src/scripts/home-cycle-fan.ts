@@ -158,10 +158,12 @@ export function initHomeCycleFan() {
       }
     });
 
-    tile.addEventListener('pointerleave', () => {
-      if (tile.matches(':focus-visible')) return;
-      indexLinks.find((link) => link.dataset.homeCycleLink === tile.dataset.cycleId)
-        ?.classList.remove('is-fan-highlight');
+    tile.addEventListener('pointerleave', (event) => {
+      // A lift can carry the card away from a stationary pointer. Wait for
+      // real movement into a gap so the card and index reset without bouncing.
+      if (desktop.matches && event.relatedTarget === fan) {
+        fan.addEventListener('pointermove', restoreFanFocus, { once: true });
+      }
     });
 
     tile.addEventListener('focusin', () => {

@@ -80,7 +80,7 @@ const latestDateLabel = latest && parseDate(latest.date)?.toLocaleDateString('en
         )}
         <div class="latest-release-body">
           <p class="latest-strip-overline">Latest</p>
-          <h3 class="latest-release-title"><InitialText text={latest.title} capitalInitials /></h3>
+          <h3 class="latest-release-title"><InitialText text={latest.title} capitalInitials cardHighlight /></h3>
           <p class="latest-release-meta">
             {publicationLabel(latest)}
             {!latest.cover && latestDateLabel && <> · <time datetime={formatIsoDate(latest.date)}>{latestDateLabel}</time></>}

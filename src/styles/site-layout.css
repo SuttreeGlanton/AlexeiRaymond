@@ -96,18 +96,31 @@
   }
 }
 
-/* Bright center and amber edges on the larger card initials. */
-@supports (background-clip: text) and (-webkit-text-fill-color: transparent) {
+/* A kerned initial can overhang its inline box (both Vs in Vice Verses).
+   Paint the gradient on a full glyph without padding the text or moving it. */
+@supports (background-clip: text) and (-webkit-text-fill-color: transparent) and (content: attr(data-card-initial) / "") {
   @media screen and (forced-colors: none) {
     :is(.selected-piece-grid, .cycle-piece-carousel) .piece-card:is(:hover, :focus-within, .is-mobile-focus) .card-title .text-initial,
     .latest-release-card:is(.is-mobile-focus, :has(.latest-release-read:is(:hover, :focus-visible))) .latest-release-title .text-initial {
-      background-image: linear-gradient(110deg,
-        var(--accent-glow) 5%, var(--initial-accent) 28%, var(--accent-glint) 51%,
-        var(--initial-accent) 72%, var(--accent-glow) 95%);
-      background-clip: text;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
       text-shadow: 0 0 .35em color-mix(in srgb, var(--accent-glow) 25%, transparent);
+
+      &[data-card-initial] {
+        -webkit-text-fill-color: transparent;
+      }
+
+      &[data-card-initial]::before {
+        content: attr(data-card-initial) / "";
+        position: absolute;
+        pointer-events: none;
+        padding-inline: .125em;
+        margin-inline: -.125em;
+        text-shadow: none;
+        background-image: linear-gradient(110deg,
+          var(--accent-glow) 5%, var(--initial-accent) 28%, var(--accent-glint) 51%,
+          var(--initial-accent) 72%, var(--accent-glow) 95%);
+        background-clip: text;
+        -webkit-background-clip: text;
+      }
     }
   }
 }

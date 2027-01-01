@@ -154,12 +154,12 @@ const metaParts = [
       {primaryHref && !hasBothDestinations ? (
         <a href={primaryHref} {...primaryLinkProps} aria-label={primaryLabel}>
           {displayTitleLines.map((line, index) => (
-            <>{index > 0 && <br />}{titleInitials ? <InitialText text={line} capitalInitials /> : line}</>
+            <>{index > 0 && <br />}{titleInitials ? <InitialText text={line} capitalInitials cardHighlight /> : line}</>
           ))}
         </a>
       ) : (
         displayTitleLines.map((line, index) => (
-          <>{index > 0 && <br />}{titleInitials ? <InitialText text={line} capitalInitials /> : line}</>
+          <>{index > 0 && <br />}{titleInitials ? <InitialText text={line} capitalInitials cardHighlight /> : line}</>
         ))
       )}
     </h2>
