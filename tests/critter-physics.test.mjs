@@ -28,7 +28,7 @@ test('the sprite sheet covers all rotating words in a single native 60px grid', 
   const words = new Set([...places, ...site.bioLoves, ...site.inspirations]);
   assert.deepEqual(new Set(sprites.map(s => s.group).filter(Boolean)), words);
   assert.equal(new Set(sprites.map(s => s.id)).size, sprites.length);
-  assert.equal(sprites.length, 97);
+  assert.equal(sprites.length, 98);
   assert.deepEqual(sprites.filter(s => s.group === 'insects').map(s => s.id), [
     'rose-chafer', 'honey-bee', 'bumblebee', 'praying-mantis', 'red-ant', 'ladybug',
     'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth', 'red-admiral'
@@ -41,7 +41,7 @@ test('the sprite sheet covers all rotating words in a single native 60px grid', 
     'yugoslavia-flag', 'ussr-flag', 'dmitri-karamazov', 'ivan-karamazov', 'alyosha-karamazov',
     'pavel-smerdyakov', 'rodion-raskolnikov', 'plum', 'rushdie-horns', 'rushdie-halo',
     'napoleon', 'patrick-bateman', 'sun', 'horse', 'greenfinch', 'iron-cage', 'a-cloud-in-trousers',
-    'disco-ball', 'the-century-of-the-self', 'pocket-watch', 'stahlhelm'
+    'disco-ball', 'the-century-of-the-self', 'pocket-watch', 'stahlhelm', 'madeleine'
   ]);
   for (const drink of ['sake', 'soju']) {
     assert.ok(site.bioLoves.includes(drink));
@@ -58,7 +58,7 @@ test('animals, food, flags, portraits and alternates have crisp ink inside their
   const ids = new Set([...animals.map(s => s.id), 'dove-with-an-olive-branch', 'ladybug',
     'horse', 'greenfinch', 'rosy-maple-moth', 'japanese-silkmoth', 'deaths-head-hawkmoth',
     'red-admiral', 'english-shepherd', 'saddleback-dog', 'napoleon', 'rodion-raskolnikov', 'patrick-bateman',
-    'marcel-proust',
+    'marcel-proust', 'madeleine',
     'cuberdons', 'giandujotti', 'blinchiki', 'pilmeni', 'churchkhelas', 'tteokbokki', 'sake', 'soju', 'plum']);
   const atlas = sharp('src/assets/page-visuals/Objects of Love.png');
   const { cells } = atlasLayout(sprites);
@@ -238,7 +238,8 @@ test('author transformations return to the same word without consuming another s
     ['bret-easton-ellis', 'patrick-bateman'],
     ['erich-maria-remarque', 'stahlhelm'],
     ['vladimir-nabokov', 'red-admiral'],
-    ['james-salter', 'english-shepherd']
+    ['james-salter', 'english-shepherd'],
+    ['marcel-proust', 'madeleine']
   ]) {
     assert.ok(portraits.some(s => s.id === author));
     assert.equal(sprites.find(s => s.id === alternate).group,

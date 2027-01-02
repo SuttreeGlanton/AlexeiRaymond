@@ -27,7 +27,8 @@ const alternates = new Map([
   ['william-faulkner', [pocketWatch]],
   ['erich-maria-remarque', ['stahlhelm']],
   ['vladimir-nabokov', ['red-admiral']],
-  ['james-salter', ['english-shepherd']]
+  ['james-salter', ['english-shepherd']],
+  ['marcel-proust', ['madeleine']]
 ]);
 const authors = new Map([...alternates].flatMap(([author, choices]) => choices.map(id => [id, author])));
 // A watch dial has a fixed clockwise reading, unlike a portrait.
@@ -185,7 +186,7 @@ export const coats = [
   { name: 'blue', sources: ['scotland-flag', 'sweden-flag', bosnia, 'gecko'] },
   { name: 'green', sources: ['rose-chafer', 'soju', 'praying-mantis', 'chameleon', 'greenfinch'] },
   { name: 'red', sources: ['ladybug', 'red-ant', 'churchkhelas', 'tteokbokki'] },
-  { name: 'yellow', sources: ['honey-bee', 'bumblebee', 'blinchiki', 'sun'] },
+  { name: 'yellow', sources: ['honey-bee', 'bumblebee', 'blinchiki', 'madeleine', 'sun'] },
   { name: 'purple', sources: ['cuberdons', 'plum'] },
   { name: 'orange', sources: ['orangutan', 'horned-lizard', 'cocker-spaniel'] },
   { name: 'brown', sources: ['giandujotti', 'hedgehog', 'horse'] },

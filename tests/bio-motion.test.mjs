@@ -280,7 +280,7 @@ test('each colour source exists once and all single-colour animals, food and dri
   assert.equal(new Set(coats.map(coat => coat.name)).size, coats.length);
   for (const id of ids) assert.ok(sprites.some(s => s.id === id), id);
   const animals = JSON.parse(readFileSync(new URL('../src/data/critters.json', import.meta.url)));
-  const foods = ['cuberdons', 'giandujotti', 'blinchiki', 'pilmeni', 'churchkhelas', 'tteokbokki', 'sake', 'soju', 'plum'];
+  const foods = ['cuberdons', 'giandujotti', 'blinchiki', 'pilmeni', 'churchkhelas', 'tteokbokki', 'sake', 'soju', 'plum', 'madeleine'];
   for (const id of [...animals.map(a => a.id), 'ladybug', dove, ...foods]) {
     assert.equal(ids.includes(id), ![rabbit, 'calico-cat'].includes(id), id);
   }
@@ -296,7 +296,7 @@ test('only a thrown colour source paints the rabbit it hits, preserving both bod
     ['cuberdons', 'purple'], ['plum', 'purple'], ['gecko', 'blue'], ['horned-lizard', 'orange'],
     ['orangutan', 'orange'], ['cocker-spaniel', 'orange'], ['chimp', 'black'], ['bull-terrier', 'white'],
     ['snow-monkey', 'tan'], ['pilmeni', 'tan'], ['hedgehog', 'brown'], ['giandujotti', 'brown'],
-    ['blinchiki', 'yellow'], [dove, 'white'], ['sake', 'white'], ['japan-flag', 'white'],
+    ['blinchiki', 'yellow'], ['madeleine', 'yellow'], [dove, 'white'], ['sake', 'white'], ['japan-flag', 'white'],
     ['south-korea-flag', 'white'], ['sweden-flag', 'blue'], ['bosnia-and-herzegovina-flag', 'blue'],
     ['ussr-flag', undefined], ['russia-flag', undefined], ['calico-cat', undefined],
     ['john-updike', undefined], ['william-carlos-williams', undefined]

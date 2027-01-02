@@ -28,7 +28,8 @@ test('morphs reshape the silhouette with only ink from the two tiles and land on
     ['harry-du-bois', 'disco-ball'], ['disco-ball', 'harry-du-bois'],
     ['adam-curtis', 'the-century-of-the-self'], ['the-century-of-the-self', 'adam-curtis'],
     ['vladimir-nabokov', 'red-admiral'], ['red-admiral', 'vladimir-nabokov'],
-    ['james-salter', 'english-shepherd'], ['english-shepherd', 'james-salter']
+    ['james-salter', 'english-shepherd'], ['english-shepherd', 'james-salter'],
+    ['marcel-proust', 'madeleine'], ['madeleine', 'marcel-proust']
   ]) {
     const a = await read(from), b = await read(to);
     const ink = new Set([0, ...a.pixels, ...b.pixels]);
@@ -52,7 +53,7 @@ test('morphs reshape the silhouette with only ink from the two tiles and land on
 test('a reversal resumes at the painted intermediate frame at native resolution', async () => {
   for (const [author, other] of [
     ['william-carlos-williams', 'plum'], ['russia-flag', 'ussr-flag'], ['vladimir-mayakovsky', 'a-cloud-in-trousers'],
-    ['harry-du-bois', 'disco-ball'], ['adam-curtis', 'the-century-of-the-self']
+    ['harry-du-bois', 'disco-ball'], ['adam-curtis', 'the-century-of-the-self'], ['marcel-proust', 'madeleine']
   ]) {
     const writer = await read(author), alternate = await read(other);
     const size = 60;
